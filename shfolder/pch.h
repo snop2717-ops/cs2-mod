@@ -1,0 +1,70 @@
+// pch.h: This is a precompiled header file.
+// Files listed below are compiled only once, improving build performance for future builds.
+// This also affects IntelliSense performance, including code completion and many code browsing features.
+// However, files listed here are ALL re-compiled if any one of them is updated between builds.
+// Do not add files here that you will be updating frequently as this negates the performance advantage.
+
+#ifndef PCH_H
+#define PCH_H
+// add headers that you want to pre-compile here
+#define UNKNOWNCHEATS 1
+#include <MinHook.h>
+#include "GUI/d3d11_impl.h"
+#include <d3d11.h>
+#include <assert.h>
+#include <print>
+#include <algorithm>
+#include "GUI/win32_impl.h"
+
+#include "imgui.h"
+#include "imgui_impl_win32.h"
+#include "imgui_impl_dx11.h"
+#include "kiero.h"
+
+#include "GUI/Fonts.h"
+#include "GUI/IconsPhosphor.h"
+
+#include "offsets.hpp"
+#include "client_dll.hpp"
+
+#include <utility>
+#include <vector>
+#include <string>
+#include <Psapi.h>
+#include <winhttp.h>
+#include <condition_variable>
+#include <deque>
+#include <map>
+#include <mutex>
+#include <regex>
+
+#include "cs2-sdk/Include.h"
+#include "worldrenderer_dll.hpp"
+using namespace cs2_sdk;
+
+#include <limits>
+#include <unordered_map>
+
+#include <fstream>
+
+#include "skins.h"
+#include "stickers.h"
+#include "particles.h"
+#include "profile_checker.h"
+#include "config.h"
+#include "signatures.h"
+#include <chrono>
+#include <thread>
+#include <Shlobj_core.h>
+#include <d3d11.h>
+#include <DirectXMath.h>
+#include <imgui_internal.h>
+
+#include "utilities.h"
+#include "hooks.h"
+#include "sounds.h"
+#include "sky.h"
+#include "string_hashes.h"
+#include "fog.h"
+#include "world.h"
+#endif // PCH_H

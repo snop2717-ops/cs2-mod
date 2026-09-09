@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37411.7 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "shfolder", "shfolder\shfolder.vcxproj", "{3BCFCFDC-D48B-4518-A5E5-FCE730DDE709}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3BCFCFDC-D48B-4518-A5E5-FCE730DDE709}.Release|x64.ActiveCfg = Release|x64
+		{3BCFCFDC-D48B-4518-A5E5-FCE730DDE709}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E86DC8CA-BC26-4391-870D-A60C02553854}
+	EndGlobalSection
+EndGlobal

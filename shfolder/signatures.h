@@ -1,0 +1,80 @@
+#pragma once
+#include "pch.h"
+
+namespace signatures
+{
+    // ENGINE2.DLL
+    inline const char* GetConvar2 = "4C 8B 49 ? 49 8B 49 ? 4D 8D 41";
+    // CLIENT.DLL
+    inline const char* DrawLegs = "40 55 53 56 41 56 41 57 48 8D AC 24 ? ? ? ? 48 81 EC ? ? ? ? F2 0F 10 42";
+    inline const char* RenderStencil = "45 85 C9 0F 84 ? ? ? ? 4C 8B DC";
+    inline const char* MotionBlur = "48 89 5C 24 ? 57 48 83 EC ? 48 8B F9 E8 ? ? ? ? 48 3B 78";
+    inline const char* SetAttributeName = "40 53 48 83 EC ? 48 8B D9 48 81 C1 ? ? ? ? E8 ? ? ? ? 48 8B CB 48 83 C4";
+    
+    inline const char* DemoEnd = "40 55 41 56 41 57 48 81 EC ? ? ? ? 48 8D 6C 24 ? 48 89 9D";
+    inline const char* DemoStart = "48 8B C4 4C 89 48 ? 55 53";
+
+    inline const char* PostDataUpdate = "48 8B C4 48 89 58 ? 48 89 70 ? 57 48 83 EC ? 33 F6";
+    inline const char* CreateRagdoll = "48 8B C4 53 55 56 41 55";
+    inline const char* EventHandler = "40 55 53 56 57 41 56 41 57 48 8B EC 48 83 EC ? ? ? ? 4C 8B F9";
+    inline const char* UpdateAnimGraph2 = "89 54 24 ? 48 89 4C 24 ? 55 57 41 54 41 55 41 57";
+    inline const char* GetViewModelOffsets = "40 55 53 56 41 56 41 57 48 8B EC";
+    inline const char* CalcSniperSens = "48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 48 83 EC ? 48 8B B9 ? ? ? ? 48 8B F1";
+    inline const char* CalcViewModel = "48 8B C4 55 56 57 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 48 8B F9";
+    inline const char* DrawScope = "48 8B C4 53 57 48 83 EC ? 48 8B FA";
+    inline const char* OverrideView = "40 57 48 83 EC ? 48 8B FA E8 ? ? ? ? BA";
+    inline const char* CanDrawCrosshair = "48 89 5C 24 ? 57 48 83 EC ? 48 8B D9 E8 ? ? ? ? 48 85 C0";
+    inline const char* DrawSmoke = "48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 41 56 41 57 48 83 EC ? 48 8B 9C 24 ? ? ? ? 4D 8B F8";
+    inline const char* ProcessInput = "48 8B C4 4C 89 40 ? 48 89 48 ? 55 53 41 54";
+    inline const char* SetModel = "40 53 48 83 EC ? 48 8B D9 4C 8B C2 48 8B 0D ? ? ? ? 48 8D 54 24";
+    inline const char* UpdateSubClass = "4C 8B DC 53 48 81 EC ? ? ? ? 48 8B 41";
+    inline const char* SetBodyGroup = "85 D2 0F 88 ? ? ? ? 55 56 57";
+    inline const char* ConstructPaintKitInstance2 = "48 89 5C 24 ? 56 48 83 EC ? 48 8B 01 FF 50";
+    inline const char* ConstructPaintKitInstance = "89 54 24 ? 53 48 83 EC ? 48 8B D9 48 8D 54 24 ? 48 81 C1 ? ? ? ? 4C 8B C1 E8 ? ? ? ? 4C 63 C0 44 3B 83 ? ? ? ? 73 ? 41 83 F8 ? 74 ? 33 D2 F7 83 ? ? ? ? ? ? ? ? 44 8B CA 74 ? 4C 8B 8B ? ? ? ? 49 8B C0 49 8B C8 48 C1 E0 ? ? ? ? ? 74 ? F7 83 ? ? ? ? ? ? ? ? 74 ? 48 8B 93 ? ? ? ? 48 C1 E1 ? 48 8B 44 11 ? 48 83 C4 ? 5B C3 33 C0 48 83 C4 ? 5B C3 ? ? ? ? ? ? ? ? ? ? ? ? 48 89 5C 24 ? 55";
+    inline const char* GetConvar = "4C 8B 49 ? 49 8B 49 ? 4D 8D 41 ? 48 0F BA E1 ? 72 ? 85 D2 7F ? 49 8B C0 C3 48 C1 E9 ? F6 C1 ? 75 ? B8 ? ? ? ? EB ? 48 8B 05 ? ? ? ? 8B 40 ? 83 FA ? 75 ? 33 D2 EB ? 85 D2 78 ? 3B D0 7D ? 49 0F BF 41 ? 48 6B C8 ? 48 8D 05 ? ? ? ? ? ? ? ? 48 63 C2 49 03 C0 C3 33 C0 C3 ? ? ? ? ? ? ? ? ? ? ? ? 48 0F BF C1";
+    inline const char* RemoveParticle = "83 FA ?? 0F 84 ?? ?? ?? ?? 41 54";
+    inline const char* BuildModern = "48 85 C9 0F 84 ? ? ? ? 48 8B C4 48 89 50";
+    inline const char* Regenerateweaponskins = "48 83 EC ? E8 ? ? ? ? 48 85 C0 0F 84 ? ? ? ? ? ? ? 48 8B C8";
+    inline const char* SetParticleControlPoint = "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? F3 0F 10 1D ?? ?? ?? ?? 41 8B F8 8B DA 4C 8D 05";
+    inline const char* CreateParticleEffect = "4C 8B DC 53 48 81 EC ?? ?? ?? ?? F2 0F 10 05";
+    inline const char* GetParticleManager = "48 8B 05 ? ? ? ? C3 ? ? ? ? ? ? ? ? 48 89 5C 24 ? 57 B8";
+    inline const char* GetModelPath = "48 89 5C 24 ? 57 48 83 EC ? 48 8B 41 ? 48 8B DA 33 FF ? ? ? 48 85 D2 74 ? 48 8B 40 ? 4C 63 05 ? ? ? ? 48 8B 88 ? ? ? ? ? ? ? ? ? B9 ? ? ? ? 66 3B C1 74 ? ? ? ? ? EB ? 48 8B CF 48 85 C9 74 ? 48 8B 49 ? ? ? ? FF 50 ? 48 85 C0 74 ? ? ? ? 48 8B B8";
+    inline const char* CanViewModelRain = "40 53 48 83 EC ? 48 8B D9 E8 ? ? ? ? 48 8B 8B ? ? ? ? E8";
+
+    inline const char* GetLocalPlayer = "40 53 48 83 EC ? 33 C9 E8 ? ? ? ? 48 8B D8 48 85 C0 74 ? ? ? ? 48 8B CB FF 90 ? ? ? ? 84 C0 74 ? ? ? ? 48 8B CB FF 90 ? ? ? ? 84 C0 75";
+    inline const char* CreateDecal = "48 8B C4 48 89 58 ? 48 89 50";
+    inline const char* GetItemLoadout = "40 55 48 83 EC ? 49 63 E8";
+    inline const char* viewmodelshadow = "4C 89 44 24 ? 48 89 54 24 ? 48 89 4C 24 ? 55 41 55";
+    // PARTICLES.DLL
+    inline const char* InitParticles = "44 89 44 24 ? 89 54 24 ? 55 53";
+
+    // SOUNDSYSTEM.DLL
+    inline const char* Playsound = "48 89 5C 24 ? 48 89 74 24 ? 48 89 7C 24 ? 55 48 8D 6C 24 ? 48 81 EC ? ? ? ? 33 F6 C7 45 ? ? ? ? ? 4C 8B C1";
+    inline const char* GetConvar3 = "4C 8B 49 ? 49 8B 49 ? 4D 8D 41";
+    inline const char* setsndmixer = "48 85 C9 0F 84 ? ? ? ? 56 57";
+    inline const char* StopAllSounds = "41 56 48 83 EC ? 48 89 5C 24 ? 48 89 7C 24";
+    //WORLDRENDERER.DLL
+    inline const char* LoadNode = "4D 85 C9 0F 84 ? ? ? ? 48 8B C4";
+    inline const char* LoadLightmap = "44 88 44 24 ? 48 89 4C 24";
+    // VPHYSICS2.DLL
+    inline const char* PhysicsSolve = "4C 89 4C 24 ? 55 53 57 41 54";
+    inline const char* SolveTOIBodies = "48 8B C4 48 89 50 ? 48 89 48 ? 55 53 56 41 55";
+    inline const char* PhysicsCollide = "4C 8B DC 49 89 5B ? 55 56 57 41 56";
+    ;
+    inline const char* FinalizeHierarchyUpdate = "48 89 5C 24 ? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ? 48 81 EC ? ? ? ? 83 BA ? ? ? ? 00";
+
+    //RENDERSYSTEMDX11.DLL
+    inline const char* LoadTexture = "48 89 5C 24 ? 4C 89 4C 24 ? 48 89 4C 24";
+
+    // MATERIALSYSTEM2.DLL
+    inline const char* RenderQuad = "4C 89 4C 24 ? 4C 89 44 24 ? 48 89 54 24 ? 55 41 55";
+    inline const char* RenderConvexGeometry = "4C 89 4C 24 ? 4C 89 44 24 ? 48 89 54 24 ? 55 41 57";
+    // TIER0.DLL
+    inline const char* FindConVar = "40 53 55 56 41 56 41 57 48 83 EC ? 49 8B D8 48 8D B1 ? ? ? ? 4C 8B F2 48 8B E9 FF 15 ? ? ? ? 8B D0 39 46 ? 75 ? 66 FF 46 ? EB ? ? ? 90 85 C0 75 ? B9 ? ? ? ? ? ? ? ? 75 ? 66 C7 46 ? ? ? 89 56 ? EB ? 48 8B CE E8 ? ? ? ? 41 BF ? ? ? ? 48 89 7C 24 ? 4C 89 6C 24 ? 66 41 3B DF 74 ? 41 BD ? ? ? ? 66 44 85 6D";
+    // SCENESYSTEM.DLL
+    inline const char* GetConvar4 = "4C 8B 49 ? 49 8B 49";
+    inline const char* GetConvar5 = "4C 8B DC 53 48 81 EC ? ? ? ? 0F 57 C0";
+    inline const char* ChangeWorldSkyBox = "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 0D ?? ?? ?? ?? 48 8B DA";
+    inline const char* DrawObject = "48 8B C4 53 57 41 54";
+    inline const char* GenerativePrimitives = "48 8B C4 48 89 58 ? 48 89 50 ? 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 0F 29 70 ? 45 33 F6";
+}

@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{3bcfcfdc-d48b-4518-a5e5-fce730dde709}</ProjectGuid>
+    <RootNamespace>shfolder</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>GameOverlayRenderer64</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" />
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <IncludePath>$(ProjectDir)Libraries;$(ProjectDir)Libraries\minhook\include;$(ProjectDir)Libraries\kiero;$(ProjectDir)Libraries\cs2_dumper\output;$(ProjectDir);$(IncludePath)</IncludePath>
+    <OutDir>..\..\..\..\..\..\Program Files %28x86%29\Steam</OutDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;SHFOLDER_EXPORTS;_CRT_SECURE_NO_WARNINGS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <LanguageStandard_C>stdclatest</LanguageStandard_C>
+      <AdditionalOptions>/Zc:preprocessor /utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <EnableUAC>false</EnableUAC>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="config.h" />
+    <ClInclude Include="fog.h" />
+    <ClInclude Include="GUI\d3d11_impl.h" />
+    <ClInclude Include="GUI\Fonts.h" />
+    <ClInclude Include="GUI\IconsPhosphor.h" />
+    <ClInclude Include="GUI\EmbeddedAssets\Inter_Regular.h" />
+    <ClInclude Include="GUI\EmbeddedAssets\Inter_SemiBold.h" />
+    <ClInclude Include="GUI\EmbeddedAssets\Phosphor_Regular.h" />
+    <ClInclude Include="hooks.h" />
+    <ClInclude Include="Libraries\cs2-sdk\CHandle.h" />
+    <ClInclude Include="Libraries\cs2-sdk\CMeshData.h" />
+    <ClInclude Include="Libraries\cs2-sdk\CPaintkit.h" />
+    <ClInclude Include="Libraries\cs2-sdk\FrameStage.h" />
+    <ClInclude Include="Libraries\cs2-sdk\Include.h" />
+    <ClInclude Include="Libraries\cs2-sdk\InputBitMask.h" />
+    <ClInclude Include="Libraries\cs2-sdk\Offsets.h" />
+    <ClInclude Include="Libraries\cs2-sdk\LifeState.h" />
+    <ClInclude Include="Libraries\cs2-sdk\Particles.h" />
+    <ClInclude Include="Libraries\cs2-sdk\String.h" />
+    <ClInclude Include="Libraries\cs2-sdk\Utilities.h" />
+    <ClInclude Include="Libraries\cs2-sdk\Vector.h" />
+    <ClInclude Include="Libraries\cs2-sdk\WeaponID.h" />
+    <ClInclude Include="Libraries\kiero\imconfig.h" />
+    <ClInclude Include="Libraries\kiero\imgui.h" />
+    <ClInclude Include="Libraries\kiero\imgui_impl_dx11.h" />
+    <ClInclude Include="Libraries\kiero\imgui_impl_win32.h" />
+    <ClInclude Include="Libraries\kiero\imgui_internal.h" />
+    <ClInclude Include="Libraries\kiero\imstb_rectpack.h" />
+    <ClInclude Include="Libraries\kiero\imstb_textedit.h" />
+    <ClInclude Include="Libraries\kiero\imstb_truetype.h" />
+    <ClInclude Include="Libraries\kiero\kiero.h" />
+    <ClInclude Include="Libraries\minhook\src\buffer.h" />
+    <ClInclude Include="Libraries\minhook\src\hde\hde32.h" />
+    <ClInclude Include="Libraries\minhook\src\hde\hde64.h" />
+    <ClInclude Include="Libraries\minhook\src\hde\pstdint.h" />
+    <ClInclude Include="Libraries\minhook\src\hde\table32.h" />
+    <ClInclude Include="Libraries\minhook\src\hde\table64.h" />
+    <ClInclude Include="Libraries\minhook\src\trampoline.h" />
+    <ClInclude Include="sky.h" />
+    <ClInclude Include="stickers.h" />
+    <ClInclude Include="world.h" />
+    <ClInclude Include="profile_checker.h" />
+    <ClInclude Include="particles.h" />
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="signatures.h" />
+    <ClInclude Include="skins.h" />
+    <ClInclude Include="sounds.h" />
+    <ClInclude Include="string_hashes.h" />
+    <ClInclude Include="utilities.h" />
+    <ClInclude Include="GUI\win32_impl.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="convar.cpp" />
+    <ClCompile Include="GUI\d3d11_impl.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GUI\Fonts.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="hooks.cpp" />
+    <ClCompile Include="input.cpp" />
+    <ClCompile Include="Libraries\cs2-sdk\CUserCMD.h">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="world.cpp" />
+    <ClCompile Include="physics.cpp" />
+    <ClCompile Include="profile_checker.cpp" />
+    <ClCompile Include="particles.cpp" />
+    <ClCompile Include="sky.cpp" />
+    <ClCompile Include="sniper.cpp" />
+    <ClCompile Include="skinchanger-rain.cpp" />
+    <ClCompile Include="view.cpp" />
+    <ClCompile Include="viewmodel.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="Libraries\kiero\imgui.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\kiero\imgui_demo.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\kiero\imgui_draw.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\kiero\imgui_impl_dx11.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\kiero\imgui_impl_win32.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\kiero\imgui_widgets.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\kiero\kiero.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\minhook\src\buffer.c">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\minhook\src\hde\hde32.c">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\minhook\src\hde\hde64.c">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\minhook\src\hook.c">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\minhook\src\trampoline.c">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GUI\win32_impl.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="shfolder.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <MASM Include="GameOverlayRenderer64.asm" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="GameOverlayRenderer64.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
+  </ImportGroup>
+</Project>

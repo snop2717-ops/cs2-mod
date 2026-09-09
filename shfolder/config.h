@@ -1,0 +1,385 @@
+#pragma once
+#include "pch.h"
+#include <filesystem>
+
+std::string GetSteamPath();
+
+namespace config
+{
+    inline bool show = true;
+
+    inline std::vector<std::string> skinconfigs;
+    inline int currentskinconfigindex = 0;
+
+    namespace graphics
+    {
+        inline int rain_amount = 4;
+        inline bool rain_enable = false;
+        inline bool rain_viewmodel_enable = false;
+        inline bool removelocalplayerlegs = false;
+        inline float m_tonemap = 1;
+
+        inline bool enablehair = true;
+        inline bool enableplayershadows = true;
+        inline bool enableplayershadows2 = true;
+        inline bool enablepostprocessing = true;
+        inline bool enableparticles = true;
+        inline bool enabledecals = true;
+        inline bool enablewaterEffects = true;
+        inline bool enablephysics = true;
+        inline bool enableanimgraph2 = true;
+        inline bool enablemapoptimization = false;
+        inline bool enableskybox = true;
+        inline bool fog_enable = false;
+        inline float fog_density = 1;
+        inline Vector fog_color = { 1, 1, 1 };
+        inline float fog_start = 0;
+        inline float fog_end = 1000;
+        inline bool fog_player = false;
+
+        inline Vector skybox_color = { 0, 0, 0 };
+    }
+
+    namespace gameplay
+    {
+        inline int fov = 90;
+        inline bool SniperSensitivity_zoom1 = false;
+        inline bool SniperSensitivity_zoom2 = false;
+        inline bool disablesniperfov = false;
+        inline bool disablesnipersensitivity = false;
+        inline bool bunnyhop = false;
+        inline bool subtickinputfix = true;
+        inline bool awp3_1slot = false;
+        inline bool antihold = false;
+        inline bool customawpscope = false;
+
+        inline std::unordered_map<int, int> SkinSelections;
+        inline std::vector<StickerAttribute> StickerSelections = { StickerAttribute(), StickerAttribute(), StickerAttribute(), StickerAttribute(), StickerAttribute() };
+
+        inline int currentagent = 0;
+        inline bool skinchanger = true;
+        inline int selectedknife = 0;
+        inline bool gloves = true;
+        inline bool stickers = true;
+        inline int selectedglove = 0;
+        inline int selectedbullettracer = 0;
+        inline std::vector<const char*> stickerslots = {
+            "sticker slot 1",
+            "sticker slot 2",
+            "sticker slot 3",
+            "sticker slot 4",
+            "sticker slot 5"
+        };
+
+        namespace viewmodel
+        {
+            inline bool disablesway = true;
+            inline float down = 0;
+            inline float distance = 1;
+            inline float fov = 60;
+        }
+    }
+
+    namespace sound
+    {
+        inline float footsteps_volume = 1;
+        inline int footstep_distance = 2000;
+        inline float ambient_volume = 1;
+        inline float weapons_volume = 1;
+        inline float weaponsdistant_volume = 1;
+        inline float rain_volume = 0.5f;
+    }
+
+    inline constexpr const char* File = "config.cfg";
+
+    inline void saveskinconfig()
+    {
+        if (currentskinconfigindex < 0 ||
+            currentskinconfigindex >= static_cast<int>(skinconfigs.size()))
+            return;
+
+        std::filesystem::path path =
+            std::filesystem::path(GetSteamPath()) /
+            (skinconfigs[currentskinconfigindex] + ".skinconfig");
+
+        std::ofstream out(path);
+
+        if (!out.is_open())
+            return;
+
+        // Skins
+        out << gameplay::currentagent << '\n';
+        out << gameplay::selectedknife << '\n';
+
+        out << gameplay::SkinSelections.size() << '\n';
+
+        for (const auto& [weaponID, skinIndex] : gameplay::SkinSelections)
+        {
+            out << weaponID << ' ' << skinIndex << '\n';
+        }
+
+        for (auto& ws : weaponSkinTable)
+        {
+            out << ws.seed << ' '
+                << ws.wear << ' '
+                << ws.stattrack << '\n';
+        }
+
+        out << gameplay::selectedglove << '\n';
+
+        for (int stickerslot = 0; stickerslot < 5; stickerslot++)
+        {
+            out << config::gameplay::StickerSelections[stickerslot].id << '\n';
+            out << config::gameplay::StickerSelections[stickerslot].x << '\n';
+            out << config::gameplay::StickerSelections[stickerslot].y << '\n';
+            out << config::gameplay::StickerSelections[stickerslot].scale << '\n';
+            out << config::gameplay::StickerSelections[stickerslot].wear << '\n';
+        }
+    }
+    inline void refreshskinconfigs()
+    {
+        skinconfigs.clear();
+        skinconfigs.push_back("default");
+
+        std::filesystem::path directory = GetSteamPath();
+
+        if (!std::filesystem::exists(directory))
+            return;
+
+        for (const auto& entry : std::filesystem::directory_iterator(directory))
+        {
+            if (!entry.is_regular_file())
+                continue;
+
+            if (entry.path().stem().string() != "default" && entry.path().extension() == ".skinconfig")
+            {
+                skinconfigs.push_back(entry.path().stem().string());
+            }
+        }
+
+        if (skinconfigs.empty())
+        {
+            config::saveskinconfig();
+            return;
+        }
+
+        if (currentskinconfigindex < 0 ||
+            currentskinconfigindex >= static_cast<int>(skinconfigs.size()))
+        {
+            currentskinconfigindex = 0;
+        }
+    }
+
+
+    inline void loadskinconfig()
+    {
+        std::filesystem::path path =
+            std::filesystem::path(GetSteamPath()) /
+            (skinconfigs[currentskinconfigindex] + ".skinconfig");
+
+        std::ifstream in(path);
+
+        if (!in.is_open())
+            return;
+
+        // Skins
+        in >> gameplay::currentagent;
+        in >> gameplay::selectedknife;
+
+        // Skin selections
+        size_t size = 0;
+        in >> size;
+
+        gameplay::SkinSelections.clear();
+
+        for (size_t i = 0; i < size; ++i)
+        {
+            int weaponID;
+            int skinIndex;
+
+            in >> weaponID >> skinIndex;
+
+            gameplay::SkinSelections[weaponID] = skinIndex;
+        }
+
+        // Weapon skin table
+        for (auto& ws : weaponSkinTable)
+        {
+            in >> ws.seed >> ws.wear >> ws.stattrack;
+        }
+
+        // Gloves
+        in >> gameplay::selectedglove;
+
+        for (int stickerslot = 0; stickerslot < 5; stickerslot++)
+        {
+            in >> config::gameplay::StickerSelections[stickerslot].id;
+            in >> config::gameplay::StickerSelections[stickerslot].x;
+            in >> config::gameplay::StickerSelections[stickerslot].y;
+            in >> config::gameplay::StickerSelections[stickerslot].scale;
+            in >> config::gameplay::StickerSelections[stickerslot].wear;
+        }
+    }
+
+    inline void save()
+    {
+        std::ofstream out(
+            std::filesystem::path(GetSteamPath()) / File);
+
+        if (!out.is_open())
+            return;
+
+        // Gameplay
+        out << gameplay::fov << '\n';
+        out << graphics::enableparticles << '\n';
+        out << gameplay::bunnyhop << '\n';
+        out << gameplay::subtickinputfix << '\n';
+        out << gameplay::disablesniperfov << '\n';
+        out << gameplay::disablesnipersensitivity << '\n';
+
+        // Viewmodel
+        out << gameplay::viewmodel::disablesway << '\n';
+        out << gameplay::viewmodel::down << '\n';
+        out << gameplay::viewmodel::distance << '\n';
+        out << gameplay::viewmodel::fov << '\n';
+
+        out << gameplay::customawpscope << '\n';
+
+        // Other gameplay settings
+        out << gameplay::selectedbullettracer << '\n';
+
+        // Graphics
+        out << graphics::rain_enable << '\n';
+        out << sound::rain_volume << '\n';
+
+        out << graphics::fog_enable << '\n';
+        out << graphics::fog_density << '\n';
+        out << graphics::fog_start << '\n';
+        out << graphics::fog_end << '\n';
+
+        out << graphics::fog_color.x << '\n';
+        out << graphics::fog_color.y << '\n';
+        out << graphics::fog_color.z << '\n';
+
+        out << graphics::rain_amount << '\n';
+
+        out << graphics::skybox_color.x << '\n';
+        out << graphics::skybox_color.y << '\n';
+        out << graphics::skybox_color.z << '\n';
+
+        out << graphics::rain_viewmodel_enable << '\n';
+
+        out << graphics::m_tonemap << '\n';
+        out << graphics::enablepostprocessing << '\n';
+        out << graphics::enableplayershadows << '\n';
+        out << graphics::enabledecals << '\n';
+        out << graphics::enablewaterEffects << '\n';
+        out << gameplay::SniperSensitivity_zoom1 << '\n';
+        out << gameplay::SniperSensitivity_zoom2 << '\n';
+        out << gameplay::awp3_1slot << '\n';
+        out << graphics::enablephysics << '\n';
+        out << gameplay::gloves << '\n';
+        out << gameplay::skinchanger << '\n';
+        out << sound::footsteps_volume << '\n';
+        out << sound::ambient_volume << '\n';
+        out << sound::weaponsdistant_volume << '\n';
+        out << sound::weapons_volume << '\n';
+
+        out << graphics::enableanimgraph2 << '\n';
+        out << graphics::enablemapoptimization << '\n';
+        out << graphics::removelocalplayerlegs << '\n';
+        out << graphics::enablehair << '\n';
+
+        // Save the currently selected skin config index
+        out << currentskinconfigindex << '\n';
+        out << gameplay::antihold << '\n';
+        out << sound::footstep_distance << '\n';
+        out << graphics::fog_player << '\n';
+        out << gameplay::stickers << '\n';
+        out << graphics::enableplayershadows2 << '\n';
+        saveskinconfig();
+        // Skin configs are NOT stored here anymore.
+    }
+
+    inline void load()
+    {
+        std::ifstream in(
+            std::filesystem::path(GetSteamPath()) / File);
+
+        if (!in.is_open())
+            return;
+
+        // Gameplay
+        in >> gameplay::fov;
+        in >> graphics::enableparticles;
+        in >> gameplay::bunnyhop;
+        in >> gameplay::subtickinputfix;
+        in >> gameplay::disablesniperfov;
+        in >> gameplay::disablesnipersensitivity;
+
+        // Viewmodel
+        in >> gameplay::viewmodel::disablesway;
+        in >> gameplay::viewmodel::down;
+        in >> gameplay::viewmodel::distance;
+        in >> gameplay::viewmodel::fov;
+        in >> gameplay::customawpscope;
+
+        // Other gameplay settings
+        in >> gameplay::selectedbullettracer;
+
+        // Graphics
+        in >> graphics::rain_enable;
+        in >> sound::rain_volume;
+
+        in >> graphics::fog_enable;
+        in >> graphics::fog_density;
+        in >> graphics::fog_start;
+        in >> graphics::fog_end;
+
+        in >> graphics::fog_color.x;
+        in >> graphics::fog_color.y;
+        in >> graphics::fog_color.z;
+
+        in >> graphics::rain_amount;
+
+        in >> graphics::skybox_color.x;
+        in >> graphics::skybox_color.y;
+        in >> graphics::skybox_color.z;
+
+
+        in >> graphics::rain_viewmodel_enable;
+
+        in >> graphics::m_tonemap;
+        in >> graphics::enablepostprocessing;
+        in >> graphics::enableplayershadows;
+        in >> graphics::enabledecals;
+        in >> graphics::enablewaterEffects;
+        in >> gameplay::SniperSensitivity_zoom1;
+        in >> gameplay::SniperSensitivity_zoom2;
+        in >> gameplay::awp3_1slot;
+        in >> graphics::enablephysics;
+        in >> gameplay::gloves;
+        in >> gameplay::skinchanger;
+        in >> sound::footsteps_volume;
+        in >> sound::ambient_volume;
+        in >> sound::weaponsdistant_volume;
+        in >> sound::weapons_volume;
+
+        in >> graphics::enableanimgraph2;
+        in >> graphics::enablemapoptimization;
+        in >> graphics::removelocalplayerlegs;
+        in >> graphics::enablehair;
+
+        in >> currentskinconfigindex;
+        in >> gameplay::antihold;
+        in >> sound::footstep_distance;
+        in >> graphics::fog_player;
+        in >> gameplay::stickers;
+        in >> graphics::enableplayershadows2;
+
+        refreshskinconfigs();
+
+        // Load selected skin config
+        loadskinconfig();
+    }
+}

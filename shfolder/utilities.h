@@ -1,0 +1,286 @@
+#pragma once
+#include "pch.h"
+
+inline std::string GetSteamPath()
+{
+    HKEY hKey;
+    char path[MAX_PATH];
+    DWORD size = sizeof(path);
+
+    if (RegOpenKeyExA(
+            HKEY_CURRENT_USER,
+            "Software\\Valve\\Steam",
+            0,
+            KEY_READ,
+            &hKey) == ERROR_SUCCESS)
+    {
+        if (RegQueryValueExA(
+                hKey,
+                "SteamPath",
+                nullptr,
+                nullptr,
+                reinterpret_cast<LPBYTE>(path),
+                &size) == ERROR_SUCCESS)
+        {
+            RegCloseKey(hKey);
+            return path;
+        }
+
+        RegCloseKey(hKey);
+    }
+
+    return {};
+}
+inline uintptr_t GetBaseEntity(uintptr_t index)
+{
+    uintptr_t entityList = *reinterpret_cast<uintptr_t*>(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwEntityList);
+
+        if (!entityList)
+        return 0;
+
+    uintptr_t listEntry = *reinterpret_cast<uintptr_t*>(entityList + (8 * ((index & 0x7FFF) >> 9)) + 16);
+    if (!listEntry)
+        return 0;
+
+    uintptr_t entity = *reinterpret_cast<uintptr_t*>(listEntry + 0x70 * (index & 0x1FF));
+
+    return entity;
+}
+inline const char* SchemaClassNameOf(uintptr_t entity)
+{
+    uintptr_t EntityIdentity = *(uintptr_t*)(entity + cs2_dumper::schemas::client_dll::CEntityInstance::m_pEntity);
+
+    if (!entity || !EntityIdentity)
+        return nullptr;
+    uintptr_t classInfo = *reinterpret_cast<uintptr_t*>(
+         EntityIdentity + 0x8);
+
+    if (!classInfo)
+        return nullptr;
+    const auto nameContainer = *reinterpret_cast<std::uintptr_t*>(classInfo + 0x8);
+    if (!nameContainer)
+        return nullptr;
+    return *reinterpret_cast<const char**>(nameContainer + 0x8);
+}
+
+inline char* read_classname(uintptr_t ent)
+{
+    auto identity = *(uintptr_t*)(ent + 0x10);
+    if (!identity)
+        return {};
+
+    auto buffer = *(char**)(identity + 0x20);
+    if (!buffer)
+        return {};
+
+    return buffer;
+}
+
+inline SkinEntry& GetCustomPaintkit(const WeaponID& weaponID)
+{
+    for (auto& ws : weaponSkinTable)
+    {
+        if (ws.weaponID == weaponID)
+        {
+            int idx = config::gameplay::SkinSelections[(int)weaponID];
+            if (idx < 0 || idx >= (int)ws.skins.size())
+                idx = 0;
+            return ws.skins[idx];
+        }
+    }
+    static SkinEntry Empty;
+    return Empty;
+}
+
+inline WeaponSkins& GetCustomWeaponSkin(const WeaponID& weaponID)
+{
+    for (auto& ws : weaponSkinTable)
+    {
+        if (ws.weaponID == weaponID)
+        {
+            return ws;
+        }
+    }
+    static WeaponSkins Empty;
+    return Empty;
+}
+
+inline bool IsKnife(const WeaponID& weaponID)
+{
+    return (weaponID == WeaponID::WEAPON_KNIFE ||
+            weaponID == WeaponID::WEAPON_KNIFE_T ||
+            weaponID == WeaponID::WEAPON_KNIFE_BAYONET ||
+            weaponID == WeaponID::WEAPON_KNIFE_FLIP ||
+            weaponID == WeaponID::WEAPON_KNIFE_GUT ||
+            weaponID == WeaponID::WEAPON_KNIFE_KARAMBIT ||
+            weaponID == WeaponID::WEAPON_KNIFE_M9_BAYONET ||
+            weaponID == WeaponID::WEAPON_KNIFE_TACTICAL ||        // Huntsman
+            weaponID == WeaponID::WEAPON_KNIFE_FALCHION ||
+            weaponID == WeaponID::WEAPON_KNIFE_SURVIVAL_BOWIE ||
+            weaponID == WeaponID::WEAPON_KNIFE_BUTTERFLY ||
+            weaponID == WeaponID::WEAPON_KNIFE_PUSH ||            // Shadow Daggers
+            weaponID == WeaponID::WEAPON_KNIFE_CORD ||            // Paracord
+            weaponID == WeaponID::WEAPON_KNIFE_CANIS ||           // Survival
+            weaponID == WeaponID::WEAPON_KNIFE_URSUS ||
+            weaponID == WeaponID::WEAPON_KNIFE_GYPSY_JACKKNIFE || // Navaja
+            weaponID == WeaponID::WEAPON_KNIFE_OUTDOOR ||         // Nomad
+            weaponID == WeaponID::WEAPON_KNIFE_STILETTO ||
+            weaponID == WeaponID::WEAPON_KNIFE_WIDOWMAKER ||      // Talon
+            weaponID == WeaponID::WEAPON_KNIFE_SKELETON ||
+            weaponID == WeaponID::WEAPON_KNIFE_CSS ||             // Classic
+            weaponID == WeaponID::WEAPON_KNIFE_KUKRI);
+}
+
+inline bool IsGlove(const WeaponID& weaponID)
+{
+    return (weaponID == WeaponID::STUDDED_BLOODHOUND_GLOVES ||
+            weaponID == WeaponID::STUDDED_BROKENFANG_GLOVES ||
+            weaponID == WeaponID::T_GLOVES ||
+            weaponID == WeaponID::CT_GLOVES ||
+            weaponID == WeaponID::SPORTY_GLOVES ||
+            weaponID == WeaponID::SLICK_GLOVES ||
+            weaponID == WeaponID::LEATHER_HANDWRAPS ||
+            weaponID == WeaponID::MOTORCYCLE_GLOVES ||
+            weaponID == WeaponID::SPECIALIST_GLOVES ||
+            weaponID == WeaponID::STUDDED_HYDRA_GLOVES);
+}
+
+// Returns the glove the user picked in the menu, or nullptr when the glove changer
+// is off / set to "None (keep equipped)".
+inline const GloveInfo* GetSelectedGlove()
+{
+    if (!config::gameplay::gloves)
+        return nullptr;
+
+    int idx = config::gameplay::selectedglove;
+    if (idx <= 0 || idx >= (int)kGloves.size())
+        return nullptr;
+
+    return &kGloves[idx];
+}
+
+inline const SkinEntry& GetSelectedGloveSkin(const GloveInfo& glove)
+{
+    int idx = config::gameplay::SkinSelections[(int)glove.itemDef];
+    if (idx < 0 || idx >= (int)glove.skins.size())
+        idx = 0;
+
+    return glove.skins[idx];
+}
+
+inline bool IsSniper(const WeaponID& weaponID, bool automaticsniper = true)
+{
+    return weaponID == WeaponID::WEAPON_AWP ||
+           weaponID == WeaponID::WEAPON_SSG08 ||
+           (automaticsniper &&
+            (weaponID == WeaponID::WEAPON_G3SG1 ||
+             weaponID == WeaponID::WEAPON_SCAR20));
+}
+inline bool IsPistol(const WeaponID& weaponID)
+{
+    return (
+        weaponID == WeaponID::WEAPON_DEAGLE ||
+        weaponID == WeaponID::WEAPON_USP_SILENCER ||
+        weaponID == WeaponID::WEAPON_TEC9 ||
+        weaponID == WeaponID::WEAPON_CZ75A ||
+        weaponID == WeaponID::WEAPON_GLOCK ||
+        weaponID == WeaponID::WEAPON_P250 ||
+        weaponID == WeaponID::WEAPON_HKP2000 ||
+        weaponID == WeaponID::WEAPON_FIVESEVEN ||
+        weaponID == WeaponID::WEAPON_REVOLVER ||
+        weaponID == WeaponID::WEAPON_ELITE);
+}
+
+inline bool IsInMatch()
+{
+    uintptr_t networkGameClient = *(uintptr_t*)(cs2_sdk::offsets::engineBase + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient);
+    if (!networkGameClient)
+        return false;
+
+    int signOnState = *(int*)(networkGameClient + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient_signOnState);
+
+    return signOnState == 6;
+}
+
+inline bool IsRoundStart()
+{
+    uintptr_t gameRules = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGameRules);
+    if (!gameRules)
+        return false;
+
+    return *(bool*)(gameRules + 0x40);
+}
+
+inline std::pair<std::vector<uint8_t>, std::string> ParseSignature(const char* sig)
+{
+    std::vector<uint8_t> bytes;
+    std::string mask;
+
+    const char* ptr = sig;
+    while (*ptr)
+    {
+        if (*ptr == ' ')
+        {
+            ptr++;
+            continue;
+        }
+        if (*ptr == '?')
+        {
+            bytes.push_back(0);
+            mask += '?';
+            ptr += (*(ptr + 1) == '?' ? 2 : 1);
+        }
+        else
+        {
+            bytes.push_back((uint8_t)strtol(ptr, nullptr, 16));
+            mask += 'x';
+            ptr += 2;
+        }
+    }
+    return { bytes, mask };
+}
+
+inline uintptr_t FindSignature(const char* moduleName, const char* signature)
+{
+    HMODULE hModule = GetModuleHandleA(moduleName);
+    if (!hModule) return 0;
+
+    MODULEINFO modInfo;
+    GetModuleInformation(GetCurrentProcess(), hModule, &modInfo, sizeof(modInfo));
+
+    auto [pattern, mask] = ParseSignature(signature);
+    size_t patternLen = pattern.size();
+
+    uint8_t* start = (uint8_t*)hModule;
+    uint8_t* end = start + modInfo.SizeOfImage - patternLen;
+
+    for (uint8_t* addr = start; addr < end; ++addr)
+    {
+        bool found = true;
+        for (size_t i = 0; i < patternLen; ++i)
+        {
+            if (mask[i] == 'x' && addr[i] != pattern[i])
+            {
+                found = false;
+                break;
+            }
+        }
+        if (found)
+            return (uintptr_t)addr;
+    }
+    return 0;
+}
+inline void* GetVFunc(void* thisptr, size_t index)
+{
+    return (*static_cast<void***>(thisptr))[index];
+}
+
+inline void ClientCmd_Unrestricted(const char* szCmd)
+{
+    using fn = void(__thiscall*)(void* thisptr, unsigned int a2, const char* cmd, char a4, __int64 a5, __int64 a6);
+    void* engine = (void*)cs2_sdk::offsets::interfaces::g_engine;
+        auto func = reinterpret_cast<fn>(GetVFunc(engine, 51));
+        if (func)
+            func(engine, 0, szCmd, 1, 0x7FFEF001, 0);
+}
+

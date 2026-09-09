@@ -1,0 +1,16 @@
+#pragma once
+
+#include "Utilities.h"
+#include "CHandle.h"
+#include "InputBitMask.h"
+#include "LifeState.h"
+#include "WeaponID.h"
+#include "string_hashes.h"
+#include "Offsets.h"
+#include "Vector.h"
+#include "CUserCMD.h"
+#include "FrameStage.h"
+#include "CPaintkit.h"
+#include "Particles.h"
+#include "string.h"
+#include "CMeshData.h"

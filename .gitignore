@@ -1,0 +1,12 @@
+# Build files
+x64/
+Release/
+Debug/
+*.pch
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.iobj
+*.ipdb
+.vs/

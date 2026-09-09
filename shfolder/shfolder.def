@@ -1,0 +1,4 @@
+LIBRARY shfolder
+EXPORTS
+  SHGetFolderPathA=d_SHGetFolderPathA @ 1
+  SHGetFolderPathW=d_SHGetFolderPathW @ 2

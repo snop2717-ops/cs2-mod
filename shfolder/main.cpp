@@ -1,0 +1,171 @@
+#include "pch.h"
+
+#define FUNCTION_COUNT 13
+
+extern "C" uintptr_t functions[FUNCTION_COUNT] = { 0 };
+std::string functionNames[] = {
+    "BOverlayNeedsPresent",
+    "IsOverlayEnabled",
+    "OverlayHookD3D3",
+    "SetNotificationInset",
+    "SetNotificationPosition",
+    "SteamOverlayIsUsingGamepad",
+    "SteamOverlayIsUsingKeyboard",
+    "SteamOverlayIsUsingMouse",
+    "ValveHookScreenshots",
+    "ValveIsScreenshotsHooked",
+    "VulkanSteamOverlayPresent",
+    "VulkanSteamOverlayProcessCapturedFrame",
+    "VulkanSteamOverlaySetWindowType"
+};
+
+// [index: 000] [ordinal: 001] BOverlayNeedsPresent
+#pragma comment(linker, "/EXPORT:BOverlayNeedsPresent=func_d6551f25fd594db1bbfce182b4efe111,@1")
+extern "C" void func_d6551f25fd594db1bbfce182b4efe111();
+
+// [index: 001] [ordinal: 002] IsOverlayEnabled
+#pragma comment(linker, "/EXPORT:IsOverlayEnabled=func_4b8c64fd469b4207ae72f99f784c4d63,@2")
+extern "C" void func_4b8c64fd469b4207ae72f99f784c4d63();
+
+// [index: 002] [ordinal: 003] OverlayHookD3D3
+#pragma comment(linker, "/EXPORT:OverlayHookD3D3=func_2ab42ce6445f402da6d2162fb2e629e7,@3")
+extern "C" void func_2ab42ce6445f402da6d2162fb2e629e7();
+
+// [index: 003] [ordinal: 004] SetNotificationInset
+#pragma comment(linker, "/EXPORT:SetNotificationInset=func_55dcfd7c93b74b25a4e016f7ed813a14,@4")
+extern "C" void func_55dcfd7c93b74b25a4e016f7ed813a14();
+
+// [index: 004] [ordinal: 005] SetNotificationPosition
+#pragma comment(linker, "/EXPORT:SetNotificationPosition=func_91e90a8d8e8949c5bc129fd7ef2f518d,@5")
+extern "C" void func_91e90a8d8e8949c5bc129fd7ef2f518d();
+
+// [index: 005] [ordinal: 006] SteamOverlayIsUsingGamepad
+#pragma comment(linker, "/EXPORT:SteamOverlayIsUsingGamepad=func_5993c4c808a04be8ae8b02029e362e03,@6")
+extern "C" void func_5993c4c808a04be8ae8b02029e362e03();
+
+// [index: 006] [ordinal: 007] SteamOverlayIsUsingKeyboard
+#pragma comment(linker, "/EXPORT:SteamOverlayIsUsingKeyboard=func_f9e7548afbc54e23b6e198e1b1af29a2,@7")
+extern "C" void func_f9e7548afbc54e23b6e198e1b1af29a2();
+
+// [index: 007] [ordinal: 008] SteamOverlayIsUsingMouse
+#pragma comment(linker, "/EXPORT:SteamOverlayIsUsingMouse=func_83d3a44dc575403ebdc94bc1dc79f7aa,@8")
+extern "C" void func_83d3a44dc575403ebdc94bc1dc79f7aa();
+
+// [index: 008] [ordinal: 009] ValveHookScreenshots
+#pragma comment(linker, "/EXPORT:ValveHookScreenshots=func_aee3cdcb844644a3b864b0a1b368456c,@9")
+extern "C" void func_aee3cdcb844644a3b864b0a1b368456c();
+
+// [index: 009] [ordinal: 010] ValveIsScreenshotsHooked
+#pragma comment(linker, "/EXPORT:ValveIsScreenshotsHooked=func_1c53de736d7e41a9a20ab0ac70943a68,@10")
+extern "C" void func_1c53de736d7e41a9a20ab0ac70943a68();
+
+// [index: 010] [ordinal: 011] VulkanSteamOverlayPresent
+#pragma comment(linker, "/EXPORT:VulkanSteamOverlayPresent=func_c5d7882874964be9905e96881a7aae45,@11")
+extern "C" void func_c5d7882874964be9905e96881a7aae45();
+
+// [index: 011] [ordinal: 012] VulkanSteamOverlayProcessCapturedFrame
+#pragma comment(linker, "/EXPORT:VulkanSteamOverlayProcessCapturedFrame=func_7815d7f5cc404f6db7466cb7ed39fb12,@12")
+extern "C" void func_7815d7f5cc404f6db7466cb7ed39fb12();
+
+// [index: 012] [ordinal: 013] VulkanSteamOverlaySetWindowType
+#pragma comment(linker, "/EXPORT:VulkanSteamOverlaySetWindowType=func_8d846f01399e44b3859ebd188b1adfad,@13")
+extern "C" void func_8d846f01399e44b3859ebd188b1adfad();
+
+
+void vmp_virtualprotect_check_disable()
+{
+    DWORD old_protect = 0;
+    auto ntdll = GetModuleHandleA("ntdll.dll");
+#if _WIN64
+    BYTE callcode = ((BYTE*)GetProcAddress(ntdll, "NtQuerySection"))[4] - 1;
+    BYTE restore[] = { 0x4C, 0x8B, 0xD1, 0xB8, callcode };
+#else
+    BYTE callcode = ((BYTE*)GetProcAddress(ntdll, "NtQuerySection"))[1] - 1;
+    BYTE restore[] = { 0xB8, callcode, 0x00, 0x00, 0x00 };
+#endif
+    auto nt_vp = (BYTE*)GetProcAddress(ntdll, "NtProtectVirtualMemory");
+    VirtualProtect(nt_vp, sizeof(restore), PAGE_EXECUTE_READWRITE, &old_protect);
+    memcpy(nt_vp, restore, sizeof(restore));
+    VirtualProtect(nt_vp, sizeof(restore), old_protect, &old_protect);
+}
+
+std::wstring GetCurrentProcessName()
+{
+    wchar_t path[MAX_PATH];
+    GetModuleFileNameW(NULL, path, MAX_PATH);
+
+    return std::wstring(path);
+}
+
+inline void enableconsole()
+{
+    AllocConsole();
+
+    freopen("CONOUT$", "w", stdout);
+    freopen("CONOUT$", "w", stderr);
+    freopen("CONIN$", "r", stdin);
+}
+
+DWORD WINAPI main(LPVOID hModule)
+{
+    if (GetCurrentProcessName().contains(L"cs2.exe"))
+    {
+        //enableconsole();
+        vmp_virtualprotect_check_disable();
+        cs2_sdk::offsets::loaddlls();
+        cs2_sdk::offsets::loadinterfaces();
+        MH_Initialize();
+
+        hooks::load();
+        config::load();
+
+        MH_EnableHook(MH_ALL_HOOKS);
+        while (kiero::init(kiero::RenderType::D3D11) != kiero::Status::Success)
+            Sleep(1);
+
+        while (true)
+        {
+            if (GetAsyncKeyState(VK_MENU) & 0x8000)
+            {
+                impl::d3d11::init();
+               break;
+            }
+            Sleep(1);
+        }
+    }
+}
+
+BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
+                      LPVOID lpReserved)
+{
+    switch (ul_reason_for_call)
+    {
+    case DLL_PROCESS_ATTACH:
+    {
+        DisableThreadLibraryCalls(hModule);
+        std::string GameOverlay64OrigPath = GetSteamPath() + "\\GameOverlayRenderer64_original.dll";
+        auto moduleHandle = LoadLibraryA(GameOverlay64OrigPath.c_str());
+        if (moduleHandle != nullptr)
+        {
+            for (auto i = 0; i < FUNCTION_COUNT; i++)
+            {
+                auto address = GetProcAddress(moduleHandle, functionNames[i].c_str());
+                functions[i] = reinterpret_cast<uintptr_t>(address);
+            }
+        }
+
+        QueueUserWorkItem(
+            [](LPVOID param) -> DWORD
+            {
+                main(param);
+                return 0;
+            },
+            hModule,
+            WT_EXECUTEDEFAULT);
+        break;
+    }
+    case DLL_PROCESS_DETACH:
+        break;
+    }
+    return TRUE;
+}

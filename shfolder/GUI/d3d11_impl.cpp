@@ -1,0 +1,1520 @@
+#include "pch.h"
+#include <cctype>
+
+#if KIERO_INCLUDE_D3D11
+
+typedef long(__stdcall* Present)(IDXGISwapChain*, UINT, UINT);
+static Present oPresent = NULL;
+
+namespace
+{
+    constexpr float kSidebarWidth = 190.0f;
+    constexpr float kTitleBarHeight = 52.0f;
+    const ImVec2 kWindowSize = ImVec2(860.0f, 560.0f);
+
+    const ImVec4 kAccent = ImVec4(1.f, 1.f, 1.f, 1.f);
+
+    enum class Tab
+    {
+        Gameplay,
+        Sound,
+        Graphics,
+        Perfomance,
+        ViewModel,
+        Skins,
+        ProfileCheck,
+    };
+
+    struct TabInfo
+    {
+        Tab tab;
+        const char* icon;
+        const char* label;
+    };
+
+    constexpr TabInfo kTabs[] = {
+        { Tab::Gameplay, ICON_PH_GAME_CONTROLLER, "Gameplay" },
+        { Tab::Sound, ICON_PH_SPEAKER_HIGH, "Sounds" },
+        { Tab::Graphics, ICON_PH_GRAPHICS_CARD, "Graphics" },
+        { Tab::Perfomance, ICON_PH_GAME_CONTROLLER, "Perfomance" },
+        { Tab::ViewModel, ICON_PH_EYE, "Viewmodel" },
+        { Tab::Skins, ICON_PH_SPRAY_BOTTLE, "Skins" },
+        { Tab::ProfileCheck, ICON_PH_DETECTIVE, "Lobby Check" },
+    };
+
+    Tab g_currentTab = Tab::Gameplay;
+
+    ImU32 Col(const ImVec4& c, float alphaMul = 1.0f)
+    {
+        return ImGui::GetColorU32(ImVec4(c.x, c.y, c.z, c.w * alphaMul));
+    }
+
+    void ApplyTheme()
+    {
+        ImGuiStyle& s = ImGui::GetStyle();
+        ImVec4* colors = s.Colors;
+
+        s.WindowPadding = ImVec2(0.0f, 0.0f);
+        s.FramePadding = ImVec2(10.0f, 7.0f);
+        s.ItemSpacing = ImVec2(8.0f, 12.0f);
+        s.ItemInnerSpacing = ImVec2(8.0f, 6.0f);
+        s.IndentSpacing = 18.0f;
+        s.ScrollbarSize = 10.0f;
+        s.GrabMinSize = 10.0f;
+
+        s.WindowRounding = 12.0f;
+        s.ChildRounding = 8.0f;
+        s.FrameRounding = 6.0f;
+        s.PopupRounding = 8.0f;
+        s.ScrollbarRounding = 8.0f;
+        s.GrabRounding = 6.0f;
+
+        s.WindowBorderSize = 1.0f;
+        s.ChildBorderSize = 0.0f;
+        s.FrameBorderSize = 0.0f;
+        s.PopupBorderSize = 1.0f;
+
+        colors[ImGuiCol_Text] = ImVec4(0.92f, 0.93f, 0.95f, 1.00f);
+        colors[ImGuiCol_TextDisabled] = ImVec4(0.45f, 0.47f, 0.51f, 1.00f);
+
+        colors[ImGuiCol_WindowBg] = ImVec4(0.055f, 0.055f, 0.065f, 1.00f);
+        colors[ImGuiCol_ChildBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        colors[ImGuiCol_PopupBg] = ImVec4(0.07f, 0.07f, 0.08f, 0.98f);
+
+        colors[ImGuiCol_Border] = ImVec4(1.00f, 1.00f, 1.00f, 0.06f);
+        colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+
+        colors[ImGuiCol_FrameBg] = ImVec4(1.00f, 1.00f, 1.00f, 0.05f);
+        colors[ImGuiCol_FrameBgHovered] = ImVec4(1.00f, 1.00f, 1.00f, 0.08f);
+        colors[ImGuiCol_FrameBgActive] = ImVec4(1.00f, 1.00f, 1.00f, 0.11f);
+
+        colors[ImGuiCol_TitleBg] = colors[ImGuiCol_WindowBg];
+        colors[ImGuiCol_TitleBgActive] = colors[ImGuiCol_WindowBg];
+        colors[ImGuiCol_TitleBgCollapsed] = colors[ImGuiCol_WindowBg];
+
+        colors[ImGuiCol_MenuBarBg] = ImVec4(0.05f, 0.05f, 0.06f, 1.00f);
+
+        colors[ImGuiCol_ScrollbarBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        colors[ImGuiCol_ScrollbarGrab] = ImVec4(1.00f, 1.00f, 1.00f, 0.10f);
+        colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(1.00f, 1.00f, 1.00f, 0.16f);
+        colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(1.00f, 1.00f, 1.00f, 0.22f);
+
+        colors[ImGuiCol_CheckMark] = kAccent;
+        colors[ImGuiCol_SliderGrab] = kAccent;
+        colors[ImGuiCol_SliderGrabActive] = ImVec4(0.60f, 0.68f, 1.00f, 1.00f);
+
+        colors[ImGuiCol_Button] = ImVec4(1.00f, 1.00f, 1.00f, 0.06f);
+        colors[ImGuiCol_ButtonHovered] = ImVec4(1.00f, 1.00f, 1.00f, 0.10f);
+        colors[ImGuiCol_ButtonActive] = ImVec4(1.00f, 1.00f, 1.00f, 0.14f);
+
+        colors[ImGuiCol_Header] = ImVec4(kAccent.x, kAccent.y, kAccent.z, 0.16f);
+        colors[ImGuiCol_HeaderHovered] = ImVec4(kAccent.x, kAccent.y, kAccent.z, 0.24f);
+        colors[ImGuiCol_HeaderActive] = ImVec4(kAccent.x, kAccent.y, kAccent.z, 0.32f);
+
+        colors[ImGuiCol_Separator] = ImVec4(1.00f, 1.00f, 1.00f, 0.08f);
+        colors[ImGuiCol_SeparatorHovered] = ImVec4(1.00f, 1.00f, 1.00f, 0.14f);
+        colors[ImGuiCol_SeparatorActive] = ImVec4(1.00f, 1.00f, 1.00f, 0.18f);
+
+        colors[ImGuiCol_ResizeGrip] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        colors[ImGuiCol_ResizeGripHovered] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        colors[ImGuiCol_ResizeGripActive] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+    }
+
+    bool NavItem(const char* icon, const char* label, bool active)
+    {
+        ImGui::PushID(label);
+
+        ImVec2 size = ImVec2(kSidebarWidth - 16.0f, 40.0f);
+        ImVec2 cursor = ImGui::GetCursorScreenPos();
+        ImVec2 rectMax = ImVec2(cursor.x + size.x, cursor.y + size.y);
+
+        ImGui::InvisibleButton("##nav", size);
+        bool hovered = ImGui::IsItemHovered();
+        bool clicked = ImGui::IsItemClicked();
+
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+
+        if (active)
+        {
+            dl->AddRectFilled(cursor, rectMax, Col(kAccent, 0.16f), 6.0f);
+            dl->AddRectFilled(ImVec2(cursor.x, cursor.y + 6.0f), ImVec2(cursor.x + 3.0f, rectMax.y - 6.0f), Col(kAccent), 2.0f);
+        }
+        else if (hovered)
+        {
+            dl->AddRectFilled(cursor, rectMax, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.05f)), 6.0f);
+        }
+
+        ImU32 textCol = active ? Col(kAccent) : ImGui::GetColorU32(ImVec4(0.82f, 0.83f, 0.87f, 1.0f));
+
+        ImVec2 iconSize = fonts::Body->CalcTextSizeA(16.0f, FLT_MAX, 0.0f, icon);
+        dl->AddText(fonts::Body, 16.0f, ImVec2(cursor.x + 14.0f, cursor.y + (size.y - iconSize.y) * 0.5f), textCol, icon);
+
+        ImVec2 labelSize = fonts::Body->CalcTextSizeA(16.0f, FLT_MAX, 0.0f, label);
+        dl->AddText(fonts::Body, 16.0f, ImVec2(cursor.x + 42.0f, cursor.y + (size.y - labelSize.y) * 0.5f), textCol, label);
+
+        ImGui::PopID();
+        return clicked;
+    }
+
+    void SectionHeader(const char* icon, const char* label)
+    {
+        ImGui::PushFont(fonts::Header);
+        ImGui::TextColored(kAccent, "%s  %s", icon, label);
+        ImGui::PopFont();
+        ImGui::Separator();
+    }
+
+    enum class WeaponCategory
+    {
+        Knife,
+        Rifle,
+        Sniper,
+        Pistol,
+        SMG,
+        Heavy,
+    };
+
+    struct CategoryInfo
+    {
+        WeaponCategory category;
+        const char* icon;
+        const char* label;
+    };
+
+    constexpr CategoryInfo kCategories[] = {
+        { WeaponCategory::Knife, ICON_PH_KNIFE, "Knives" },
+        { WeaponCategory::Rifle, ICON_PH_CROSSHAIR, "Rifles" },
+        { WeaponCategory::Sniper, ICON_PH_TARGET, "Snipers" },
+        { WeaponCategory::Pistol, ICON_PH_CROSSHAIR_SIMPLE, "Pistols" },
+        { WeaponCategory::SMG, ICON_PH_LIGHTNING, "SMGs" },
+        { WeaponCategory::Heavy, ICON_PH_FLAME, "Heavy" },
+    };
+
+    WeaponCategory GetWeaponCategory(const cs2_sdk::WeaponID& weaponID)
+    {
+        if (IsKnife(weaponID)) return WeaponCategory::Knife;
+        if (IsSniper(weaponID)) return WeaponCategory::Sniper;
+        if (IsPistol(weaponID)) return WeaponCategory::Pistol;
+
+        switch (weaponID)
+        {
+        case cs2_sdk::WeaponID::WEAPON_AK47:
+        case cs2_sdk::WeaponID::WEAPON_M4A1:
+        case cs2_sdk::WeaponID::WEAPON_M4A1_SILENCER:
+            return WeaponCategory::Rifle;
+
+        case cs2_sdk::WeaponID::WEAPON_MAC10:
+        case cs2_sdk::WeaponID::WEAPON_MP7:
+        case cs2_sdk::WeaponID::WEAPON_MP9:
+        case cs2_sdk::WeaponID::WEAPON_UMP45:
+        case cs2_sdk::WeaponID::WEAPON_P90:
+        case cs2_sdk::WeaponID::WEAPON_BIZON:
+        case cs2_sdk::WeaponID::WEAPON_MP5SD:
+            return WeaponCategory::SMG;
+
+        default:
+            return WeaponCategory::Heavy;
+        }
+    }
+
+    bool ContainsCaseInsensitive(const char* haystack, const char* needle)
+    {
+        if (!needle || !*needle)
+            return true;
+
+        size_t hLen = strlen(haystack);
+        size_t nLen = strlen(needle);
+        if (nLen > hLen)
+            return false;
+
+        for (size_t i = 0; i + nLen <= hLen; i++)
+        {
+            size_t j = 0;
+            for (; j < nLen; j++)
+            {
+                if (tolower((unsigned char)haystack[i + j]) != tolower((unsigned char)needle[j]))
+                    break;
+            }
+            if (j == nLen)
+                return true;
+        }
+        return false;
+    }
+
+    void DrawGameplayTab()
+    {
+        ImGui::Indent(15.0f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
+        SectionHeader(ICON_PH_TARGET, "Sniper");
+
+        if (ImGui::Checkbox("Custom awp scope", &config::gameplay::customawpscope)) config::save();
+        if (ImGui::Checkbox("Disable sniper fov", &config::gameplay::disablesniperfov)) config::save();
+        if (ImGui::Checkbox("Disable sniper sensitivity", &config::gameplay::disablesnipersensitivity)) config::save();
+        if (ImGui::Checkbox("Use sniper sensitivity zoom 1", &config::gameplay::SniperSensitivity_zoom1)) config::save();
+
+        if (ImGui::Checkbox("Use sniper sensitivity zoom 2", &config::gameplay::SniperSensitivity_zoom2)) config::save();
+
+        SectionHeader(ICON_PH_TERMINAL, "Scripts");
+        if (ImGui::Checkbox("1_3 slot script", &config::gameplay::awp3_1slot)) config::save();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("After shooting with sniper it goes to knife and then sniper slot");
+        if (ImGui::Checkbox("Antihold", &config::gameplay::antihold)) config::save();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("You can't spray, only tap allowed");
+
+        SectionHeader(ICON_PH_PERSON_SIMPLE_RUN, "Combat");
+        if (ImGui::Checkbox("Autojump", &config::gameplay::bunnyhop)) config::save();
+        if (ImGui::Checkbox("Subtick input fix", &config::gameplay::subtickinputfix)) config::save();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes random input delay (not sure)");
+
+        ImGui::Dummy(ImVec2(0.0f, 6.0f));
+        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
+        {
+            config::gameplay::disablesniperfov = false;
+            config::gameplay::disablesnipersensitivity = false;
+            config::gameplay::bunnyhop = false;
+            config::gameplay::subtickinputfix = true;
+            config::gameplay::customawpscope = false;
+            config::gameplay::antihold = false;
+            config::gameplay::awp3_1slot = false;
+            config::gameplay ::SniperSensitivity_zoom1 = false;
+            config::gameplay ::SniperSensitivity_zoom2 = false;
+            config::save();
+        }
+        ImGui::Unindent();
+    }
+
+    void DrawSoundsTab()
+    {
+        ImGui::Indent(15.0f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
+        SectionHeader(ICON_PH_SPEAKER_HIGH, "Sounds");
+
+        if (ImGui::InputFloat("Ambient volume", &config::sound::ambient_volume))
+        {
+            UpdateAllSounds();
+            config::save();
+        }
+        if (ImGui::InputFloat("Weapon volume", &config::sound::weapons_volume))
+        {
+            UpdateAllSounds();
+            config::save();
+        }
+        if (ImGui::InputFloat("Weapon distant volume", &config::sound::weaponsdistant_volume))
+        {
+            UpdateAllSounds();
+            config::save();
+        }
+        if (ImGui::InputFloat("Rain Volume", &config::sound::rain_volume))
+        {
+            config::save();
+        }
+        if (ImGui::InputFloat("Footsteps volume", &config::sound::footsteps_volume))
+        {
+            UpdateAllSounds();
+            config::save();
+        }
+
+        ImGui::Dummy(ImVec2(0.0f, 6.0f));
+        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
+        {
+            config::sound::ambient_volume = 1;
+            config::sound::weapons_volume = 1;
+            config::sound::weaponsdistant_volume = 1;
+            config::sound::rain_volume = 0.5f;
+            config::sound::footsteps_volume = 1;
+
+            config::save();
+        }
+        ImGui::Unindent();
+    }
+
+    void DrawPerfomanceTab()
+    {
+        ImGui::Indent(15.0f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
+        SectionHeader(ICON_PH_TARGET, "Perfomance");
+
+        SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "CS2");
+        if (ImGui::Checkbox("Particles", &config::graphics::enableparticles)) config::save();
+        if (ImGui::Checkbox("Post processing", &config::graphics::enablepostprocessing)) config::save();
+        if (ImGui::Checkbox("Shadows (must not use with shadow 2)", &config::graphics::enableplayershadows)) config::save();
+        if (ImGui::Checkbox("Shadows 2 (must not use with shadow 1)", &config::graphics::enableplayershadows2)) config::save();
+        if (ImGui::Checkbox("Decals", &config::graphics::enabledecals)) config::save();
+        if (ImGui::Checkbox("Water effects", &config::graphics::enablewaterEffects)) config::save();
+        if (ImGui::Checkbox("Physics", &config::graphics::enablephysics)) config::save();
+        if (ImGui::Checkbox("AnimGraph 2", &config::graphics::enableanimgraph2)) config::save();
+        if (ImGui::Checkbox("Hair", &config::graphics::enablehair)) config::save();
+
+        SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "Map");
+        if (ImGui::Checkbox("Remove Useless objects", &config::graphics::enablemapoptimization)) config::save();
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Removes objects like water, etc");
+
+        ImGui::Dummy(ImVec2(0.0f, 6.0f));
+        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Disable all"))
+        {
+            config::graphics::enableparticles = false;
+            config::graphics::enablepostprocessing = false;
+            config::graphics::enableplayershadows = false;
+            config::graphics::enabledecals = false;
+            config::graphics::enablewaterEffects = false;
+            config::graphics::enablephysics = false;
+            config::graphics::enableanimgraph2 = false;
+            config::graphics::enablemapoptimization = true;
+            config::graphics::enablehair = false;
+            config::graphics::enableplayershadows2;
+
+            config::save();
+        }
+
+        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Enable all"))
+        {
+            config::graphics::enableparticles = true;
+            config::graphics::enablepostprocessing = true;
+            config::graphics::enableplayershadows = true;
+            config::graphics::enabledecals = true;
+            config::graphics::enablewaterEffects = true;
+            config::graphics::enablephysics = true;
+            config::graphics::enableanimgraph2 = true;
+            config::graphics::enablemapoptimization = false;
+            config::graphics::enablehair = true;
+            config::graphics::enableplayershadows2 = true;
+
+            config::save();
+        }
+        ImGui::Unindent();
+    }
+
+    void DrawGraphicsTab()
+    {
+        ImGui::Indent(15.0f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
+        SectionHeader(ICON_PH_GRAPHICS_CARD, "Graphics");
+
+        SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "General");
+        if (ImGui::InputInt("Fov", &config::gameplay::fov)) config::save();
+        if (ImGui::InputFloat("Tonemap", &config::graphics::m_tonemap))
+        {
+            config::save();
+        }
+        if (ImGui::BeginCombo("Custom Bullet Particle", kParticles[config::gameplay::selectedbullettracer]))
+        {
+            for (int i = 0; i < static_cast<int>(kParticles.size()); i++)
+            {
+                bool selected = (config::gameplay::selectedbullettracer == i);
+                if (ImGui::Selectable(kParticles[i], selected))
+                {
+                    config::gameplay::selectedbullettracer = i;
+                    config::save();
+                }
+                if (selected) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::Checkbox("Remove local player legs", &config::graphics::removelocalplayerlegs))
+        {
+            config::save();
+        }
+
+        SectionHeader(ICON_PH_CLOUD_RAIN, "Rain");
+        if (ImGui::Checkbox("Enable Rain", &config::graphics::rain_enable))
+        {
+            ChangedRain = true;
+            config::save();
+        }
+        if (ImGui::Checkbox("Enable Viewmodel Rain", &config::graphics::rain_viewmodel_enable))
+        {
+            ChangedRain = true;
+            config::save();
+        }
+        if (ImGui::InputInt("Rain Amount", &config::graphics::rain_amount))
+        {
+            ChangedRain = true;
+            config::save();
+        }
+
+        SectionHeader(ICON_PH_EYE, "Fog");
+        if (ImGui::Checkbox("Enable Fog", &config::graphics::fog_enable))
+        {
+            UpdateFogs();
+            UpdateSky();
+            config::save();
+
+        }
+        if (ImGui::Checkbox("Enable Fog Player", &config::graphics::fog_player))
+        {
+            UpdateFogs();
+            UpdateSky();
+            config::save();
+        }
+
+        if (ImGui::InputFloat("Fog Density", &config::graphics::fog_density))
+        {
+            UpdateFogs();
+            UpdateSky();
+            config::save();
+
+        }
+        if (ImGui::InputFloat("Fog Start", &config::graphics::fog_start))
+        {
+            UpdateFogs();
+            UpdateSky();
+            config::save();
+
+        }
+        if (ImGui::InputFloat("Fog End", &config::graphics::fog_end))
+        {
+            UpdateFogs();
+            UpdateSky();
+            config::save();
+
+        }
+        if (ImGui::SliderFloat("Fog Color R", &config::graphics::fog_color.x, 0, 1))
+        {
+            UpdateFogs();
+            UpdateSky();
+            config::save();
+
+        }
+        if (ImGui::SliderFloat("Fog Color G", &config::graphics::fog_color.y, 0, 1))
+        {
+            UpdateFogs();
+            UpdateSky();
+            config::save();
+
+        }
+
+        if (ImGui::SliderFloat("Fog Color B", &config::graphics::fog_color.z, 0, 1))
+        {
+            UpdateFogs();
+            UpdateSky();
+            config::save();
+        }
+
+        SectionHeader(ICON_PH_CLOUD_FOG, "Sky");
+        if (ImGui::SliderFloat("Sky Color R", &config::graphics::skybox_color.x, 0, 1))
+        {
+            UpdateSky();
+            config::save();
+        }
+        if (ImGui::SliderFloat("Sky Color G", &config::graphics::skybox_color.y, 0, 1))
+        {
+            UpdateSky();
+            config::save();
+        }
+        if (ImGui::SliderFloat("Sky Color B", &config::graphics::skybox_color.z, 0, 1))
+        {
+            UpdateSky();
+            config::save();
+        }
+
+
+        ImGui::Dummy(ImVec2(0.0f, 6.0f));
+        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
+        {
+            config::gameplay::fov = 90;
+            config::graphics::m_tonemap = 1;
+
+            config::gameplay::selectedbullettracer = 0;
+            config::graphics::removelocalplayerlegs = false;
+
+            config::graphics::rain_enable = false;
+            config::graphics::rain_viewmodel_enable = false;
+            config::graphics::rain_amount = 4;
+
+            config::graphics::fog_color.x = 0;
+            config::graphics::fog_color.y = 0;
+            config::graphics::fog_color.z = 0;
+
+            config::graphics::fog_enable = false;
+            config::graphics::fog_player = false;
+            config::graphics::fog_density = 1;
+            config::graphics::fog_start = 0;
+            config::graphics::fog_end = 1000;
+
+            config::graphics::skybox_color.x = 0;
+            config::graphics::skybox_color.y = 0;
+            config::graphics::skybox_color.z = 0;
+            config::save();
+        }
+        ImGui::Unindent();
+    }
+
+    void DrawViewModelTab()
+    {
+        ImGui::Indent(15.0f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
+        SectionHeader(ICON_PH_EYE, "Viewmodel");
+        if (ImGui::Checkbox("Disable Sway", &config::gameplay::viewmodel::disablesway)) config::save();
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Removes weapon lag/delay when you move");
+        if (ImGui::InputFloat("Distance", &config::gameplay::viewmodel::distance)) config::save();
+        if (ImGui::InputFloat("Down", &config::gameplay::viewmodel::down)) config::save();
+        if (ImGui::InputFloat("Fov", &config::gameplay::viewmodel::fov)) config::save();
+
+        ImGui::Dummy(ImVec2(0.0f, 6.0f));
+        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
+        {
+            config::gameplay::viewmodel::fov = 60;
+            config::gameplay::viewmodel::down = 0;
+            config::gameplay::viewmodel::disablesway = false;
+            config::gameplay::viewmodel::distance = 1;
+            config::save();
+        }
+        ImGui::Unindent();
+    }
+
+    void DrawSkinsTab()
+    {
+        ImGui::Indent(15.0f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
+
+        SectionHeader(ICON_PH_SPRAY_BOTTLE, "Loadout");
+
+        if (ImGui::Button(ICON_PH_ARROW_CLOCKWISE "  Clear all skins"))
+        {
+            for (auto& ws : weaponSkinTable)
+            {
+                for (int i = 0; i < (int)ws.skins.size(); i++)
+                {
+                    if (strstr(ws.skins[i].name, "None"))
+                    {
+                        config::gameplay::SkinSelections[(int)ws.weaponID] = i;
+                    }
+                }
+                ws.seed = 0;
+                ws.wear = 0.0f;
+                ws.stattrack = false;
+            }
+
+            config::gameplay::skinchanger = true;
+            config::gameplay::selectedknife = 0;
+            config::gameplay::selectedglove = 0;
+            config::save();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
+        {
+            for (auto& ws : weaponSkinTable)
+            {
+                config::gameplay::SkinSelections[(int)ws.weaponID] = 0;
+                ws.seed = 0;
+                ws.wear = 0.0f;
+                ws.stattrack = false;
+            }
+
+            config::gameplay::skinchanger = true;
+            config::gameplay::selectedknife = 0;
+            config::gameplay::selectedglove = 0;
+            config::gameplay::gloves = true;
+            config::save();
+        }
+
+        if (ImGui::Checkbox("Skin changer", &config::gameplay::skinchanger)) config::save();
+
+        ImGui::Text("Current skin config:");
+        if (ImGui::BeginCombo("##SkinConfig", config::skinconfigs[config::currentskinconfigindex].c_str()))
+        {
+            for (int i = 0; i < static_cast<int>(config::skinconfigs.size()); i++)
+            {
+                bool selected = (config::currentskinconfigindex == i);
+                if (ImGui::Selectable(config::skinconfigs[i].c_str(), selected))
+                {
+                    config::currentskinconfigindex = i;
+                    config::loadskinconfig();
+                    config::save();
+                }
+                if (selected) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+        // Add button
+        if (ImGui::Button("Add"))
+        {
+            ImGui::OpenPopup("##SkinConfigAdd");
+        }
+        // Popup
+        static char filename[256] = "";
+        if (ImGui::BeginPopupModal("##SkinConfigAdd", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::Text("Enter config name:");
+
+            ImGui::InputText("##ConfigName", filename, IM_ARRAYSIZE(filename));
+
+            ImGui::Spacing();
+
+            if (ImGui::Button("Save", ImVec2(100, 0)))
+            {
+                if (filename[0] != '\0')
+                {
+                    config::skinconfigs.push_back(filename);
+
+                    config::currentskinconfigindex =
+                        static_cast<int>(config::skinconfigs.size()) - 1;
+
+                    filename[0] = '\0';
+                    for (auto& ws : weaponSkinTable)
+                    {
+                        config::gameplay::SkinSelections[(int)ws.weaponID] = 0;
+                        ws.seed = 0;
+                        ws.wear = 0.0f;
+                        ws.stattrack = false;
+                    }
+                    config::gameplay::selectedknife = 0;
+                    config::gameplay::selectedglove = 0;
+                    config::save();
+
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+
+            ImGui::SameLine();
+
+            if (ImGui::Button("Cancel", ImVec2(100, 0)))
+            {
+                filename[0] = '\0';
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::EndPopup();
+        }
+        if (ImGui::Button("Remove"))
+        {
+            ImGui::OpenPopup("##SkinConfigRemove");
+        }
+
+        static int removeSkinConfigIndex = 0;
+
+        if (ImGui::BeginPopupModal("##SkinConfigRemove", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::Text("Select config to remove:");
+            ImGui::Spacing();
+
+            if (removeSkinConfigIndex >= static_cast<int>(config::skinconfigs.size()))
+                removeSkinConfigIndex = 0;
+
+            if (!config::skinconfigs.empty())
+            {
+                if (ImGui::BeginCombo(
+                        "##RemoveSkinConfig",
+                        config::skinconfigs[removeSkinConfigIndex].c_str()))
+                {
+                    for (int i = 0; i < static_cast<int>(config::skinconfigs.size()); i++)
+                    {
+                        bool selected = (removeSkinConfigIndex == i);
+
+                        if (ImGui::Selectable(config::skinconfigs[i].c_str(), selected))
+                            removeSkinConfigIndex = i;
+
+                        if (selected)
+                            ImGui::SetItemDefaultFocus();
+                    }
+
+                    ImGui::EndCombo();
+                }
+
+                ImGui::Spacing();
+
+                if (ImGui::Button("Remove", ImVec2(100, 0)))
+                {
+                    const int index = removeSkinConfigIndex;
+                    if (config::skinconfigs[index] != "default")
+                    {
+                        if (index >= 0 &&
+                            index < static_cast<int>(config::skinconfigs.size()))
+                        {
+                            std::filesystem::path skinConfigFile =
+                                std::filesystem::path(GetSteamPath()) /
+                                (config::skinconfigs[index] + ".skinconfig");
+
+                            // Delete the actual .skinconfig file
+                            std::error_code ec;
+                            std::filesystem::remove(skinConfigFile, ec);
+
+                            // Remove it from the list
+                            config::skinconfigs.erase(
+                                config::skinconfigs.begin() + index);
+
+                            // Fix indexes
+                            if (config::skinconfigs.empty())
+                            {
+                                config::currentskinconfigindex = 0;
+                                removeSkinConfigIndex = 0;
+                            }
+                            else
+                            {
+                                if (removeSkinConfigIndex >=
+                                    static_cast<int>(config::skinconfigs.size()))
+                                {
+                                    removeSkinConfigIndex =
+                                        static_cast<int>(config::skinconfigs.size()) - 1;
+                                }
+
+                                if (config::currentskinconfigindex >=
+                                    static_cast<int>(config::skinconfigs.size()))
+                                {
+                                    config::currentskinconfigindex =
+                                        static_cast<int>(config::skinconfigs.size()) - 1;
+                                }
+                            }
+
+                            config::save();
+                            ImGui::CloseCurrentPopup();
+                        }
+                    }
+                }
+
+                ImGui::SameLine();
+            }
+
+            if (ImGui::Button("Cancel", ImVec2(100, 0)))
+            {
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::EndPopup();
+        }
+
+        ImGui::Spacing();
+
+        ImGui::PushItemWidth(-1);
+
+        if (config::gameplay::currentagent < 0 || config::gameplay::currentagent >= (int)kAgents.size())
+            config::gameplay::currentagent = 0;
+        if (config::gameplay::selectedknife < 0 || config::gameplay::selectedknife >= (int)kKnives.size())
+            config::gameplay::selectedknife = 0;
+        ImGui::Text("Current agent:");
+        if (ImGui::BeginCombo("##Agent", kAgents[config::gameplay::currentagent]))
+        {
+            for (int i = 0; i < static_cast<int>(kAgents.size()); i++)
+            {
+                bool selected = (config::gameplay::currentagent == i);
+                if (ImGui::Selectable(kAgents[i], selected))
+                {
+                    config::gameplay::currentagent = i;
+                    config::save();
+                }
+                if (selected) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+
+        ImGui::Text("Current knife:");
+        if (ImGui::BeginCombo("##Knife", kKnives[config::gameplay::selectedknife].name))
+        {
+            for (int i = 0; i < static_cast<int>(kKnives.size()); i++)
+            {
+                bool selected = (config::gameplay::selectedknife == i);
+                if (ImGui::Selectable(kKnives[i].name, selected))
+                {
+                    config::gameplay::selectedknife = i;
+                    config::save();
+                    uintptr_t& clientstate = *(uintptr_t*)(cs2_sdk::offsets::engineBase + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient);
+                    int& deltatick = *(int*)(clientstate + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient_deltaTick);
+                    deltatick = -1;
+                    ChangedGloves = true;
+                }
+                if (selected) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+
+        ImGui::PopItemWidth();
+        SectionHeader(ICON_PH_STICKER, "Stickers");
+        if (ImGui::Checkbox("Sticker changer", &config::gameplay::stickers))
+        {
+            config::save();
+        }
+
+        static int selectedStickerSlot = 0;
+
+        ImGui::Combo(
+            "Sticker Slot",
+            &selectedStickerSlot,
+            config::gameplay::stickerslots.data(),
+            (int)(config::gameplay::stickerslots.size()));
+
+        static char stickerSearch[128] = "";
+
+ImGui::InputTextWithHint(
+            "Search Sticker",
+            "titan_holo",
+            stickerSearch,
+            IM_ARRAYSIZE(stickerSearch));
+        std::string strslot = "Sticker slot ";
+        std::string strwear = strslot + " wear";
+        std::string strscale = strslot + " scale";
+        std::string stroffsetx = strslot + " offset x";
+        std::string stroffsety = strslot + " offset y";
+
+        if (ImGui::BeginCombo(
+                "##Sticker",
+                kStickers[config::gameplay::StickerSelections[selectedStickerSlot].id].name))
+        {
+            ImGui::Separator();
+
+            std::string searchLower = stickerSearch;
+            std::transform(
+                searchLower.begin(),
+                searchLower.end(),
+                searchLower.begin(),
+                [](unsigned char c)
+                { return std::tolower(c); });
+
+            for (int i = 0; i < (int)kStickers.size(); ++i)
+            {
+                std::string name = kStickers[i].name;
+
+                std::string nameLower = name;
+                std::transform(
+                    nameLower.begin(),
+                    nameLower.end(),
+                    nameLower.begin(),
+                    [](unsigned char c)
+                    { return std::tolower(c); });
+
+                if (!searchLower.empty() &&
+                    nameLower.find(searchLower) == std::string::npos)
+                {
+                    continue;
+                }
+
+                const bool is_selected =
+                    config::gameplay::StickerSelections[selectedStickerSlot].id == i;
+
+                if (ImGui::Selectable(kStickers[i].name, is_selected))
+                {
+                    config::gameplay::StickerSelections[selectedStickerSlot].id = i;
+                    uintptr_t player = hooks::GetLocalPlayer();
+                    if (player)
+                    {
+                        uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                        if (weaponServices)
+                        {
+                            // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
+                            uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+
+                            // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
+                            int size = *(int*)(weaponsArrayPtr + 0x10);
+
+                            // 3. Loop through the elements which are embedded directly inline sequentially
+                            for (int i = 0; i < size; ++i)
+                            {
+                                // Read handles directly starting from the base address offset by loop index
+                                uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+
+                                if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                                    continue;
+
+                                uint32_t index = hWeapon & 0x7FFF;
+                                uintptr_t weapon = GetBaseEntity(index);
+
+                                if (!weapon)
+                                    continue;
+
+                                uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+
+                                WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+
+                                if (!IsKnife(weaponID))
+                                {
+                                    ApplyStickers(econ);
+                                }
+                            }
+                            hooks::Regerateweaponskins();
+                        }
+                    }
+                    config::save();
+                }
+
+                if (is_selected)
+                    ImGui::SetItemDefaultFocus();
+            }
+
+            ImGui::EndCombo();
+        }
+            if (ImGui::InputFloat(strwear.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].wear))
+            {
+                uintptr_t player = hooks::GetLocalPlayer();
+                if (player)
+                {
+                    uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                    if (weaponServices)
+                    {
+                        // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
+                        uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+
+                        // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
+                        int size = *(int*)(weaponsArrayPtr + 0x10);
+
+                        // 3. Loop through the elements which are embedded directly inline sequentially
+                        for (int i = 0; i < size; ++i)
+                        {
+                            // Read handles directly starting from the base address offset by loop index
+                            uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+
+                            if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                                continue;
+
+                            uint32_t index = hWeapon & 0x7FFF;
+                            uintptr_t weapon = GetBaseEntity(index);
+
+                            if (!weapon)
+                                continue;
+
+                            uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+
+                            WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+
+                            if (!IsKnife(weaponID))
+                            {
+                                ApplyStickers(econ);
+                            }
+                        }
+                        hooks::Regerateweaponskins();
+                    }
+                }
+                config::save();
+            }
+            if (ImGui::InputFloat(strscale.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].scale))
+            {
+                uintptr_t player = hooks::GetLocalPlayer();
+                if (player)
+                {
+                    uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                    if (weaponServices)
+                    {
+                        // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
+                        uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+
+                        // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
+                        int size = *(int*)(weaponsArrayPtr + 0x10);
+
+                        // 3. Loop through the elements which are embedded directly inline sequentially
+                        for (int i = 0; i < size; ++i)
+                        {
+                            // Read handles directly starting from the base address offset by loop index
+                            uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+
+                            if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                                continue;
+
+                            uint32_t index = hWeapon & 0x7FFF;
+                            uintptr_t weapon = GetBaseEntity(index);
+
+                            if (!weapon)
+                                continue;
+
+                            uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+
+                            WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+
+                            if (!IsKnife(weaponID))
+                            {
+                                ApplyStickers(econ);
+                            }
+                        }
+                        hooks::Regerateweaponskins();
+                    }
+                }
+                config::save();
+            }
+
+            if (ImGui::InputFloat(stroffsetx.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].x))
+            {
+                uintptr_t player = hooks::GetLocalPlayer();
+                if (player)
+                {
+                    uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                    if (weaponServices)
+                    {
+                        // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
+                        uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+
+                        // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
+                        int size = *(int*)(weaponsArrayPtr + 0x10);
+
+                        // 3. Loop through the elements which are embedded directly inline sequentially
+                        for (int i = 0; i < size; ++i)
+                        {
+                            // Read handles directly starting from the base address offset by loop index
+                            uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+
+                            if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                                continue;
+
+                            uint32_t index = hWeapon & 0x7FFF;
+                            uintptr_t weapon = GetBaseEntity(index);
+
+                            if (!weapon)
+                                continue;
+
+                            uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+
+                            WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+
+                            if (!IsKnife(weaponID))
+                            {
+                                ApplyStickers(econ);
+                            }
+                        }
+                        hooks::Regerateweaponskins();
+                    }
+                }
+                config::save();
+            }
+
+            if (ImGui::InputFloat(stroffsety.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].y))
+            {
+                uintptr_t player = hooks::GetLocalPlayer();
+                if (player)
+                {
+                    uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                    if (weaponServices)
+                    {
+                        // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
+                        uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+
+                        // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
+                        int size = *(int*)(weaponsArrayPtr + 0x10);
+
+                        // 3. Loop through the elements which are embedded directly inline sequentially
+                        for (int i = 0; i < size; ++i)
+                        {
+                            // Read handles directly starting from the base address offset by loop index
+                            uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+
+                            if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                                continue;
+
+                            uint32_t index = hWeapon & 0x7FFF;
+                            uintptr_t weapon = GetBaseEntity(index);
+
+                            if (!weapon)
+                                continue;
+
+                            uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+
+                            WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+
+                            if (!IsKnife(weaponID))
+                            {
+                                ApplyStickers(econ);
+                                hooks::PostDataUpdate(weapon, 1);
+                            }
+                        }
+                        hooks::Regerateweaponskins();
+                    }
+                
+                }
+                config::save();
+            }
+        
+
+        SectionHeader(ICON_PH_HAND, "Gloves");
+
+        if (ImGui::Checkbox("Glove changer", &config::gameplay::gloves))
+        {
+            ChangedGloves = true;
+            config::save();
+        }
+
+        ImGui::PushItemWidth(-1);
+
+        if (config::gameplay::selectedglove < 0 || config::gameplay::selectedglove >= (int)kGloves.size())
+            config::gameplay::selectedglove = 0;
+
+        GloveInfo& glove = kGloves[config::gameplay::selectedglove];
+
+        ImGui::Text("Current gloves:");
+        if (ImGui::BeginCombo("##Glove", glove.name))
+        {
+            for (int i = 0; i < (int)kGloves.size(); i++)
+            {
+                bool selected = (config::gameplay::selectedglove == i);
+                if (ImGui::Selectable(kGloves[i].name, selected))
+                {
+                    config::gameplay::selectedglove = i;
+                    ChangedGloves = true;
+                    config::save();
+                }
+                if (selected) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+
+        int& gloveSkinIdx = config::gameplay::SkinSelections[(int)glove.itemDef];
+        if (gloveSkinIdx < 0 || gloveSkinIdx >= (int)glove.skins.size())
+            gloveSkinIdx = 0;
+
+        ImGui::Text("Glove finish:");
+        if (ImGui::BeginCombo("##GloveSkin", glove.skins[gloveSkinIdx].name))
+        {
+            for (int i = 0; i < (int)glove.skins.size(); i++)
+            {
+                bool selected = (gloveSkinIdx == i);
+                if (ImGui::Selectable(glove.skins[i].name, selected))
+                {
+                    gloveSkinIdx = i;
+                    ChangedGloves = true;
+                    config::save();
+                }
+                if (selected) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+
+        ImGui::PopItemWidth();
+
+        SectionHeader(ICON_PH_PALETTE, "Weapon Skins");
+
+        static char searchBuf[64] = "";
+        ImGui::SetNextItemWidth(-1);
+        ImGui::InputTextWithHint("##WeaponSearch", ICON_PH_MAGNIFYING_GLASS "  Search weapons...", searchBuf, sizeof(searchBuf));
+        ImGui::Dummy(ImVec2(0.0f, 4.0f));
+
+        bool searching = searchBuf[0] != '\0';
+
+        for (const CategoryInfo& cat : kCategories)
+        {
+            static std::vector<WeaponSkins*> matches;
+            matches.clear();
+
+            for (auto& ws : weaponSkinTable)
+            {
+                if (GetWeaponCategory(ws.weaponID) != cat.category)
+                    continue;
+                if (searching && !ContainsCaseInsensitive(ws.weaponName, searchBuf))
+                    continue;
+                matches.push_back(&ws);
+            }
+
+            if (matches.empty())
+                continue;
+
+            char header[64];
+            snprintf(header, sizeof(header), "%s  %s (%d)", cat.icon, cat.label, (int)matches.size());
+
+            if (searching)
+                ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+
+            if (!ImGui::CollapsingHeader(header))
+                continue;
+
+            float avail = ImGui::GetContentRegionAvail().x;
+            const float wName = 150.0f;
+            const float wSeed = 65.0f;
+            const float wWear = 65.0f;
+            const float wStat = 40.0f;
+            float wSkin = avail - wName - wSeed - wWear - wStat;
+            if (wSkin < 120.0f) wSkin = 120.0f;
+
+            ImGui::Columns(5, "##WeaponCols", false);
+            ImGui::SetColumnWidth(0, wName);
+            ImGui::SetColumnWidth(1, wSkin);
+            ImGui::SetColumnWidth(2, wSeed);
+            ImGui::SetColumnWidth(3, wWear);
+
+            ImGui::TextDisabled("Weapon");
+            ImGui::NextColumn();
+            ImGui::TextDisabled("Skin");
+            ImGui::NextColumn();
+            ImGui::TextDisabled("Seed");
+            ImGui::NextColumn();
+            ImGui::TextDisabled("Wear");
+            ImGui::NextColumn();
+            ImGui::TextDisabled("ST");
+            ImGui::NextColumn();
+            ImGui::Separator();
+
+            for (WeaponSkins* wsPtr : matches)
+            {
+                WeaponSkins& ws = *wsPtr;
+                ImGui::PushID(&ws);
+
+                int& selectedIdx = config::gameplay::SkinSelections[(int)ws.weaponID];
+                if (selectedIdx < 0 || selectedIdx >= (int)ws.skins.size())
+                    selectedIdx = 0;
+
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(ws.weaponName);
+                ImGui::NextColumn();
+
+                ImGui::SetNextItemWidth(-1);
+                if (ImGui::BeginCombo("##skin", ws.skins[selectedIdx].name))
+                {
+                    for (int i = 0; i < (int)ws.skins.size(); i++)
+                    {
+                        bool selected = (selectedIdx == i);
+                        if (ImGui::Selectable(ws.skins[i].name, selected))
+                        {
+                            selectedIdx = i;
+                            config::save();
+                            hooks::Regerateweaponskins();
+                        }
+                        if (selected) ImGui::SetItemDefaultFocus();
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::NextColumn();
+
+                ImGui::SetNextItemWidth(-1);
+                if (ImGui::InputInt("##seed", &ws.seed, 0, 0))
+                {
+                    config::save();
+                    uintptr_t player = hooks::GetLocalPlayer();
+                    if (player)
+                    {
+                        uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                        if (weaponServices)
+                        {
+                            // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
+                            uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+
+                            // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
+                            int size = *(int*)(weaponsArrayPtr + 0x10);
+
+                            // 3. Loop through the elements which are embedded directly inline sequentially
+                            for (int i = 0; i < size; ++i)
+                            {
+                                // Read handles directly starting from the base address offset by loop index
+                                uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+
+                                if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                                    continue;
+
+                                uint32_t index = hWeapon & 0x7FFF;
+                                uintptr_t weapon = GetBaseEntity(index);
+
+                                if (!weapon)
+                                    continue;
+
+                                uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+
+                                WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+                                SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                                if (customskin.paintKit != 0)
+                                {
+                                    WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                    *(int32_t*)(weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                    hooks::PostDataUpdate(weapon, 1);
+                                }
+                            }
+                            hooks::Regerateweaponskins();
+                        }
+                    }
+                    
+                }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Pattern seed");
+                ImGui::NextColumn();
+
+                ImGui::SetNextItemWidth(-1);
+                if (ImGui::InputFloat("##wear", &ws.wear))
+                {
+                    if (ws.wear < 0.000000000000000000000000000000000000000000001f)
+                        ws.wear = 0.000000000000000000000000000000000000000000001f;
+                    else if (ws.wear > 1.0f)
+                        ws.wear = 1.0f;
+                    config::save();
+
+                    uintptr_t& clientstate = *(uintptr_t*)(cs2_sdk::offsets::engineBase + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient);
+                    int& deltatick = *(int*)(clientstate + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient_deltaTick);
+                    deltatick = -1;
+                    ChangedGloves = true;
+
+                }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Wear value (0.00 - 1.00)");
+                ImGui::NextColumn();
+
+                if (ImGui::Checkbox("##stattrack", &ws.stattrack))
+                {
+                    uintptr_t& clientstate = *(uintptr_t*)(cs2_sdk::offsets::engineBase + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient);
+                    int& deltatick = *(int*)(clientstate + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient_deltaTick);
+                    deltatick = -1;
+                    ChangedGloves = true;
+                    config::save();
+                }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("StatTrak");
+                ImGui::NextColumn();
+
+                ImGui::PopID();
+            }
+
+            ImGui::Columns(1);
+            ImGui::Dummy(ImVec2(0.0f, 6.0f));
+        }
+        ImGui::Unindent();
+    }
+}
+static std::string cfilepath = GetSteamPath() + "/imgui.ini";
+HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
+                              UINT SyncInterval,
+                              UINT Flags)
+{
+    static bool init = false;
+
+    static ID3D11Device* device = nullptr;
+    static ID3D11DeviceContext* context = nullptr;
+    static ID3D11RenderTargetView* renderTargetView = nullptr;
+
+    if (!init)
+    {
+        DXGI_SWAP_CHAIN_DESC desc{};
+        if (FAILED(pSwapChain->GetDesc(&desc)))
+            return oPresent(pSwapChain, SyncInterval, Flags);
+
+        if (FAILED(pSwapChain->GetDevice(
+                __uuidof(ID3D11Device),
+                (void**)&device)))
+        {
+            return oPresent(pSwapChain, SyncInterval, Flags);
+        }
+
+        device->GetImmediateContext(&context);
+
+        ID3D11Texture2D* backBuffer = nullptr;
+        if (SUCCEEDED(pSwapChain->GetBuffer(
+                0,
+                __uuidof(ID3D11Texture2D),
+                (void**)&backBuffer)))
+        {
+            device->CreateRenderTargetView(
+                backBuffer,
+                nullptr,
+                &renderTargetView);
+
+            backBuffer->Release();
+        }
+
+        ImGui::CreateContext();
+        impl::win32::init(desc.OutputWindow);
+        ImGui_ImplWin32_Init(desc.OutputWindow);
+        ImGui_ImplDX11_Init(device, context);
+
+        ImGuiIO& io = ImGui::GetIO();
+        fonts::Load(io);
+        ApplyTheme();
+
+
+        io.IniFilename = cfilepath.c_str();
+        init = true;
+    }
+#if UNKNOWNCHEATS == 0
+    Hacks::ProfileCheck::Update();
+#endif
+
+    if (config::show)
+    {
+        ImGui_ImplDX11_NewFrame();
+        ImGui_ImplWin32_NewFrame();
+        ImGui::NewFrame();
+#if UNKNOWNCHEATS == 0
+        Hacks::ProfileCheck::RenderOverlay();
+#endif
+        if (config::show)
+        {
+            ImGuiIO& io = ImGui::GetIO();
+
+            constexpr ImGuiWindowFlags windowFlags =
+                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse |
+                ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+            if (!std::filesystem::exists(cfilepath))
+            {
+                ImGui::SetNextWindowSize(ImVec2(640, 480), ImGuiCond_Once);
+            }
+            ImGui::Begin("Menu", nullptr, windowFlags);
+
+            ImVec2 winPos = ImGui::GetWindowPos();
+            ImVec2 winSize = ImGui::GetWindowSize();
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+
+            dl->AddRectFilled(
+                winPos, ImVec2(winPos.x + winSize.x, winPos.y + kTitleBarHeight),
+                Col(ImVec4(0.03f, 0.03f, 0.04f, 1.0f)), 12.0f, ImDrawCornerFlags_Top);
+            dl->AddLine(
+                ImVec2(winPos.x, winPos.y + kTitleBarHeight), ImVec2(winPos.x + winSize.x, winPos.y + kTitleBarHeight),
+                ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.06f)));
+
+            dl->AddText(fonts::Header, 20.0f, ImVec2(winPos.x + 20.0f, winPos.y + 15.0f), Col(kAccent), ICON_PH_CROSSHAIR);
+            dl->AddText(fonts::Header, 20.0f, ImVec2(winPos.x + 50.0f, winPos.y + 15.0f), ImGui::GetColorU32(ImVec4(0.95f, 0.95f, 0.97f, 1.0f)), "Internal");
+
+            static const char* hint = "ALT to toggle";
+            ImVec2 hintSize = fonts::Body->CalcTextSizeA(16.0f, FLT_MAX, 0.0f, hint);
+            dl->AddText(fonts::Body, 16.0f, ImVec2(winPos.x + winSize.x - hintSize.x - 20.0f, winPos.y + (kTitleBarHeight - hintSize.y) * 0.5f),
+                        ImGui::GetColorU32(ImVec4(0.5f, 0.52f, 0.56f, 1.0f)), hint);
+
+            ImGui::SetCursorScreenPos(winPos);
+            ImGui::InvisibleButton("##TitleBarDrag", ImVec2(winSize.x, kTitleBarHeight));
+            if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left))
+            {
+                ImVec2 delta = ImGui::GetIO().MouseDelta;
+                ImGui::SetWindowPos(ImVec2(winPos.x + delta.x, winPos.y + delta.y));
+            }
+
+            dl->AddRectFilled(
+                ImVec2(winPos.x, winPos.y + kTitleBarHeight), ImVec2(winPos.x + kSidebarWidth, winPos.y + winSize.y),
+                ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.02f)), 12.0f, ImDrawCornerFlags_BotLeft);
+            dl->AddLine(
+                ImVec2(winPos.x + kSidebarWidth, winPos.y + kTitleBarHeight), ImVec2(winPos.x + kSidebarWidth, winPos.y + winSize.y),
+                ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.06f)));
+
+            ImGui::PushFont(fonts::Body);
+
+            ImGui::SetCursorScreenPos(ImVec2(winPos.x, winPos.y + kTitleBarHeight));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 16.0f));
+            ImGui::BeginChild("##Sidebar", ImVec2(kSidebarWidth, winSize.y - kTitleBarHeight), false, ImGuiWindowFlags_NoScrollbar);
+            ImGui::PopStyleVar();
+
+            for (const TabInfo& t : kTabs)
+            {
+                if (NavItem(t.icon, t.label, g_currentTab == t.tab))
+                    g_currentTab = t.tab;
+                ImGui::Dummy(ImVec2(0.0f, 4.0f));
+            }
+
+            ImGui::EndChild();
+
+            ImGui::SetCursorScreenPos(ImVec2(winPos.x + kSidebarWidth, winPos.y + kTitleBarHeight));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(24.0f, 20.0f));
+            ImGui::BeginChild("##Content", ImVec2(winSize.x - kSidebarWidth, winSize.y - kTitleBarHeight), false);
+            ImGui::PopStyleVar();
+
+            switch (g_currentTab)
+            {
+            case Tab::Gameplay: DrawGameplayTab(); break;
+            case Tab::Perfomance: DrawPerfomanceTab(); break;
+            case Tab::Sound: DrawSoundsTab(); break;
+            case Tab::Graphics: DrawGraphicsTab(); break;
+            case Tab::ViewModel: DrawViewModelTab(); break;
+            case Tab::Skins: DrawSkinsTab(); break;
+#if UNKNOWNCHEATS == 0
+            case Tab::ProfileCheck: Hacks::ProfileCheck::RenderTab(); break;
+#endif
+            }
+
+            ImGui::EndChild();
+
+            ImGui::PopFont();
+
+            ImGui::End();
+        }
+
+        ImGui::Render();
+
+        if (renderTargetView)
+            context->OMSetRenderTargets(1, &renderTargetView, nullptr);
+
+        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+    }
+
+    return oPresent(pSwapChain, SyncInterval, Flags);
+}
+
+void impl::d3d11::init()
+{
+    while (kiero::bind(8, (void**)&oPresent, hkPresent11) != kiero::Status::Success)
+        Sleep(1);
+}
+
+#endif // KIERO_INCLUDE_D3D11
