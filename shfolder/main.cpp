@@ -106,11 +106,44 @@ inline void enableconsole()
     freopen("CONIN$", "r", stdin);
 }
 
+std::vector<std::string> strCustomPlayers;
+void LoadCustomModels(const char* path)
+{
+    std::error_code ec;
+
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(path, std::filesystem::directory_options::skip_permission_denied, ec))
+    {
+        std::string modelPath = entry.path().generic_string();
+
+        // Find "game/csgo/"
+        const std::string csgoPath = "game/csgo/";
+        const size_t pos = modelPath.find(csgoPath);
+
+        if (pos != std::string::npos)
+        {
+            modelPath.erase(0, pos + csgoPath.length());
+        }
+
+        // Remove "_c" from the end
+        if (modelPath.ends_with("_c"))
+            modelPath.erase(modelPath.size() - 2);
+
+        if (modelPath.ends_with(".vmdl") && !modelPath.contains("hitbox"))
+        {
+            std::replace(modelPath.begin(), modelPath.end(), '\\', '/');
+
+            strCustomPlayers.push_back(std::move(modelPath));
+
+            kAgents.push_back(strCustomPlayers[strCustomPlayers.size() - 1].c_str());
+            string_hashes::kAgents.push_back(fnv1a_64(strCustomPlayers[strCustomPlayers.size() - 1].c_str()));
+        }
+    }
+}
+
 DWORD WINAPI main(LPVOID hModule)
 {
     if (GetCurrentProcessName().contains(L"cs2.exe"))
     {
-        //enableconsole();
         vmp_virtualprotect_check_disable();
         cs2_sdk::offsets::loaddlls();
         cs2_sdk::offsets::loadinterfaces();
@@ -118,6 +151,15 @@ DWORD WINAPI main(LPVOID hModule)
 
         hooks::load();
         config::load();
+
+        static std::string hm_ag2 = GetcsgoPath() + "\\agents\\models";
+        LoadCustomModels(hm_ag2.c_str());
+
+        for (auto& realagent : kRealAgents)
+        {
+            kAgents.push_back(realagent);
+            string_hashes::kAgents.push_back(fnv1a_64(realagent));
+        }
 
         MH_EnableHook(MH_ALL_HOOKS);
         while (kiero::init(kiero::RenderType::D3D11) != kiero::Status::Success)

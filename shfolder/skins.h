@@ -2208,9 +2208,7 @@ inline std::vector<KnifeInfo> kKnives = {
     { cs2_sdk::WeaponID::WEAPON_KNIFE_SKELETON, 365028728u, "Skeleton", "weapons/models/knife/knife_skeleton/weapon_knife_skeleton.vmdl" },
     { cs2_sdk::WeaponID::WEAPON_KNIFE_KUKRI, 3845286452u, "Kukri", "weapons/models/knife/knife_kukri/weapon_knife_kukri.vmdl" },
 };
-
-inline std::vector<const char*> kAgents = {
-    "None",
+inline std::vector<const char*> kRealAgents = {
     "agents/models/ctm_diver/ctm_diver_varianta.vmdl",
     "agents/models/ctm_diver/ctm_diver_variantb.vmdl",
     "agents/models/ctm_diver/ctm_diver_variantc.vmdl",
@@ -2289,6 +2287,10 @@ inline std::vector<const char*> kAgents = {
     "agents/models/tm_professional/tm_professional_varh.vmdl",
     "agents/models/tm_professional/tm_professional_vari.vmdl",
     "agents/models/tm_professional/tm_professional_varj.vmdl",
+};
+
+inline std::vector<const char*> kAgents = {
+    "None",
 };
 
 struct GloveInfo

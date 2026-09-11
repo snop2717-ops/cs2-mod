@@ -25,6 +25,7 @@ namespace cs2_sdk
 		{
 			inline uintptr_t g_client = 0;
 			inline uintptr_t g_engine = 0;
+            inline uintptr_t g_resource = 0;
 		}
 
 		inline void loaddlls()
@@ -58,6 +59,8 @@ namespace cs2_sdk
 		{
 			while (!(interfaces::g_client = (uintptr_t)GetInterface<void>("Source2Client002", "client.dll")));
 			while (!(interfaces::g_engine = (uintptr_t)GetInterface<void>("Source2EngineToClient001", "engine2.dll")));
+            while (!(interfaces::g_resource = (uintptr_t)GetInterface<void>("ResourceSystem013", "resourcesystem.dll")))
+                ;
 		}
 	}
 }

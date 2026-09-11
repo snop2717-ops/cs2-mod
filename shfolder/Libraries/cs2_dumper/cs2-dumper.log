@@ -1,5 +1,5 @@
-08:22:31 [INFO] found 16 buttons
-08:22:33 [INFO] found 111 interfaces across 31 modules
-08:22:34 [INFO] found 32 offsets across 5 modules
-08:22:34 [INFO] found 3340 classes and 550 enums across 18 modules
-08:22:34 [INFO] analysis completed in 3.28s
+06:11:38 [INFO] found 16 buttons
+06:11:40 [INFO] found 111 interfaces across 31 modules
+06:11:41 [INFO] found 32 offsets across 5 modules
+06:11:41 [INFO] found 3342 classes and 552 enums across 18 modules
+06:11:41 [INFO] analysis completed in 3.22s

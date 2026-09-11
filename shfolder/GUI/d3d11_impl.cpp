@@ -341,8 +341,10 @@ namespace
         if (ImGui::Checkbox("Decals", &config::graphics::enabledecals)) config::save();
         if (ImGui::Checkbox("Water effects", &config::graphics::enablewaterEffects)) config::save();
         if (ImGui::Checkbox("Physics", &config::graphics::enablephysics)) config::save();
+        if (ImGui::Checkbox("Indirect lighting (must not use with shadow 1)", &config::graphics::enableindirectlighting)) config::save();
         if (ImGui::Checkbox("AnimGraph 2", &config::graphics::enableanimgraph2)) config::save();
         if (ImGui::Checkbox("Hair", &config::graphics::enablehair)) config::save();
+        if (ImGui::Checkbox("Update World", &config::gameplay::updateworld)) config::save();
 
         SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "Map");
         if (ImGui::Checkbox("Remove Useless objects", &config::graphics::enablemapoptimization)) config::save();
@@ -782,7 +784,7 @@ namespace
             config::gameplay::currentagent = 0;
         if (config::gameplay::selectedknife < 0 || config::gameplay::selectedknife >= (int)kKnives.size())
             config::gameplay::selectedknife = 0;
-        ImGui::Text("Current agent:");
+        ImGui::Text("Player character:");
         if (ImGui::BeginCombo("##Agent", kAgents[config::gameplay::currentagent]))
         {
             for (int i = 0; i < static_cast<int>(kAgents.size()); i++)
@@ -791,11 +793,20 @@ namespace
                 if (ImGui::Selectable(kAgents[i], selected))
                 {
                     config::gameplay::currentagent = i;
+                    if (config::gameplay::currentagent < kRealAgents.size() && config::gameplay::currentagent != 0)
+                    {
+                        
+                    }
                     config::save();
                 }
                 if (selected) ImGui::SetItemDefaultFocus();
             }
             ImGui::EndCombo();
+        }
+
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("Disable glove changer if custom agents enabled.");
         }
 
         ImGui::Text("Current knife:");
@@ -1111,13 +1122,26 @@ ImGui::InputTextWithHint(
         
 
         SectionHeader(ICON_PH_HAND, "Gloves");
+            
+            if (config::gameplay::currentagent < kRealAgents.size())
+            {
+                config::gui::gloves_grayed = true;
+            }
+            if (config::gameplay::currentagent> kRealAgents.size())
+            {
+                config::gui::gloves_grayed = false;
+            }
+            if (config::gameplay::currentagent == 0)
+                config::gui::gloves_grayed = false;
+                
+
 
         if (ImGui::Checkbox("Glove changer", &config::gameplay::gloves))
         {
             ChangedGloves = true;
             config::save();
         }
-
+        
         ImGui::PushItemWidth(-1);
 
         if (config::gameplay::selectedglove < 0 || config::gameplay::selectedglove >= (int)kGloves.size())

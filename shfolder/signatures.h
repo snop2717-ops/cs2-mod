@@ -5,6 +5,11 @@ namespace signatures
 {
     // ENGINE2.DLL
     inline const char* GetConvar2 = "4C 8B 49 ? 49 8B 49 ? 4D 8D 41";
+
+        // RESOURCESYSTEM.DLL
+    inline const char* Precache = "40 53 55 57 48 81 EC 80 00 00 00 48 8B 01 49 8B E8 48 8B FA";
+
+
     // CLIENT.DLL
     inline const char* DrawLegs = "40 55 53 56 41 56 41 57 48 8D AC 24 ? ? ? ? 48 81 EC ? ? ? ? F2 0F 10 42";
     inline const char* RenderStencil = "45 85 C9 0F 84 ? ? ? ? 4C 8B DC";
@@ -13,7 +18,7 @@ namespace signatures
     
     inline const char* DemoEnd = "40 55 41 56 41 57 48 81 EC ? ? ? ? 48 8D 6C 24 ? 48 89 9D";
     inline const char* DemoStart = "48 8B C4 4C 89 48 ? 55 53";
-
+    inline const char* UpdateWorld = "48 89 5C 24 ? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ? 48 8D 05 ? ? ? ? 48 C7 45";
     inline const char* PostDataUpdate = "48 8B C4 48 89 58 ? 48 89 70 ? 57 48 83 EC ? 33 F6";
     inline const char* CreateRagdoll = "48 8B C4 53 55 56 41 55";
     inline const char* EventHandler = "40 55 53 56 57 41 56 41 57 48 8B EC 48 83 EC ? ? ? ? 4C 8B F9";

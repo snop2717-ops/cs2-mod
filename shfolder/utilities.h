@@ -46,8 +46,22 @@ inline uintptr_t GetBaseEntity(uintptr_t index)
 
     return entity;
 }
-inline const char* SchemaClassNameOf(uintptr_t entity)
+inline std::string GetcsgoPath()
 {
+    std::string exepath = std::filesystem::current_path().string();
+
+    std::string path = exepath;
+    path = path.substr(0, path.find_last_of('\\'));
+
+    std::string path2 = path;
+    path2 = path2.substr(0, path.find_last_of('\\'));
+
+    std::string result = path2 + "\\" + "csgo";
+
+    return result;
+}
+inline const char* SchemaClassNameOf(uintptr_t entity)
+    {
     uintptr_t EntityIdentity = *(uintptr_t*)(entity + cs2_dumper::schemas::client_dll::CEntityInstance::m_pEntity);
 
     if (!entity || !EntityIdentity)

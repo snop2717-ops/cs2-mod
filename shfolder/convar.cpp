@@ -51,6 +51,11 @@ __int64 __fastcall hooks::hkgetconvar2(__int64 a1, int a2)
        return (__int64)&config::graphics::enableplayershadows;
     }
 
+    if (hash == string_hashes::r_indirectlighting)
+    {
+        return (__int64)&config::graphics::enableindirectlighting;
+    }
+
     return getconvar2(a1, a2);
 }
 

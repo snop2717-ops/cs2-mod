@@ -1,5 +1,74 @@
 #include "pch.h"
 
+void PrecacheFolder(const char* folder)
+{
+    std::error_code ec;
+
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(
+             folder,
+             std::filesystem::directory_options::skip_permission_denied,
+             ec))
+    {
+
+        std::string modelPath = entry.path().generic_string();
+
+        // Find "game/csgo/"
+        const std::string csgoPath = "game/csgo/";
+        const size_t pos = modelPath.find(csgoPath);
+
+        if (pos != std::string::npos)
+        {
+            // Keep everything after "game/csgo/"
+            modelPath.erase(0, pos + csgoPath.length());
+        }
+
+        // Remove "_c" from the end
+        if (modelPath.ends_with("_c"))
+            modelPath.erase(modelPath.size() - 2);
+
+        CBufferString custommodel;
+
+        hooks::CBufferString_Insert(
+            (__int64*)&custommodel,
+            0,
+            modelPath.c_str(),
+            -1,
+            false);
+
+        hooks::Precache(
+            (__int64*)cs2_sdk::offsets::interfaces::g_resource,
+            (__int64)&custommodel,
+            "");
+    }
+}
+
+void LoadPlayerModel(uintptr_t& player)
+{
+    uintptr_t& playerSceneNode = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BaseEntity::m_pGameSceneNode);
+    if (playerSceneNode)
+    {
+        const char* playerModelName = *(const char**)(playerSceneNode + cs2_dumper::schemas::client_dll::CSkeletonInstance::m_modelState + cs2_dumper::schemas::client_dll::CModelState::m_ModelName);
+
+        if (fnv1a_64(playerModelName) != string_hashes::kAgents[config::gameplay::currentagent])
+        {
+            CBufferString custommodel;
+
+            hooks::CBufferString_Insert(
+                (__int64*)&custommodel,
+                0,
+                kAgents[config::gameplay::currentagent],
+                -1,
+                false);
+            hooks::Precache(
+                (__int64*)cs2_sdk::offsets::interfaces::g_resource,
+                (__int64)&custommodel,
+                "");
+
+            hooks::SetModel(player, kAgents[config::gameplay::currentagent]);
+        }
+    }
+}
+
 void UpdateSkins(uintptr_t& player);
 void UpdateGloves(uintptr_t& player);
 void DoRain(uintptr_t& player, __int64& ParticleManager);
@@ -10,8 +79,6 @@ std::vector<unsigned int> particleindexes;
 int initrain = 0;
 bool wasRoundStart = false;
 float nextRainPlay = 0.0f;
-
-// fog
 
 void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
 {
@@ -68,16 +135,9 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
         {
             if (config::gameplay::currentagent != 0)
             {
-                uintptr_t& playerSceneNode = *(uintptr_t*)(localPawn + cs2_dumper::schemas::client_dll::C_BaseEntity::m_pGameSceneNode);
-                if (playerSceneNode)
-                {
-                    const char* playerModelName = *(const char**)(playerSceneNode + cs2_dumper::schemas::client_dll::CSkeletonInstance::m_modelState + cs2_dumper::schemas::client_dll::CModelState::m_ModelName);
-                    if (fnv1a_64(playerModelName) != string_hashes::kAgents[config::gameplay::currentagent])
-                    {
-                        hooks::SetModel(localPawn, kAgents[config::gameplay::currentagent]);
-                    }
-                }
+                LoadPlayerModel(localPawn);
             }
+
             if (config::gameplay::skinchanger)
                 UpdateSkins(localPawn);
 

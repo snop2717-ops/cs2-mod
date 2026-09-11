@@ -69,12 +69,31 @@ namespace hooks
     }
 
     inline void(__fastcall* RenderStencil)(double a1, __int64 a2, __int64 a3, int a4);
-
     inline void __fastcall hkRenderStencil(double a1, __int64 a2, __int64 a3, int a4)
     {
         if (config::graphics::enablehair)
             RenderStencil(a1, a2, a3, a4);
     }
+
+    inline __int64(__fastcall* UpdateWorld)(__int64 a1, __int64 a2);
+    inline __int64 __fastcall hkUpdateWorld(__int64 a1, __int64 a2)
+    {
+        return config::gameplay::updateworld ? UpdateWorld(a1, a2) : 0;
+    }
+
+
+    inline __int64(__fastcall* Precache)(__int64* a1, __int64 a2, const char* a3);
+    inline __int64 __fastcall hkPrecache(__int64* a1, __int64 a2, const char* a3)
+    {
+        return Precache(a1, a2, a3);
+    }
+
+    inline __int64*(__fastcall* CBufferString_Insert)(__int64* self, int a2, const char* a3, int a4, bool a5);
+    inline __int64* __fastcall hkCBufferString_Insert(__int64* self, int a2, const char* a3, int a4, bool a5)
+    {
+        return CBufferString_Insert(self, a2, a3, a4, a5);
+    }
+
 
         inline void(__fastcall* PostDataUpdate)(__int64 a1, unsigned int a2);
 
@@ -82,6 +101,7 @@ namespace hooks
         {
             PostDataUpdate(a1, a2);
         }
+
     inline __int64(__fastcall* UpdateAnimGraph2)(__int64 a1, unsigned int a2);
     inline __int64 __fastcall hkUpdateAnimGraph2(__int64 a1, unsigned int a2)
     {

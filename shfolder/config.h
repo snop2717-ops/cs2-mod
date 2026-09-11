@@ -11,6 +11,11 @@ namespace config
     inline std::vector<std::string> skinconfigs;
     inline int currentskinconfigindex = 0;
 
+    namespace gui
+    {
+        inline bool gloves_grayed = false;
+    }
+
     namespace graphics
     {
         inline int rain_amount = 4;
@@ -29,6 +34,7 @@ namespace config
         inline bool enablephysics = true;
         inline bool enableanimgraph2 = true;
         inline bool enablemapoptimization = false;
+        inline bool enableindirectlighting = true;
         inline bool enableskybox = true;
         inline bool fog_enable = false;
         inline float fog_density = 1;
@@ -52,6 +58,7 @@ namespace config
         inline bool awp3_1slot = false;
         inline bool antihold = false;
         inline bool customawpscope = false;
+        inline bool updateworld = true;
 
         inline std::unordered_map<int, int> SkinSelections;
         inline std::vector<StickerAttribute> StickerSelections = { StickerAttribute(), StickerAttribute(), StickerAttribute(), StickerAttribute(), StickerAttribute() };
@@ -297,6 +304,8 @@ namespace config
         out << graphics::fog_player << '\n';
         out << gameplay::stickers << '\n';
         out << graphics::enableplayershadows2 << '\n';
+        out << graphics::enableindirectlighting << '\n';
+        out << gameplay::updateworld << '\n';
         saveskinconfig();
         // Skin configs are NOT stored here anymore.
     }
@@ -376,6 +385,8 @@ namespace config
         in >> graphics::fog_player;
         in >> gameplay::stickers;
         in >> graphics::enableplayershadows2;
+        in >> graphics::enableindirectlighting;
+        in >> gameplay::updateworld;
 
         refreshskinconfigs();
 
