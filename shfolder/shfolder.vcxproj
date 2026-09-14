@@ -72,6 +72,7 @@
     <ClInclude Include="Libraries\cs2-sdk\FrameStage.h" />
     <ClInclude Include="Libraries\cs2-sdk\Include.h" />
     <ClInclude Include="Libraries\cs2-sdk\InputBitMask.h" />
+    <ClInclude Include="Libraries\cs2-sdk\KV3.h" />
     <ClInclude Include="Libraries\cs2-sdk\Offsets.h" />
     <ClInclude Include="Libraries\cs2-sdk\LifeState.h" />
     <ClInclude Include="Libraries\cs2-sdk\Particles.h" />
@@ -95,6 +96,8 @@
     <ClInclude Include="Libraries\minhook\src\hde\table32.h" />
     <ClInclude Include="Libraries\minhook\src\hde\table64.h" />
     <ClInclude Include="Libraries\minhook\src\trampoline.h" />
+    <ClInclude Include="shader.h" />
+    <ClInclude Include="shader_strings.h" />
     <ClInclude Include="sky.h" />
     <ClInclude Include="stickers.h" />
     <ClInclude Include="world.h" />

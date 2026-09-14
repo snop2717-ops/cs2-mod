@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 class CUtlString
 {
   public:
@@ -20,7 +20,13 @@ class CUtlString
   private:
     char* m_pString; // owned pointer (or null)
 };
-
+struct CUtlBuffer
+{
+    void* m_pMemory; // Указатель на сырые данные в памяти
+    int m_nAllocationSize;
+    int m_nGet; // Текущая позиция чтения
+    int m_nPut; // Текущая позиция записи
+};
 struct CBufferString
 {
     int m_nLength;

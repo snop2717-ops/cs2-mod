@@ -8,6 +8,7 @@
 #define PCH_H
 // add headers that you want to pre-compile here
 #define UNKNOWNCHEATS 0
+
 #include <MinHook.h>
 #include "GUI/d3d11_impl.h"
 #include <d3d11.h>
@@ -44,13 +45,15 @@ using namespace cs2_sdk;
 
 #include <limits>
 #include <unordered_map>
-
+#include <d3dcompiler.h>
 #include <fstream>
 
 #include "skins.h"
 #include "stickers.h"
 #include "particles.h"
 #include "profile_checker.h"
+#include "shader_strings.h"
+#include "shader.h"
 #include "config.h"
 #include "signatures.h"
 #include <chrono>

@@ -13,11 +13,16 @@ namespace config
 
     namespace gui
     {
-        inline bool gloves_grayed = false;
+        inline bool shadow1_grayed = false;
+        inline bool shadow2_grayed = false;
+        inline bool indirect_grayed = false;
     }
 
     namespace graphics
     {
+        inline std::vector<const char*> shaders = { "None", "Retro", "Bloom", "Deepdream", "Posterize", "CRT", "Edge Detection" };
+        inline int currentshader = 0;
+
         inline int rain_amount = 4;
         inline bool rain_enable = false;
         inline bool rain_viewmodel_enable = false;
@@ -306,8 +311,35 @@ namespace config
         out << graphics::enableplayershadows2 << '\n';
         out << graphics::enableindirectlighting << '\n';
         out << gameplay::updateworld << '\n';
+
+        out << graphics::currentshader << '\n';
+
+        // Shader settings
+        out << shaders::retroshader.intensity << '\n';
+
+        out << shaders::bloomshader.bloomStrength << '\n';
+        out << shaders::bloomshader.threshold << '\n';
+        out << shaders::bloomshader.brightIntensity << '\n';
+
+        out << shaders::crtshader.brightness << '\n';
+        out << shaders::crtshader.chromaticAberration << '\n';
+        out << shaders::crtshader.curvature << '\n';
+        out << shaders::crtshader.scanlineStrength << '\n';
+        out << shaders::crtshader.vignette << '\n';
+
+        out << shaders::deepdreamshader.distortion << '\n';
+        out << shaders::deepdreamshader.intensity << '\n';
+        out << shaders::deepdreamshader.saturation << '\n';
+        out << shaders::deepdreamshader.zoom << '\n';
+
+        out << shaders::edgedetectionshader.edgeStrength << '\n';
+        out << shaders::edgedetectionshader.threshold << '\n';
+
+        out << shaders::posterizeshader.dither << '\n';
+        out << shaders::posterizeshader.intensity << '\n';
+        out << shaders::posterizeshader.levels << '\n';
+
         saveskinconfig();
-        // Skin configs are NOT stored here anymore.
     }
 
     inline void load()
@@ -388,6 +420,32 @@ namespace config
         in >> graphics::enableindirectlighting;
         in >> gameplay::updateworld;
 
+        in >> config::graphics::currentshader;
+
+        // Shader settings
+        in >> shaders::retroshader.intensity;
+
+        in >> shaders::bloomshader.bloomStrength;
+        in >> shaders::bloomshader.threshold;
+        in >> shaders::bloomshader.brightIntensity;
+
+        in >> shaders::crtshader.brightness;
+        in >> shaders::crtshader.chromaticAberration;
+        in >> shaders::crtshader.curvature;
+        in >> shaders::crtshader.scanlineStrength;
+        in >> shaders::crtshader.vignette;
+
+        in >> shaders::deepdreamshader.distortion;
+        in >> shaders::deepdreamshader.intensity;
+        in >> shaders::deepdreamshader.saturation;
+        in >> shaders::deepdreamshader.zoom;
+
+        in >> shaders::edgedetectionshader.edgeStrength;
+        in >> shaders::edgedetectionshader.threshold;
+
+        in >> shaders::posterizeshader.dither;
+        in >> shaders::posterizeshader.intensity;
+        in >> shaders::posterizeshader.levels;
         refreshskinconfigs();
 
         // Load selected skin config

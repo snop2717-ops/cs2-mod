@@ -49,7 +49,7 @@ void hooks::load()
     MH_CreateHook((void*)FindSignature("client.dll", signatures::UpdateWorld), hkUpdateWorld, (void**)&UpdateWorld);
     MH_CreateHook((void*)FindSignature("resourcesystem.dll", signatures::Precache), hkPrecache, (void**)&Precache);
     MH_CreateHookApi(L"tier0.dll", "?Insert@CBufferString@@QEAAPEBDHPEBDH_N@Z", hkCBufferString_Insert, (void**)&CBufferString_Insert);
-    
+
     MH_CreateHookApiEx(
         L"SDL3.dll", // m
         "SDL_SetWindowRelativeMouseMode",

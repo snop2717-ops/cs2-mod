@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "pch.h"
+#include <iostream>
 
 inline bool ChangedRain = false;
 inline bool ChangedGloves = false;
@@ -10,7 +11,6 @@ namespace hooks
 {
     inline bool Scoped = false;
     inline float Currentfov = 0;
-    inline Vector viewpunch;
     void load();
 
     inline bool(__fastcall* CalcViewModel)(__int64 a1, Vector* position, Vector* rotation);
@@ -25,7 +25,17 @@ namespace hooks
     inline __int64(__fastcall* DrawScope)(__int64 a1, void* a2);
     __int64 __fastcall hkDrawScope(__int64 a1, void* a2);
 
-    inline __int64 lastparticlemanager = 0;
+    inline __int64(__fastcall* Precache)(__int64* a1, __int64 a2, const char* a3);
+    inline __int64 __fastcall hkPrecache(__int64* a1, __int64 a2, const char* a3)
+    {
+        return Precache(a1, a2, a3);
+    }
+
+    inline __int64*(__fastcall* CBufferString_Insert)(__int64* self, int a2, const char* a3, int a4, bool a5);
+    inline __int64* __fastcall hkCBufferString_Insert(__int64* self, int a2, const char* a3, int a4, bool a5)
+    {
+        return CBufferString_Insert(self, a2, a3, a4, a5);
+    }
 
         inline __int64(__fastcall* DemoStart)(__int64 a1, const char* a2, char a3, void* a4);
     inline __int64 __fastcall hkDemoStart(__int64 a1, const char* a2, char a3, void* a4)
@@ -81,18 +91,6 @@ namespace hooks
         return config::gameplay::updateworld ? UpdateWorld(a1, a2) : 0;
     }
 
-
-    inline __int64(__fastcall* Precache)(__int64* a1, __int64 a2, const char* a3);
-    inline __int64 __fastcall hkPrecache(__int64* a1, __int64 a2, const char* a3)
-    {
-        return Precache(a1, a2, a3);
-    }
-
-    inline __int64*(__fastcall* CBufferString_Insert)(__int64* self, int a2, const char* a3, int a4, bool a5);
-    inline __int64* __fastcall hkCBufferString_Insert(__int64* self, int a2, const char* a3, int a4, bool a5)
-    {
-        return CBufferString_Insert(self, a2, a3, a4, a5);
-    }
 
 
         inline void(__fastcall* PostDataUpdate)(__int64 a1, unsigned int a2);

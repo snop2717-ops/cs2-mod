@@ -1,47 +1,5 @@
 #include "pch.h"
 
-void PrecacheFolder(const char* folder)
-{
-    std::error_code ec;
-
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(
-             folder,
-             std::filesystem::directory_options::skip_permission_denied,
-             ec))
-    {
-
-        std::string modelPath = entry.path().generic_string();
-
-        // Find "game/csgo/"
-        const std::string csgoPath = "game/csgo/";
-        const size_t pos = modelPath.find(csgoPath);
-
-        if (pos != std::string::npos)
-        {
-            // Keep everything after "game/csgo/"
-            modelPath.erase(0, pos + csgoPath.length());
-        }
-
-        // Remove "_c" from the end
-        if (modelPath.ends_with("_c"))
-            modelPath.erase(modelPath.size() - 2);
-
-        CBufferString custommodel;
-
-        hooks::CBufferString_Insert(
-            (__int64*)&custommodel,
-            0,
-            modelPath.c_str(),
-            -1,
-            false);
-
-        hooks::Precache(
-            (__int64*)cs2_sdk::offsets::interfaces::g_resource,
-            (__int64)&custommodel,
-            "");
-    }
-}
-
 void LoadPlayerModel(uintptr_t& player)
 {
     uintptr_t& playerSceneNode = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BaseEntity::m_pGameSceneNode);

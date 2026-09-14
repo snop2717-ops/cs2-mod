@@ -1,6 +1,7 @@
 #pragma once
 #include "pch.h"
 
+
 inline void UpdateSky()
 {
     __try
@@ -31,6 +32,7 @@ inline void UpdateSky()
                     *(float*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_flFogMinStart) = config::graphics::fog_start;
                     *(int32_t*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_nFogType) = 1;
                 }
+
                 hooks::PostDataUpdate(ent, 1);
             }
         }

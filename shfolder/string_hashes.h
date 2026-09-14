@@ -47,7 +47,15 @@ namespace string_hashes
     inline uint64_t weapon_tracers_shot = fnv1a_64("particles/weapons/cs_weapon_fx/weapon_tracers_shot.vpcf");
 
     inline std::vector<uint64_t> kAgents = {
-        fnv1a_64("None"),
+        fnv1a_64("None")
 
     };
+
+    inline uint64_t Retro = fnv1a_64("Retro");
+    inline uint64_t Bloom = fnv1a_64("Bloom");
+    inline uint64_t Deepdream = fnv1a_64("Deepdream");
+    inline uint64_t Posterize = fnv1a_64("Posterize");
+    inline uint64_t CRT = fnv1a_64("CRT");
+    inline uint64_t EdgeDetection = fnv1a_64("Edge Detection");
+
 }

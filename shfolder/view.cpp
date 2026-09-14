@@ -27,12 +27,6 @@ void __fastcall hooks::hkOverrideView(__int64 a1, __int64 a2)
         }
 
         Currentfov = *(float*)(a2 + 1176);
-        Vector& angle = *(Vector*)(a2 + 1192);
-        Vector& angle2 = *(Vector*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwViewAngles);
-        viewpunch.x = angle.x - angle2.x;
-        viewpunch.y = angle.y - angle2.y;
-        viewpunch.z = angle.z - angle2.z;
-
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
