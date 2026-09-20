@@ -40,6 +40,14 @@ inline void UpdateFogs()
                 *(Color*)(ent + cs2_dumper::schemas::client_dll::C_GradientFog::m_fogColor) = { (uint8_t)((float)config::graphics::fog_color.x * 255.f), (uint8_t)((float)config::graphics::fog_color.y * 255.f), (uint8_t)((float)config::graphics::fog_color.z * 255.f), 255 };
                 hooks::PostDataUpdate(ent, 1);
             }
+            if (hash == string_hashes::env_wind)
+            {
+                uintptr_t& windshared = *(uintptr_t*)(ent + cs2_dumper::schemas::client_dll::C_EnvWind::m_EnvWindShared);
+                *(float*)(windshared + cs2_dumper::schemas::client_dll::C_EnvWindShared::m_flInitialWindSpeed) = 1000;
+                *(float*)(windshared + cs2_dumper::schemas::client_dll::C_EnvWindShared::m_iMaxWind) = 1000;
+                *(float*)(windshared + cs2_dumper::schemas::client_dll::C_EnvWindShared::m_flInitialWindSpeed) = 1000;
+                std::println("a");
+            }
         }
     }
     __except (EXCEPTION_EXECUTE_HANDLER)

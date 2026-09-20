@@ -88,115 +88,142 @@ public:
 
 };
 
+class DepthResource
+{
+  public:
+    ID3D11Texture2D* texture = nullptr;
+    ID3D11DepthStencilView* dsv = nullptr;
+    ID3D11ShaderResourceView* srv = nullptr;
+
+    UINT width = 0;
+    UINT height = 0;
+
+    void Release()
+    {
+        if (srv)
+        {
+            srv->Release();
+            srv = nullptr;
+        }
+
+        if (dsv)
+        {
+            dsv->Release();
+            dsv = nullptr;
+        }
+
+        if (texture)
+        {
+            texture->Release();
+            texture = nullptr;
+        }
+
+        width = 0;
+        height = 0;
+    }
+
+    bool Create(
+        ID3D11Device* device,
+        UINT newWidth,
+        UINT newHeight)
+    {
+        if (!device || !newWidth || !newHeight)
+            return false;
+
+        // Don't recreate if dimensions haven't changed.
+        if (texture &&
+            width == newWidth &&
+            height == newHeight)
+        {
+            return srv != nullptr;
+        }
+
+        Release();
+
+        width = newWidth;
+        height = newHeight;
+
+        // --------------------------------------------------------
+        // Typeless resource.
+        //
+        // DSV sees it as D24_UNORM_S8_UINT.
+        // SRV sees it as R24_UNORM_X8_TYPELESS.
+        // --------------------------------------------------------
+
+        D3D11_TEXTURE2D_DESC texDesc{};
+        texDesc.Width = width;
+        texDesc.Height = height;
+        texDesc.MipLevels = 1;
+        texDesc.ArraySize = 1;
+        texDesc.Format = DXGI_FORMAT_R24G8_TYPELESS;
+        texDesc.SampleDesc.Count = 1;
+        texDesc.SampleDesc.Quality = 0;
+        texDesc.Usage = D3D11_USAGE_DEFAULT;
+        texDesc.BindFlags =
+            D3D11_BIND_DEPTH_STENCIL |
+            D3D11_BIND_SHADER_RESOURCE;
+
+        HRESULT hr = device->CreateTexture2D(
+            &texDesc,
+            nullptr,
+            &texture);
+
+        if (FAILED(hr))
+        {
+            Release();
+            return false;
+        }
+
+        // --------------------------------------------------------
+        // Depth-stencil view
+        // --------------------------------------------------------
+
+        D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
+        dsvDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+        dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+        dsvDesc.Texture2D.MipSlice = 0;
+
+        hr = device->CreateDepthStencilView(
+            texture,
+            &dsvDesc,
+            &dsv);
+
+        if (FAILED(hr))
+        {
+            Release();
+            return false;
+        }
+
+        // --------------------------------------------------------
+        // Shader-resource view
+        // --------------------------------------------------------
+
+        D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+        srvDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+        srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+        srvDesc.Texture2D.MostDetailedMip = 0;
+        srvDesc.Texture2D.MipLevels = 1;
+
+        hr = device->CreateShaderResourceView(
+            texture,
+            &srvDesc,
+            &srv);
+
+        if (FAILED(hr))
+        {
+            Release();
+            return false;
+        }
+
+        return true;
+    }
+};
+inline DepthResource depth;
+
+static std::chrono::high_resolution_clock::time_point g_mblurLastFrame =
+    std::chrono::high_resolution_clock::now();
 namespace shaders
 {
-
-    class MotionBlur
-    {
-     public:
-        struct PPConstants
-        {
-            float strength;
-            float motionAmount;
-            float direction[2];
-            float resolution[2];
-            float pad[2]; // ← padding to make size 32 bytes
-        };
-
-        void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
-        {
-            m_shader.CreateShader<PPConstants>(g_MotionBlurPS, g_FullscreenVS, dev, ctx, swap);
-        }
-        void Update(ID3D11DeviceContext* d3d11Context, IDXGISwapChain* pSwapChain, ID3D11RenderTargetView* renderTargetView)
-        {
-            for (auto& shader : m_shader.g_Shaders)
-            {
-                if (shader.SHADERVS && shader.SHADERPS)
-                {
-                    ID3D11Texture2D* backBuffer = nullptr;
-                    if (SUCCEEDED(pSwapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&backBuffer)))
-                    {
-                        // 1. Copy current frame into our intermediate texture
-                        d3d11Context->CopyResource(shader.SHADERTex, backBuffer);
-
-                        // 2. Update constants
-                        D3D11_MAPPED_SUBRESOURCE mapped = {};
-                        if (SUCCEEDED(d3d11Context->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
-                        {
-                            QAngle& currentAngles = *reinterpret_cast<QAngle*>(
-                                cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwViewAngles);
-
-                            float deltaYaw = currentAngles.y - g_prevAngles.y;
-                            float deltaPitch = currentAngles.x - g_prevAngles.x;
-
-                            // Normalize yaw wrap
-                            if (deltaYaw > 180.0f) deltaYaw -= 360.0f;
-                            if (deltaYaw < -180.0f) deltaYaw += 360.0f;
-
-                            float absYaw = fabsf(deltaYaw);
-                            float absPitch = fabsf(deltaPitch);
-
-                            g_motionAmount = (absYaw + absPitch) * 0.22f;
-
-                            // Direction of movement (important!)
-                            Vector moveDir = { 0.0f, 0.0f };
-                            if (g_motionAmount > 0.f)
-                            {
-                                moveDir.x = deltaYaw;    // left/right
-                                moveDir.y = -deltaPitch; // up/down (inverted because of screen space)
-
-                                // Normalize
-                                float len = sqrtf(moveDir.x * moveDir.x + moveDir.y * moveDir.y);
-                                if (len > 0.f)
-                                {
-                                    moveDir.x /= len;
-                                    moveDir.y /= len;
-                                }
-                            }
-
-                            g_prevAngles = currentAngles;
-
-                            PPConstants* cb = (PPConstants*)mapped.pData;
-
-                            DXGI_SWAP_CHAIN_DESC desc{};
-                            pSwapChain->GetDesc(&desc);
-
-                            cb->strength = 1.f;
-                            cb->motionAmount = g_motionAmount;
-                            cb->direction[0] = moveDir.x;
-                            cb->direction[1] = moveDir.y;
-                            cb->resolution[0] = (float)desc.BufferDesc.Width;
-                            cb->resolution[1] = (float)desc.BufferDesc.Height;
-
-                            d3d11Context->Unmap(shader.SHADERCB, 0);
-                        }
-
-                        // 3. Set pipeline – sample from intermediate, draw to real backbuffer
-                        d3d11Context->VSSetShader(shader.SHADERVS, nullptr, 0);
-                        d3d11Context->PSSetShader(shader.SHADERPS, nullptr, 0);
-                        d3d11Context->PSSetShaderResources(0, 1, &shader.SHADERSRV); // ← intermediate
-                        d3d11Context->PSSetSamplers(0, 1, &shader.SHADERSampler);
-                        d3d11Context->PSSetConstantBuffers(0, 1, &shader.SHADERCB);
-                        d3d11Context->IASetInputLayout(nullptr);
-                        d3d11Context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-                        d3d11Context->OMSetRenderTargets(1, &renderTargetView, nullptr);
-                        d3d11Context->Draw(3, 0);
-
-                        // 4. Unbind
-                        ID3D11ShaderResourceView* nullSRV = nullptr;
-                        d3d11Context->PSSetShaderResources(0, 1, &nullSRV);
-
-                        backBuffer->Release();
-                    }
-                }
-            }
-        }
-            
-    public:
-        Shader m_shader;
-    };
-
     class Bloom
     {
       public:
@@ -1067,6 +1094,872 @@ namespace shaders
 
         Shader m_shader;
     };
+    class LumaSharpen
+    {
+      public:
+        struct PPConstants
+        {
+            float resolutionX;
+            float resolutionY;
+            float sharpness;
+            float clampStrength;
+        };
+
+        float sharpness = 1.f;
+        float clampStrength = 0.f;
+
+        void Init(
+            ID3D11Device* dev,
+            ID3D11DeviceContext* ctx,
+            IDXGISwapChain* swap)
+        {
+            m_shader.CreateShader<PPConstants>(
+                g_LumaSharpenPS,
+                g_FullscreenVS,
+                dev,
+                ctx,
+                swap);
+        }
+
+        void Update(
+            ID3D11DeviceContext* ctx,
+            IDXGISwapChain* pSwapChain,
+            ID3D11RenderTargetView* renderTargetView)
+        {
+            if (!ctx ||
+                !pSwapChain ||
+                !renderTargetView)
+            {
+                return;
+            }
+
+            for (auto& shader : m_shader.g_Shaders)
+            {
+                if (!shader.SHADERVS ||
+                    !shader.SHADERPS ||
+                    !shader.SHADERCB ||
+                    !shader.SHADERTex ||
+                    !shader.SHADERSRV ||
+                    !shader.SHADERSampler)
+                {
+                    continue;
+                }
+
+                ID3D11Texture2D* backBuffer = nullptr;
+
+                if (FAILED(pSwapChain->GetBuffer(
+                        0,
+                        IID_PPV_ARGS(&backBuffer))))
+                {
+                    continue;
+                }
+
+                D3D11_TEXTURE2D_DESC desc{};
+
+                shader.SHADERTex->GetDesc(&desc);
+
+                if (desc.Width == 0 ||
+                    desc.Height == 0)
+                {
+                    backBuffer->Release();
+                    continue;
+                }
+
+                // Copy current frame.
+                ctx->CopyResource(
+                    shader.SHADERTex,
+                    backBuffer);
+
+                // ------------------------------------------------
+                // Constant buffer
+                // ------------------------------------------------
+
+                D3D11_MAPPED_SUBRESOURCE mapped{};
+
+                if (SUCCEEDED(ctx->Map(
+                        shader.SHADERCB,
+                        0,
+                        D3D11_MAP_WRITE_DISCARD,
+                        0,
+                        &mapped)))
+                {
+                    auto* cb =
+                        reinterpret_cast<PPConstants*>(
+                            mapped.pData);
+
+                    cb->resolutionX =
+                        static_cast<float>(desc.Width);
+
+                    cb->resolutionY =
+                        static_cast<float>(desc.Height);
+
+                    cb->sharpness =
+                        sharpness;
+
+                    cb->clampStrength =
+                        clampStrength;
+
+                    ctx->Unmap(
+                        shader.SHADERCB,
+                        0);
+                }
+
+                // ------------------------------------------------
+                // Bind
+                // ------------------------------------------------
+
+                ctx->VSSetShader(
+                    shader.SHADERVS,
+                    nullptr,
+                    0);
+
+                ctx->PSSetShader(
+                    shader.SHADERPS,
+                    nullptr,
+                    0);
+
+                ctx->PSSetShaderResources(
+                    0,
+                    1,
+                    &shader.SHADERSRV);
+
+                ctx->PSSetSamplers(
+                    0,
+                    1,
+                    &shader.SHADERSampler);
+
+                ctx->PSSetConstantBuffers(
+                    0,
+                    1,
+                    &shader.SHADERCB);
+
+                ctx->IASetInputLayout(nullptr);
+
+                ctx->IASetPrimitiveTopology(
+                    D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+                ctx->OMSetRenderTargets(
+                    1,
+                    &renderTargetView,
+                    nullptr);
+
+                ctx->Draw(3, 0);
+
+                // ------------------------------------------------
+                // Unbind
+                // ------------------------------------------------
+
+                ID3D11ShaderResourceView* nullSRV = nullptr;
+
+                ctx->PSSetShaderResources(
+                    0,
+                    1,
+                    &nullSRV);
+
+                backBuffer->Release();
+            }
+        }
+
+        Shader m_shader;
+    };
+    class RTGI
+    {
+      public:
+        struct PPConstants
+        {
+            float resolutionX;
+            float resolutionY;
+            float intensity;
+            float radius;
+
+            float falloff;
+            float thickness;
+            float samples;
+            float time;
+
+            float noiseStrength;
+            float maxDistance;
+            float stepSize;
+            float pad0;
+        };
+
+        float intensity = 0.35f;
+        float radius = 0.08f;
+
+        float falloff = 2.0f;
+        float thickness = 0.15f;
+
+        float samples = 8.0f;
+
+        float time = 0.0f;
+
+        float noiseStrength = 0.08f;
+
+        float maxDistance = 500.0f;
+        float stepSize = 0.01f;
+
+        void Init(
+            ID3D11Device* dev,
+            ID3D11DeviceContext* ctx,
+            IDXGISwapChain* swap)
+        {
+            m_shader.CreateShader<PPConstants>(
+                g_RTGIPS,
+                g_FullscreenVS,
+                dev,
+                ctx,
+                swap);
+        }
+
+        void Update(
+            ID3D11DeviceContext* ctx,
+            IDXGISwapChain* pSwapChain,
+            ID3D11RenderTargetView* renderTargetView,
+            ID3D11ShaderResourceView* depthSRV)
+        {
+            if (!ctx ||
+                !pSwapChain ||
+                !renderTargetView ||
+                !depthSRV)
+            {
+                return;
+            }
+
+            for (auto& shader : m_shader.g_Shaders)
+            {
+                if (!shader.SHADERVS ||
+                    !shader.SHADERPS ||
+                    !shader.SHADERCB ||
+                    !shader.SHADERTex ||
+                    !shader.SHADERSRV ||
+                    !shader.SHADERSampler)
+                {
+                    continue;
+                }
+
+                ID3D11Texture2D* backBuffer = nullptr;
+
+                if (FAILED(
+                        pSwapChain->GetBuffer(
+                            0,
+                            IID_PPV_ARGS(&backBuffer))))
+                {
+                    continue;
+                }
+
+                D3D11_TEXTURE2D_DESC desc{};
+
+                shader.SHADERTex->GetDesc(&desc);
+
+                if (desc.Width == 0 ||
+                    desc.Height == 0)
+                {
+                    backBuffer->Release();
+                    continue;
+                }
+
+                // ------------------------------------------------
+                // Copy scene
+                // ------------------------------------------------
+
+                ctx->CopyResource(
+                    shader.SHADERTex,
+                    backBuffer);
+
+                // ------------------------------------------------
+                // Constants
+                // ------------------------------------------------
+
+                D3D11_MAPPED_SUBRESOURCE mapped{};
+
+                if (SUCCEEDED(
+                        ctx->Map(
+                            shader.SHADERCB,
+                            0,
+                            D3D11_MAP_WRITE_DISCARD,
+                            0,
+                            &mapped)))
+                {
+                    auto* cb =
+                        reinterpret_cast<PPConstants*>(
+                            mapped.pData);
+
+                    cb->resolutionX =
+                        static_cast<float>(desc.Width);
+
+                    cb->resolutionY =
+                        static_cast<float>(desc.Height);
+
+                    cb->intensity =
+                        intensity;
+
+                    cb->radius =
+                        radius;
+
+                    cb->falloff =
+                        falloff;
+
+                    cb->thickness =
+                        thickness;
+
+                    cb->samples =
+                        samples;
+
+                    cb->time =
+                        time;
+
+                    cb->noiseStrength =
+                        noiseStrength;
+
+                    cb->maxDistance =
+                        maxDistance;
+
+                    cb->stepSize =
+                        stepSize;
+
+                    cb->pad0 = 0.0f;
+
+                    ctx->Unmap(
+                        shader.SHADERCB,
+                        0);
+                }
+
+                // ------------------------------------------------
+                // Bind
+                // ------------------------------------------------
+
+                ctx->VSSetShader(
+                    shader.SHADERVS,
+                    nullptr,
+                    0);
+
+                ctx->PSSetShader(
+                    shader.SHADERPS,
+                    nullptr,
+                    0);
+
+                // Scene -> t0
+                ctx->PSSetShaderResources(
+                    0,
+                    1,
+                    &shader.SHADERSRV);
+
+                // Depth -> t1
+                ctx->PSSetShaderResources(
+                    1,
+                    1,
+                    &depthSRV);
+
+                ctx->PSSetSamplers(
+                    0,
+                    1,
+                    &shader.SHADERSampler);
+
+                ctx->PSSetConstantBuffers(
+                    0,
+                    1,
+                    &shader.SHADERCB);
+
+                ctx->IASetInputLayout(nullptr);
+
+                ctx->IASetPrimitiveTopology(
+                    D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+                ctx->OMSetRenderTargets(
+                    1,
+                    &renderTargetView,
+                    nullptr);
+
+                ctx->Draw(3, 0);
+
+                // ------------------------------------------------
+                // Unbind
+                // ------------------------------------------------
+
+                ID3D11ShaderResourceView* nullSRVs[2] = {
+                    nullptr,
+                    nullptr
+                };
+
+                ctx->PSSetShaderResources(
+                    0,
+                    2,
+                    nullSRVs);
+
+                backBuffer->Release();
+            }
+        }
+
+        Shader m_shader;
+    };
+
+    class Ascii
+    {
+      public:
+        struct PPConstants
+        {
+            float resolutionX;
+            float resolutionY;
+            float intensity;
+            float cellSize;
+            float monochrome;
+            float pad0;
+            float pad1;
+            float pad2;
+        };
+
+        // Tunables
+        float intensity = 1.0f;
+        float cellSize = 8.0f;
+        float monochrome = 0.0f; // 0 = colored ASCII, 1 = green terminal
+
+        void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+        {
+            m_shader.CreateShader<PPConstants>(
+                g_AsciiPS,
+                g_FullscreenVS,
+                dev, ctx, swap);
+        }
+
+        void Update(ID3D11DeviceContext* ctx, IDXGISwapChain* pSwapChain,
+                    ID3D11RenderTargetView* renderTargetView)
+        {
+            if (!ctx || !pSwapChain || !renderTargetView)
+                return;
+
+            for (auto& shader : m_shader.g_Shaders)
+            {
+                if (!shader.SHADERVS || !shader.SHADERPS || !shader.SHADERCB ||
+                    !shader.SHADERTex || !shader.SHADERSRV || !shader.SHADERSampler)
+                    continue;
+
+                ID3D11Texture2D* backBuffer = nullptr;
+                if (FAILED(pSwapChain->GetBuffer(0, IID_PPV_ARGS(&backBuffer))))
+                    continue;
+
+                D3D11_TEXTURE2D_DESC desc{};
+                shader.SHADERTex->GetDesc(&desc);
+                if (desc.Width == 0 || desc.Height == 0)
+                {
+                    backBuffer->Release();
+                    continue;
+                }
+
+                ctx->CopyResource(shader.SHADERTex, backBuffer);
+
+                D3D11_MAPPED_SUBRESOURCE mapped{};
+                if (SUCCEEDED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+                {
+                    auto* cb = reinterpret_cast<PPConstants*>(mapped.pData);
+                    cb->resolutionX = static_cast<float>(desc.Width);
+                    cb->resolutionY = static_cast<float>(desc.Height);
+                    cb->intensity = intensity;
+                    cb->cellSize = cellSize;
+                    cb->monochrome = monochrome;
+                    cb->pad0 = cb->pad1 = cb->pad2 = 0.0f;
+                    ctx->Unmap(shader.SHADERCB, 0);
+                }
+
+                ctx->VSSetShader(shader.SHADERVS, nullptr, 0);
+                ctx->PSSetShader(shader.SHADERPS, nullptr, 0);
+                ctx->PSSetShaderResources(0, 1, &shader.SHADERSRV);
+                ctx->PSSetSamplers(0, 1, &shader.SHADERSampler);
+                ctx->PSSetConstantBuffers(0, 1, &shader.SHADERCB);
+                ctx->IASetInputLayout(nullptr);
+                ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+                ctx->OMSetRenderTargets(1, &renderTargetView, nullptr);
+                ctx->Draw(3, 0);
+
+                ID3D11ShaderResourceView* nullSRV = nullptr;
+                ctx->PSSetShaderResources(0, 1, &nullSRV);
+                backBuffer->Release();
+            }
+        }
+
+        Shader m_shader;
+    };
+    class AmbientLight
+    {
+      public:
+        struct PPConstants
+        {
+            float resolutionX;
+            float resolutionY;
+
+            float intensity;
+            float radius;
+
+            float saturation;
+            float brightness;
+
+            float contrast;
+            float fade;
+
+            float maxDistance;
+            float samples;
+
+            float time;
+            float pad0;
+        };
+
+        // --------------------------------------------------------
+        // ReShade-style controls
+        // --------------------------------------------------------
+
+        float intensity = 0.18f;
+        float radius = 0.035f;
+
+        float saturation = 1.15f;
+        float brightness = 1.0f;
+
+        float contrast = 1.0f;
+        float fade = 1.0f;
+
+        float maxDistance = 500.0f;
+        float samples = 8.0f;
+
+        float time = 0.0f;
+
+        void Init(
+            ID3D11Device* dev,
+            ID3D11DeviceContext* ctx,
+            IDXGISwapChain* swap)
+        {
+            m_shader.CreateShader<PPConstants>(
+                g_AmbientLightPS,
+                g_FullscreenVS,
+                dev,
+                ctx,
+                swap);
+        }
+
+        void Update(
+            ID3D11DeviceContext* ctx,
+            IDXGISwapChain* pSwapChain,
+            ID3D11RenderTargetView* renderTargetView,
+            ID3D11ShaderResourceView* depthSRV)
+        {
+            if (!ctx ||
+                !pSwapChain ||
+                !renderTargetView ||
+                !depthSRV)
+            {
+                return;
+            }
+
+            for (auto& shader : m_shader.g_Shaders)
+            {
+                if (!shader.SHADERVS ||
+                    !shader.SHADERPS ||
+                    !shader.SHADERCB ||
+                    !shader.SHADERTex ||
+                    !shader.SHADERSRV ||
+                    !shader.SHADERSampler)
+                {
+                    continue;
+                }
+
+                ID3D11Texture2D* backBuffer = nullptr;
+
+                if (FAILED(
+                        pSwapChain->GetBuffer(
+                            0,
+                            IID_PPV_ARGS(&backBuffer))))
+                {
+                    continue;
+                }
+
+                D3D11_TEXTURE2D_DESC desc{};
+
+                shader.SHADERTex->GetDesc(&desc);
+
+                if (desc.Width == 0 ||
+                    desc.Height == 0)
+                {
+                    backBuffer->Release();
+                    continue;
+                }
+
+                // ------------------------------------------------
+                // Copy scene into our intermediate texture.
+                // ------------------------------------------------
+
+                ctx->CopyResource(
+                    shader.SHADERTex,
+                    backBuffer);
+
+                // ------------------------------------------------
+                // Update constants.
+                // ------------------------------------------------
+
+                D3D11_MAPPED_SUBRESOURCE mapped{};
+
+                if (SUCCEEDED(
+                        ctx->Map(
+                            shader.SHADERCB,
+                            0,
+                            D3D11_MAP_WRITE_DISCARD,
+                            0,
+                            &mapped)))
+                {
+                    auto* cb =
+                        reinterpret_cast<PPConstants*>(
+                            mapped.pData);
+
+                    cb->resolutionX =
+                        static_cast<float>(
+                            desc.Width);
+
+                    cb->resolutionY =
+                        static_cast<float>(
+                            desc.Height);
+
+                    cb->intensity =
+                        intensity;
+
+                    cb->radius =
+                        radius;
+
+                    cb->saturation =
+                        saturation;
+
+                    cb->brightness =
+                        brightness;
+
+                    cb->contrast =
+                        contrast;
+
+                    cb->fade =
+                        fade;
+
+                    cb->maxDistance =
+                        maxDistance;
+
+                    cb->samples =
+                        samples;
+
+                    cb->time =
+                        time;
+
+                    cb->pad0 = 0.0f;
+
+                    ctx->Unmap(
+                        shader.SHADERCB,
+                        0);
+                }
+
+                // ------------------------------------------------
+                // Bind vertex shader.
+                // ------------------------------------------------
+
+                ctx->VSSetShader(
+                    shader.SHADERVS,
+                    nullptr,
+                    0);
+
+                // ------------------------------------------------
+                // Bind pixel shader.
+                // ------------------------------------------------
+
+                ctx->PSSetShader(
+                    shader.SHADERPS,
+                    nullptr,
+                    0);
+
+                // Scene -> t0
+                ctx->PSSetShaderResources(
+                    0,
+                    1,
+                    &shader.SHADERSRV);
+
+                // Depth -> t1
+                ctx->PSSetShaderResources(
+                    1,
+                    1,
+                    &depthSRV);
+
+                ctx->PSSetSamplers(
+                    0,
+                    1,
+                    &shader.SHADERSampler);
+
+                ctx->PSSetConstantBuffers(
+                    0,
+                    1,
+                    &shader.SHADERCB);
+
+                // ------------------------------------------------
+                // Fullscreen triangle.
+                // ------------------------------------------------
+
+                ctx->IASetInputLayout(
+                    nullptr);
+
+                ctx->IASetPrimitiveTopology(
+                    D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+                ctx->OMSetRenderTargets(
+                    1,
+                    &renderTargetView,
+                    nullptr);
+
+                ctx->Draw(
+                    3,
+                    0);
+
+                // ------------------------------------------------
+                // Unbind SRVs.
+                // ------------------------------------------------
+
+                ID3D11ShaderResourceView* nullSRVs[2] = {
+                    nullptr,
+                    nullptr
+                };
+
+                ctx->PSSetShaderResources(
+                    0,
+                    2,
+                    nullSRVs);
+
+                backBuffer->Release();
+            }
+        }
+
+        Shader m_shader;
+    };
+    class LSD
+    {
+      public:
+        struct PPConstants
+        {
+            float resolutionX;
+            float resolutionY;
+            float intensity;
+            float speed;
+
+            float distortion;
+            float chromatic;
+            float colorShift;
+            float time;
+        };
+
+        float intensity = 1.0f;
+        float speed = 0.7f;
+        float distortion = 1.0f;
+        float chromatic = 0.006f;
+        float colorShift = 1.0f;
+        float time = 0.0f;
+
+        void Init(
+            ID3D11Device* dev,
+            ID3D11DeviceContext* ctx,
+            IDXGISwapChain* swap)
+        {
+            m_shader.CreateShader<PPConstants>(
+                g_LSDPS,
+                g_FullscreenVS,
+                dev,
+                ctx,
+                swap);
+        }
+
+        void Update(
+            ID3D11DeviceContext* ctx,
+            IDXGISwapChain* swap,
+            ID3D11RenderTargetView* rtv)
+        {
+            if (!ctx || !swap || !rtv)
+                return;
+
+            for (auto& shader : m_shader.g_Shaders)
+            {
+                if (!shader.SHADERVS ||
+                    !shader.SHADERPS ||
+                    !shader.SHADERCB ||
+                    !shader.SHADERTex ||
+                    !shader.SHADERSRV ||
+                    !shader.SHADERSampler)
+                    continue;
+
+                ID3D11Texture2D* backBuffer = nullptr;
+
+                if (FAILED(swap->GetBuffer(
+                        0,
+                        IID_PPV_ARGS(&backBuffer))))
+                    continue;
+
+                D3D11_TEXTURE2D_DESC desc{};
+                shader.SHADERTex->GetDesc(&desc);
+
+                ctx->CopyResource(
+                    shader.SHADERTex,
+                    backBuffer);
+
+                D3D11_MAPPED_SUBRESOURCE mapped{};
+
+                if (SUCCEEDED(ctx->Map(
+                        shader.SHADERCB,
+                        0,
+                        D3D11_MAP_WRITE_DISCARD,
+                        0,
+                        &mapped)))
+                {
+                    auto* cb =
+                        reinterpret_cast<PPConstants*>(
+                            mapped.pData);
+
+                    cb->resolutionX =
+                        static_cast<float>(desc.Width);
+
+                    cb->resolutionY =
+                        static_cast<float>(desc.Height);
+
+                    cb->intensity = intensity;
+                    cb->speed = speed;
+                    cb->distortion = distortion;
+                    cb->chromatic = chromatic;
+                    cb->colorShift = colorShift;
+                    cb->time = time;
+
+                    ctx->Unmap(shader.SHADERCB, 0);
+                }
+
+                ctx->VSSetShader(
+                    shader.SHADERVS, nullptr, 0);
+
+                ctx->PSSetShader(
+                    shader.SHADERPS, nullptr, 0);
+
+                ctx->PSSetShaderResources(
+                    0, 1, &shader.SHADERSRV);
+
+                ctx->PSSetSamplers(
+                    0, 1, &shader.SHADERSampler);
+
+                ctx->PSSetConstantBuffers(
+                    0, 1, &shader.SHADERCB);
+
+                ctx->IASetInputLayout(nullptr);
+
+                ctx->IASetPrimitiveTopology(
+                    D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+                ctx->OMSetRenderTargets(
+                    1, &rtv, nullptr);
+
+                ctx->Draw(3, 0);
+
+                ID3D11ShaderResourceView* nullSRV = nullptr;
+
+                ctx->PSSetShaderResources(
+                    0, 1, &nullSRV);
+
+                backBuffer->Release();
+            }
+        }
+
+        Shader m_shader;
+    };
 
     inline shaders::Retro retroshader;
     inline shaders::Bloom bloomshader;
@@ -1074,4 +1967,9 @@ namespace shaders
     inline shaders::Posterize posterizeshader;
     inline shaders::CRT crtshader;
     inline shaders::EdgeDetection edgedetectionshader;
+    inline shaders::LumaSharpen lumasharpen;
+    inline shaders::RTGI rtgi;
+    inline shaders::Ascii asciishader;
+    inline shaders::AmbientLight ambientlightshader;
+    inline shaders::LSD lsdshader;
 }

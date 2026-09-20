@@ -833,7 +833,7 @@ inline std::vector<WeaponSkins> weaponSkinTable = {
                                                 { "Pink DDPAT", 84, 1 },
                                                 { "Pit Viper", 251, 1 },
                                                 { "POP AWP", 1058, 1 },
-                                                { "Printstream", 1206, 1 },
+                                                { "Printstream", 1206, 0 },
                                                 { "Queen's Gambit", 1422, 0 },
                                                 { "Redline", 259, 1 },
                                                 { "Safari Mesh", 72, 0 },
@@ -2209,6 +2209,7 @@ inline std::vector<KnifeInfo> kKnives = {
     { cs2_sdk::WeaponID::WEAPON_KNIFE_SKELETON, 365028728u, "Skeleton", "weapons/models/knife/knife_skeleton/weapon_knife_skeleton.vmdl" },
     { cs2_sdk::WeaponID::WEAPON_KNIFE_KUKRI, 3845286452u, "Kukri", "weapons/models/knife/knife_kukri/weapon_knife_kukri.vmdl" },
 };
+
 inline std::vector<const char*> kRealAgents = {
     "agents/models/ctm_diver/ctm_diver_varianta.vmdl",
     "agents/models/ctm_diver/ctm_diver_variantb.vmdl",
@@ -2422,4 +2423,52 @@ inline std::vector<GloveInfo> kGloves = {
                                                             { "Vice", 10048, 0 },
                                                             { "Violet Beadwork", 1405, 0 },
                                                         } },
+};
+struct WeaponInfo
+{
+    cs2_sdk::WeaponID itemDef;
+    int subclassID;
+    const char* name;
+    const char* modelPath;
+};
+
+inline std::vector<WeaponInfo> kWeapons = {
+    { (cs2_sdk::WeaponID)-1, 0, "none", "" },
+    { cs2_sdk::WeaponID::WEAPON_AK47, -2052257193, "ak47", "weapons/models/ak47/weapon_rif_ak47.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_AUG, -960274598, "aug", "weapons/models/aug/weapon_rif_aug.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_AWP, -1821670834, "awp", "weapons/models/awp/weapon_snip_awp.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_BIZON, -1283054055, "bizon", "weapons/models/bizon/weapon_smg_bizon.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_CZ75A, -830784545, "cz75a", "weapons/models/cz75a/weapon_pist_cz75a.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_DEAGLE, 628863847, "deagle", "weapons/models/deagle/weapon_pist_deagle.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_ELITE, 1347516877, "elite", "weapons/models/elite/weapon_pist_elite.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_FAMAS, -1321394841, "famas", "weapons/models/famas/weapon_rif_famas.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_FIVESEVEN, -633268363, "fiveseven", "weapons/models/fiveseven/weapon_pist_fiveseven.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_G3SG1, -1726748447, "g3sg1", "weapons/models/g3sg1/weapon_snip_g3sg1.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_GALILAR, -622227493, "galilar", "weapons/models/galilar/weapon_rif_galilar.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_GLOCK, -552445199, "glock18", "weapons/models/glock18/weapon_pist_glock18.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_HEGRENADE, 275615371, "grenade", "weapons/models/grenade/weapon_grenade.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_HEALTHSHOT, -240904794, "healthshot", "weapons/models/healthshot/weapon_healthshot.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_HKP2000, 1721431921, "hkp2000", "weapons/models/hkp2000/weapon_pist_hkp2000.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_M249, 809554264, "m249", "weapons/models/m249/weapon_mach_m249.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_M4A1_SILENCER, -142488306, "m4a1_silencer", "weapons/models/m4a1_silencer/weapon_rif_m4a1_silencer.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_M4A1, -1548937517, "m4a4", "weapons/models/m4a4/weapon_rif_m4a4.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_MAC10, -867845272, "mac10", "weapons/models/mac10/weapon_smg_mac10.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_MAG7, -1702421486, "mag7", "weapons/models/mag7/weapon_shotgun_mag7.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_MP5SD, 45975715, "mp5sd", "weapons/models/mp5sd/weapon_smg_mp5sd.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_MP7, 10406947, "mp7", "weapons/models/mp7/weapon_smg_mp7.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_MP9, 1229651836, "mp9", "weapons/models/mp9/weapon_smg_mp9.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_NEGEV, 2137601345, "negev", "weapons/models/negev/weapon_mach_negev.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_NOVA, 1987419371, "nova", "weapons/models/nova/weapon_shotgun_nova.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_P250, 1573262270, "p250", "weapons/models/p250/weapon_pist_p250.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_P90, 268666594, "p90", "weapons/models/p90/weapon_smg_p90.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_REVOLVER, 966714057, "revolver", "weapons/models/revolver/weapon_pist_revolver.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_SAWEDOFF, 407966927, "sawedoff", "weapons/models/sawedoff/weapon_shotgun_sawedoff.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_SCAR20, 1575602274, "scar20", "weapons/models/scar20/weapon_snip_scar20.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_SG556, 2013278344, "sg556", "weapons/models/sg556/weapon_rif_sg556.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_SSG08, -392175075, "ssg08", "weapons/models/ssg08/weapon_snip_ssg08.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_TASER, 10317377, "taser", "weapons/models/taser/weapon_taser.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_TEC9, 884934217, "tec9", "weapons/models/tec9/weapon_pist_tec9.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_UMP45, 1759147791, "ump45", "weapons/models/ump45/weapon_smg_ump45.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_USP_SILENCER, -1951277208, "usp", "weapons/models/usp_silencer/weapon_pist_usp_silencer.vmdl" },
+    { cs2_sdk::WeaponID::WEAPON_XM1014, -625811341, "xm1014", "weapons/models/xm1014/weapon_shotgun_xm1014.vmdl" },
 };

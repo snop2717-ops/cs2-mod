@@ -38,7 +38,6 @@
 #include <map>
 #include <mutex>
 #include <regex>
-
 #include "cs2-sdk/Include.h"
 #include "worldrenderer_dll.hpp"
 using namespace cs2_sdk;
@@ -52,16 +51,17 @@ using namespace cs2_sdk;
 #include "stickers.h"
 #include "particles.h"
 #include "profile_checker.h"
+#include <chrono>
 #include "shader_strings.h"
 #include "shader.h"
 #include "config.h"
 #include "signatures.h"
-#include <chrono>
 #include <thread>
 #include <Shlobj_core.h>
 #include <d3d11.h>
 #include <DirectXMath.h>
 #include <imgui_internal.h>
+#include <wrl/client.h>
 
 #include "utilities.h"
 #include "hooks.h"
@@ -70,4 +70,5 @@ using namespace cs2_sdk;
 #include "string_hashes.h"
 #include "fog.h"
 #include "world.h"
+#include "weather_particles.h"
 #endif // PCH_H

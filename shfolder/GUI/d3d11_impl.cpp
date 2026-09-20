@@ -440,16 +440,22 @@ namespace
         SectionHeader(ICON_PH_GRAPHICS_CARD, "Graphics");
 
         SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "Shaders");
-        if (ImGui::BeginCombo("Shader", config::graphics::shaders[config::graphics::currentshader]))
+        static int guishader = 0;
+
+        ImGui::Combo("##Shader_Slot", &guishader, config::graphics::shaderslots, IM_ARRAYSIZE(config::graphics::shaderslots));
+        if (ImGui::BeginCombo("##Shader_Config", config::graphics::shadercount[guishader].shaders[config::graphics::shadercount[guishader].currentshader]))
         {
             for (int i = 0; i <
-                            config::graphics::shaders.size();
+                            config::graphics::shadercount[guishader].shaders.size();
                  i++)
             {
-                const bool selected = (config::graphics::currentshader == i);
+                const bool selected = (config::graphics::shadercount[guishader].currentshader == i);
 
-                if (ImGui::Selectable(config::graphics::shaders[i], selected))
-                    config::graphics::currentshader = i;
+                if (ImGui::Selectable(config::graphics::shadercount[guishader].shaders[i], selected))
+                {
+                    config::graphics::shadercount[guishader].currentshader = i;
+                    config::save();
+                }
 
                 if (selected)
                     ImGui::SetItemDefaultFocus();
@@ -457,50 +463,101 @@ namespace
 
             ImGui::EndCombo();
         }
-        uint64_t currentshader = fnv1a_64(config::graphics::shaders[config::graphics::currentshader]);
+        uint64_t currentshader = fnv1a_64(config::graphics::shadercount[guishader].shaders[config::graphics::shadercount[guishader].currentshader]);
 
-        if (currentshader == string_hashes::Retro)
+if (currentshader == string_hashes::Retro)
         {
-            ImGui::InputFloat("Intensity", &shaders::retroshader.intensity);
+            if (ImGui::InputFloat("Intensity", &shaders::retroshader.intensity))
+                config::save();
         }
 
         if (currentshader == string_hashes::Bloom)
         {
-            ImGui::InputFloat("Intensity", &shaders::bloomshader.bloomStrength);
-            ImGui::InputFloat("Threshold", &shaders::bloomshader.threshold);
-            ImGui::InputFloat("Bright Intensity", &shaders::bloomshader.brightIntensity);
+            if (ImGui::InputFloat("Threshold", &shaders::bloomshader.threshold))
+                config::save();
+
+            if (ImGui::InputFloat("Bright Intensity", &shaders::bloomshader.brightIntensity))
+                config::save();
         }
 
         if (currentshader == string_hashes::CRT)
         {
-            ImGui::InputFloat("Brightness", &shaders::crtshader.brightness);
-            ImGui::InputFloat("Chromatic Aberration", &shaders::crtshader.chromaticAberration);
-            ImGui::InputFloat("Curvature", &shaders::crtshader.curvature);
-            ImGui::InputFloat("ScanlineStrength", &shaders::crtshader.scanlineStrength);
-            ImGui::InputFloat("Vignette", &shaders::crtshader.vignette);
+            if (ImGui::InputFloat("Brightness", &shaders::crtshader.brightness))
+                config::save();
+
+            if (ImGui::InputFloat("Chromatic Aberration", &shaders::crtshader.chromaticAberration))
+                config::save();
+
+            if (ImGui::InputFloat("Curvature", &shaders::crtshader.curvature))
+                config::save();
+
+            if (ImGui::InputFloat("ScanlineStrength", &shaders::crtshader.scanlineStrength))
+                config::save();
+
+            if (ImGui::InputFloat("Vignette", &shaders::crtshader.vignette))
+                config::save();
         }
 
         if (currentshader == string_hashes::Deepdream)
         {
-            ImGui::InputFloat("Distortion", &shaders::deepdreamshader.distortion);
-            ImGui::InputFloat("Intensity", &shaders::deepdreamshader.intensity);
-            ImGui::InputFloat("Saturation", &shaders::deepdreamshader.saturation);
-            ImGui::InputFloat("Zoom", &shaders::deepdreamshader.zoom);
+            if (ImGui::InputFloat("Distortion", &shaders::deepdreamshader.distortion))
+                config::save();
+
+            if (ImGui::InputFloat("Intensity", &shaders::deepdreamshader.intensity))
+                config::save();
+
+            if (ImGui::InputFloat("Saturation", &shaders::deepdreamshader.saturation))
+                config::save();
+
+            if (ImGui::InputFloat("Zoom", &shaders::deepdreamshader.zoom))
+                config::save();
+        }
+        if (currentshader == string_hashes::Posterize)
+        {
+            if (ImGui::InputFloat("Dither", &shaders::posterizeshader.dither))
+                config::save();
+
+            if (ImGui::InputFloat("Intensity", &shaders::posterizeshader.intensity))
+                config::save();
+
+            if (ImGui::InputFloat("Levels", &shaders::posterizeshader.levels))
+                config::save();
         }
 
         if (currentshader == string_hashes::EdgeDetection)
         {
-            ImGui::InputFloat("Intensity", &shaders::edgedetectionshader.edgeStrength);
-            ImGui::InputFloat("Threshold", &shaders::edgedetectionshader.threshold);
-        }
+            if (ImGui::InputFloat("Intensity", &shaders::edgedetectionshader.edgeStrength))
+                config::save();
 
-        if (currentshader == string_hashes::Posterize)
+            if (ImGui::InputFloat("Threshold", &shaders::edgedetectionshader.threshold))
+                config::save();
+        }
+        if (currentshader == string_hashes::LumaSharp)
         {
-            ImGui::InputFloat("Dither", &shaders::posterizeshader.dither);
-            ImGui::InputFloat("Intensity", &shaders::posterizeshader.intensity);
-            ImGui::InputFloat("Levels", &shaders::posterizeshader.levels);
-        }
+            if (ImGui::InputFloat("ClampStrength", &shaders::lumasharpen.clampStrength))
+                config::save();
 
+            if (ImGui::InputFloat("Sharpness", &shaders::lumasharpen.sharpness))
+                config::save();
+        }
+        if (currentshader == string_hashes::ASCII)
+        {
+            if (ImGui::InputFloat("Cellsize", &shaders::asciishader.cellSize))
+                config::save();
+        }
+        if (currentshader == string_hashes::LSD)
+        {
+            if (ImGui::InputFloat("Chromatic", &shaders::lsdshader.chromatic))
+                config::save();
+            if (ImGui::InputFloat("ColorShift", &shaders::lsdshader.colorShift))
+                config::save();
+            if (ImGui::InputFloat("Distortion", &shaders::lsdshader.distortion))
+                config::save();
+            if (ImGui::InputFloat("Intensity", &shaders::lsdshader.intensity))
+                config::save();
+            if (ImGui::InputFloat("Speed", &shaders::lsdshader.speed))
+                config::save();
+        }
 
         SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "General");
         if (ImGui::InputInt("Fov", &config::gameplay::fov)) config::save();
@@ -527,8 +584,10 @@ namespace
             config::save();
         }
 
-        SectionHeader(ICON_PH_CLOUD_RAIN, "Rain");
-        if (ImGui::Checkbox("Enable Rain", &config::graphics::rain_enable))
+        SectionHeader(ICON_PH_CLOUD_RAIN, "Weather");
+        ImGui::Text("Current Weather particle: ");
+        ImGui::Combo("##WeatherParticle", &config::graphics::weather, config::graphics::weathers.data(), config::graphics::weathers.size());
+        if (ImGui::Checkbox("Enable Weather", &config::graphics::rain_enable))
         {
             ChangedRain = true;
             config::save();
@@ -538,7 +597,7 @@ namespace
             ChangedRain = true;
             config::save();
         }
-        if (ImGui::InputInt("Rain Amount", &config::graphics::rain_amount))
+        if (ImGui::InputInt("Weather Amount", &config::graphics::rain_amount))
         {
             ChangedRain = true;
             config::save();
@@ -656,9 +715,12 @@ namespace
         ImGui::Indent(15.0f);
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
         SectionHeader(ICON_PH_EYE, "Viewmodel");
+
         if (ImGui::Checkbox("Disable Sway", &config::gameplay::viewmodel::disablesway)) config::save();
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("Removes weapon lag/delay when you move");
+        if (ImGui::Checkbox("Iron sight", &config::gameplay::viewmodel::ironsight)) config::save();
+
         if (ImGui::InputFloat("Distance", &config::gameplay::viewmodel::distance)) config::save();
         if (ImGui::InputFloat("Down", &config::gameplay::viewmodel::down)) config::save();
         if (ImGui::InputFloat("Fov", &config::gameplay::viewmodel::fov)) config::save();
@@ -670,6 +732,8 @@ namespace
             config::gameplay::viewmodel::down = 0;
             config::gameplay::viewmodel::disablesway = false;
             config::gameplay::viewmodel::distance = 1;
+            config::gameplay::viewmodel::ironsight = false;
+
             config::save();
         }
         ImGui::Unindent();
@@ -1286,7 +1350,25 @@ ImGui::InputTextWithHint(
         ImGui::PopItemWidth();
 
         SectionHeader(ICON_PH_PALETTE, "Weapon Skins");
+        ImGui::Text("Overwrite Weapon Model: ");
+        if (ImGui::BeginCombo("##WeaponModel", kWeapons[config::gameplay::selected_weaponmodel].name))
+        {
+            for (int i = 0; i < static_cast<int>(kWeapons.size()); ++i)
+            {
+                const bool is_selected = (config::gameplay::selected_weaponmodel == i);
 
+                if (ImGui::Selectable(kWeapons[i].name, is_selected))
+                {
+                    config::gameplay::selected_weaponmodel = i;
+                    config::save();
+                }
+
+                if (is_selected)
+                    ImGui::SetItemDefaultFocus();
+            }
+
+            ImGui::EndCombo();
+        }
 
         static char searchBuf[64] = "";
         ImGui::SetNextItemWidth(-1);
@@ -1476,7 +1558,6 @@ static ID3D11Device* device = nullptr;
 static ID3D11DeviceContext* context = nullptr;
 static ID3D11RenderTargetView* renderTargetView = nullptr;
 
-
 static std::string cfilepath = GetSteamPath() + "/imgui.ini";
 HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
                               UINT SyncInterval,
@@ -1529,29 +1610,43 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         shaders::posterizeshader.Init(device, context, pSwapChain);
         shaders::crtshader.Init(device, context, pSwapChain);
         shaders::edgedetectionshader.Init(device, context, pSwapChain);
-
+        shaders::lumasharpen.Init(device, context, pSwapChain);
+        shaders::asciishader.Init(device, context, pSwapChain);
+        shaders::lsdshader.Init(device, context, pSwapChain);
         init = true;
     }
-    uint64_t currentshader = fnv1a_64(config::graphics::shaders[config::graphics::currentshader]);
 
-    if (currentshader == string_hashes::Retro)
-        shaders::retroshader.Update(context, pSwapChain, renderTargetView);
+    for (auto& chosenshader : config::graphics::shadercount)
+    {
+        uint64_t currentshader = fnv1a_64(chosenshader.second.shaders[chosenshader.second.currentshader]);
 
-    if (currentshader == string_hashes::Bloom)
-        shaders::bloomshader.Update(device, context, pSwapChain, renderTargetView);
+        if (currentshader == string_hashes::Retro)
+            shaders::retroshader.Update(context, pSwapChain, renderTargetView);
 
-    if (currentshader == string_hashes::CRT)
-        shaders::crtshader.Update(context, pSwapChain, renderTargetView);
+        if (currentshader == string_hashes::Bloom)
+            shaders::bloomshader.Update(device, context, pSwapChain, renderTargetView);
 
-    if (currentshader == string_hashes::Deepdream)
-        shaders::deepdreamshader.Update(context, pSwapChain, renderTargetView);
+        if (currentshader == string_hashes::CRT)
+            shaders::crtshader.Update(context, pSwapChain, renderTargetView);
 
-    if (currentshader == string_hashes::EdgeDetection)
-        shaders::edgedetectionshader.Update(context, pSwapChain, renderTargetView);
+        if (currentshader == string_hashes::Deepdream)
+            shaders::deepdreamshader.Update(context, pSwapChain, renderTargetView);
 
-    if (currentshader == string_hashes::Posterize)
-        shaders::posterizeshader.Update(context, pSwapChain, renderTargetView);
+        if (currentshader == string_hashes::EdgeDetection)
+            shaders::edgedetectionshader.Update(context, pSwapChain, renderTargetView);
 
+        if (currentshader == string_hashes::Posterize)
+            shaders::posterizeshader.Update(context, pSwapChain, renderTargetView);
+
+        if (currentshader == string_hashes::LumaSharp)
+            shaders::lumasharpen.Update(context, pSwapChain, renderTargetView);
+
+        if (currentshader == string_hashes::ASCII)
+            shaders::asciishader.Update(context, pSwapChain, renderTargetView);
+
+        if (currentshader == string_hashes::LSD)
+            shaders::lsdshader.Update(context, pSwapChain, renderTargetView);
+    }
 
 #if UNKNOWNCHEATS == 0
     Hacks::ProfileCheck::Update();
@@ -1565,6 +1660,7 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
 #if UNKNOWNCHEATS == 0
         Hacks::ProfileCheck::RenderOverlay();
 #endif
+
         if (config::show)
         {
             ImGuiIO& io = ImGui::GetIO();

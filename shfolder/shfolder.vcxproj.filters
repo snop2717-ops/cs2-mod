@@ -183,6 +183,9 @@
     <ClInclude Include="shader_strings.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="weather_particles.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -287,7 +290,7 @@
     </MASM>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="GameOverlayRenderer64.rc">
+    <ResourceCompile Include="GameOverlayRenderer64.res">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
   </ItemGroup>

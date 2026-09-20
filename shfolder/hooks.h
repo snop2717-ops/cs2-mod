@@ -88,6 +88,10 @@ namespace hooks
     inline __int64(__fastcall* UpdateWorld)(__int64 a1, __int64 a2);
     inline __int64 __fastcall hkUpdateWorld(__int64 a1, __int64 a2)
     {
+        bool isRoundStart = IsRoundStart();
+        if (isRoundStart)
+            return UpdateWorld(a1, a2);
+
         return config::gameplay::updateworld ? UpdateWorld(a1, a2) : 0;
     }
 

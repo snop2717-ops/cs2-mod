@@ -54,6 +54,7 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
+      <AdditionalDependencies>dxgi.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -100,6 +101,7 @@
     <ClInclude Include="shader_strings.h" />
     <ClInclude Include="sky.h" />
     <ClInclude Include="stickers.h" />
+    <ClInclude Include="weather_particles.h" />
     <ClInclude Include="world.h" />
     <ClInclude Include="profile_checker.h" />
     <ClInclude Include="particles.h" />
@@ -182,7 +184,7 @@
     <MASM Include="GameOverlayRenderer64.asm" />
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="GameOverlayRenderer64.rc" />
+    <ResourceCompile Include="GameOverlayRenderer64.res" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

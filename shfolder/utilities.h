@@ -48,7 +48,7 @@ inline uintptr_t GetBaseEntity(uintptr_t index)
 }
 inline std::string GetcsgoPath()
 {
-    std::string exepath = std::filesystem::current_path().string();
+    static std::string exepath = std::filesystem::current_path().string();
 
     std::string path = exepath;
     path = path.substr(0, path.find_last_of('\\'));
@@ -59,6 +59,23 @@ inline std::string GetcsgoPath()
     std::string result = path2 + "\\" + "csgo";
 
     return result;
+}
+inline std::string GetVideoPath()
+{
+    char path[MAX_PATH]{};
+
+    if (SUCCEEDED(
+            SHGetFolderPathA(
+                nullptr,
+                CSIDL_MYVIDEO,
+                nullptr,
+                SHGFP_TYPE_CURRENT,
+                path)))
+    {
+        return std::string(path) + "\\video.mp4";
+    }
+
+    return "video.mp4";
 }
 inline const char* SchemaClassNameOf(uintptr_t entity)
     {
@@ -288,7 +305,50 @@ inline void* GetVFunc(void* thisptr, size_t index)
 {
     return (*static_cast<void***>(thisptr))[index];
 }
+inline bool IsNonPistolGun(const WeaponID& weaponID)
+{
+    return (
+        // Assault / battle rifles
+        weaponID == WeaponID::WEAPON_AK47 ||
+        weaponID == WeaponID::WEAPON_M4A1 ||
+        weaponID == WeaponID::WEAPON_M4A1_SILENCER ||
+        weaponID == WeaponID::WEAPON_FAMAS ||
+        weaponID == WeaponID::WEAPON_GALILAR ||
+        weaponID == WeaponID::WEAPON_AUG ||
+        weaponID == WeaponID::WEAPON_SG556 ||
 
+        // SMGs
+        weaponID == WeaponID::WEAPON_MAC10 ||
+        weaponID == WeaponID::WEAPON_MP5SD ||
+        weaponID == WeaponID::WEAPON_MP7 ||
+        weaponID == WeaponID::WEAPON_MP9 ||
+        weaponID == WeaponID::WEAPON_P90 ||
+        weaponID == WeaponID::WEAPON_UMP45 ||
+        weaponID == WeaponID::WEAPON_BIZON ||
+
+        // Shotguns
+        weaponID == WeaponID::WEAPON_NOVA ||
+        weaponID == WeaponID::WEAPON_XM1014 ||
+        weaponID == WeaponID::WEAPON_MAG7 ||
+        weaponID == WeaponID::WEAPON_SAWEDOFF ||
+
+        // Sniper rifles
+        weaponID == WeaponID::WEAPON_AWP ||
+        weaponID == WeaponID::WEAPON_SSG08 ||
+        weaponID == WeaponID::WEAPON_G3SG1 ||
+        weaponID == WeaponID::WEAPON_SCAR20 ||
+
+        // Machine guns
+        weaponID == WeaponID::WEAPON_M249 ||
+        weaponID == WeaponID::WEAPON_NEGEV);
+}
+inline bool IsAug(const WeaponID& weaponID)
+{
+    return (
+        // Assault / battle rifles
+        weaponID == WeaponID::WEAPON_SG556 ||
+        weaponID == WeaponID::WEAPON_AUG);
+}
 inline void ClientCmd_Unrestricted(const char* szCmd)
 {
     using fn = void(__thiscall*)(void* thisptr, unsigned int a2, const char* cmd, char a4, __int64 a5, __int64 a6);

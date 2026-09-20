@@ -140,10 +140,47 @@ void LoadCustomModels(const char* path)
     }
 }
 
+std::vector<std::string> strCustomWeather;
+void LoadCustomWeather(const char* path)
+{
+    std::error_code ec;
+
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(path, std::filesystem::directory_options::skip_permission_denied, ec))
+    {
+        std::string modelPath = entry.path().generic_string();
+
+        // Find "game/csgo/"
+        const std::string csgoPath = "game/csgo/";
+        const size_t pos = modelPath.find(csgoPath);
+
+        if (pos != std::string::npos)
+        {
+            modelPath.erase(0, pos + csgoPath.length());
+        }
+
+        // Remove "_c" from the end
+        if (modelPath.ends_with("_c"))
+            modelPath.erase(modelPath.size() - 2);
+
+        if (modelPath.ends_with(".vpcf")
+            )
+        {
+            std::replace(modelPath.begin(), modelPath.end(), '\\', '/');
+
+            strCustomWeather.push_back(std::move(modelPath));
+
+            config::graphics::weathers.push_back(strCustomWeather[strCustomWeather.size() - 1].c_str());
+        }
+    }
+}
 DWORD WINAPI main(LPVOID hModule)
 {
     if (GetCurrentProcessName().contains(L"cs2.exe"))
     {
+        for (int i = 0; i < 11; i++) // init if not
+            config::graphics::shadercount[i] = config::graphics::shaderconfig();
+
+        //enableconsole();
         vmp_virtualprotect_check_disable();
         cs2_sdk::offsets::loaddlls();
         cs2_sdk::offsets::loadinterfaces();
@@ -151,9 +188,20 @@ DWORD WINAPI main(LPVOID hModule)
 
         hooks::load();
         config::load();
+        static std::string weather = GetcsgoPath() + "\\particles";
+        std::filesystem::create_directory(weather);
+        std::ofstream file(weather + "\\snow.vpcf_c", std::ios::binary);
+
+        file.write(
+            reinterpret_cast<const char*>(snow_file_data),
+            snow_file_size);
+
+        file.close();
+
 
         static std::string hm_ag2 = GetcsgoPath() + "\\agents\\models";
         LoadCustomModels(hm_ag2.c_str());
+        LoadCustomWeather(weather.c_str());
 
         for (auto& realagent : kRealAgents)
         {
@@ -178,7 +226,7 @@ DWORD WINAPI main(LPVOID hModule)
 }
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
-                      LPVOID lpReserved)
+    LPVOID lpReserved)
 {
     switch (ul_reason_for_call)
     {

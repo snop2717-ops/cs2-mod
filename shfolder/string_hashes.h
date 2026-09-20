@@ -37,6 +37,7 @@ namespace string_hashes
     inline uint64_t env_sky = fnv1a_64("env_sky");
     inline uint64_t env_player_visibility = fnv1a_64("env_player_visibility");
     inline uint64_t env_gradient_fog = fnv1a_64("env_gradient_fog");
+    inline uint64_t env_wind = fnv1a_64("env_wind");
     // bullets
     inline uint64_t weapon_tracers_assrifle = fnv1a_64("particles/weapons/cs_weapon_fx/weapon_tracers_assrifle.vpcf");
     inline uint64_t weapon_tracers_pistol = fnv1a_64("particles/weapons/cs_weapon_fx/weapon_tracers_pistol.vpcf");
@@ -50,6 +51,46 @@ namespace string_hashes
         fnv1a_64("None")
 
     };
+    inline std::vector<uint64_t> kWeaponModels = {
+        fnv1a_64("none"), // none
+        fnv1a_64("weapons/models/ak47/weapon_rif_ak47.vmdl"),
+        fnv1a_64("weapons/models/aug/weapon_rif_aug.vmdl"),
+        fnv1a_64("weapons/models/awp/weapon_snip_awp.vmdl"),
+        fnv1a_64("weapons/models/bizon/weapon_smg_bizon.vmdl"),
+        fnv1a_64("weapons/models/cz75a/weapon_pist_cz75a.vmdl"),
+        fnv1a_64("weapons/models/deagle/weapon_pist_deagle.vmdl"),
+        fnv1a_64("weapons/models/elite/weapon_pist_elite.vmdl"),
+        fnv1a_64("weapons/models/famas/weapon_rif_famas.vmdl"),
+        fnv1a_64("weapons/models/fiveseven/weapon_pist_fiveseven.vmdl"),
+        fnv1a_64("weapons/models/g3sg1/weapon_snip_g3sg1.vmdl"),
+        fnv1a_64("weapons/models/galilar/weapon_rif_galilar.vmdl"),
+        fnv1a_64("weapons/models/glock18/weapon_pist_glock18.vmdl"),
+        fnv1a_64("weapons/models/grenade/weapon_grenade.vmdl"),
+        fnv1a_64("weapons/models/healthshot/weapon_healthshot.vmdl"),
+        fnv1a_64("weapons/models/hkp2000/weapon_pist_hkp2000.vmdl"),
+        fnv1a_64("weapons/models/m249/weapon_mach_m249.vmdl"),
+        fnv1a_64("weapons/models/m4a1_silencer/weapon_rif_m4a1_silencer.vmdl"),
+        fnv1a_64("weapons/models/m4a4/weapon_rif_m4a4.vmdl"),
+        fnv1a_64("weapons/models/mac10/weapon_smg_mac10.vmdl"),
+        fnv1a_64("weapons/models/mag7/weapon_shotgun_mag7.vmdl"),
+        fnv1a_64("weapons/models/mp5sd/weapon_smg_mp5sd.vmdl"),
+        fnv1a_64("weapons/models/mp7/weapon_smg_mp7.vmdl"),
+        fnv1a_64("weapons/models/mp9/weapon_smg_mp9.vmdl"),
+        fnv1a_64("weapons/models/negev/weapon_mach_negev.vmdl"),
+        fnv1a_64("weapons/models/nova/weapon_shotgun_nova.vmdl"),
+        fnv1a_64("weapons/models/p250/weapon_pist_p250.vmdl"),
+        fnv1a_64("weapons/models/p90/weapon_smg_p90.vmdl"),
+        fnv1a_64("weapons/models/revolver/weapon_pist_revolver.vmdl"),
+        fnv1a_64("weapons/models/sawedoff/weapon_shotgun_sawedoff.vmdl"),
+        fnv1a_64("weapons/models/scar20/weapon_snip_scar20.vmdl"),
+        fnv1a_64("weapons/models/sg556/weapon_rif_sg556.vmdl"),
+        fnv1a_64("weapons/models/ssg08/weapon_snip_ssg08.vmdl"),
+        fnv1a_64("weapons/models/taser/weapon_taser.vmdl"),
+        fnv1a_64("weapons/models/tec9/weapon_pist_tec9.vmdl"),
+        fnv1a_64("weapons/models/ump45/weapon_smg_ump45.vmdl"),
+        fnv1a_64("weapons/models/usp_silencer/weapon_pist_usp_silencer.vmdl"),
+        fnv1a_64("weapons/models/xm1014/weapon_shotgun_xm1014.vmdl")
+    };
 
     inline uint64_t Retro = fnv1a_64("Retro");
     inline uint64_t Bloom = fnv1a_64("Bloom");
@@ -57,5 +98,8 @@ namespace string_hashes
     inline uint64_t Posterize = fnv1a_64("Posterize");
     inline uint64_t CRT = fnv1a_64("CRT");
     inline uint64_t EdgeDetection = fnv1a_64("Edge Detection");
-
+    inline uint64_t MotionBlur = fnv1a_64("Motion Blur");
+    inline uint64_t LumaSharp = fnv1a_64("Luma Sharp");
+    inline uint64_t ASCII = fnv1a_64("ASCII");
+    inline uint64_t LSD = fnv1a_64("LSD");
 }

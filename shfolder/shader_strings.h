@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 namespace shaders
 {
@@ -23,74 +23,754 @@ namespace shaders
             return o;
         }
     )";
+   
+    inline const char* g_FidelityFXCASPS = R"(
+Texture2D SceneTexture : register(t0);
+SamplerState SceneSampler : register(s0);
 
-    inline const char* g_MotionBlurPS = R"(
-        Texture2D SceneTexture : register(t0);
-        SamplerState SceneSampler : register(s0);
+cbuffer Constants : register(b0)
+{
+    float resolutionX;
+    float resolutionY;
+    float sharpness;
+    float pad0;
+};
 
-        cbuffer Constants : register(b0)
-        {
-            float  strength;
-            float  motionAmount;
-            float2 direction;
-            float2 resolution;
-        };
+struct PSInput
+{
+    float4 pos : SV_POSITION;
+    float2 uv  : TEXCOORD0;
+};
 
-        float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET
-        {
-            float3 center = SceneTexture.Sample(SceneSampler, uv).rgb;
+// ------------------------------------------------------------
+// Luminance
+// ------------------------------------------------------------
 
-            // No blur when almost still
-            if (motionAmount < 0.035)
-                return float4(center, 1.0);
+float Luma(float3 c)
+{
+    return dot(
+        c,
+        float3(0.2126, 0.7152, 0.0722)
+    );
+}
 
-            float2 texel = 1.0 / resolution;
+// ------------------------------------------------------------
+// Contrast Adaptive Sharpening
+//
+// 5-tap neighborhood:
+//          N
+//      W   C   E
+//          S
+//
+// CAS increases local contrast while reducing sharpening
+// where the neighborhood is already very high contrast.
+// ------------------------------------------------------------
 
-            // Scale the blur length
-            float2 dir =
-                direction *
-                texel *
-                motionAmount *
-                strength *
-                11.0;
+float4 main(PSInput input) : SV_TARGET
+{
+    float2 uv = input.uv;
 
-            // High quality weighted samples
-            const int samples = 9;
+    float2 texel =
+        1.0 /
+        float2(
+            resolutionX,
+            resolutionY
+        );
 
-            float3 result = 0.0;
-            float totalWeight = 0.0;
+    // --------------------------------------------------------
+    // Samples
+    // --------------------------------------------------------
 
-            [unroll]
-            for (int i = -samples; i <= samples; ++i)
-            {
-                float t = (float)i / (float)samples;
-                float weight = exp(-t * t * 3.5);
+    float3 c =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv
+        ).rgb;
 
-                // Nice Gaussian falloff
-                float2 offset = dir * t;
+    float3 n =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv + float2(
+                0.0,
+                -texel.y
+            )
+        ).rgb;
 
-                result +=
-                    SceneTexture.Sample(
-                        SceneSampler,
-                        uv + offset
-                    ).rgb * weight;
+    float3 s =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv + float2(
+                0.0,
+                texel.y
+            )
+        ).rgb;
 
-                totalWeight += weight;
-            }
+    float3 w =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv + float2(
+                -texel.x,
+                0.0
+            )
+        ).rgb;
 
-            result /= totalWeight;
+    float3 e =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv + float2(
+                texel.x,
+                0.0
+            )
+        ).rgb;
 
-            // Slight mix with original to keep sharpness
-            result = lerp(
-                center,
+    // --------------------------------------------------------
+    // Find local min/max
+    // --------------------------------------------------------
+
+    float3 minColor =
+        min(
+            c,
+            min(
+                min(n, s),
+                min(w, e)
+            )
+        );
+
+    float3 maxColor =
+        max(
+            c,
+            max(
+                max(n, s),
+                max(w, e)
+            )
+        );
+
+    // --------------------------------------------------------
+    // Local contrast
+    // --------------------------------------------------------
+
+    float3 range =
+        maxColor - minColor;
+
+    float maxRange =
+        max(
+            max(range.r, range.g),
+            range.b
+        );
+
+    // --------------------------------------------------------
+    // Contrast adaptive factor
+    //
+    // Low contrast = more sharpening.
+    // High contrast = less sharpening.
+    // --------------------------------------------------------
+
+    float contrastFactor =
+        1.0 -
+        saturate(maxRange);
+
+    contrastFactor =
+        sqrt(
+            max(
+                contrastFactor,
+                0.0
+            )
+        );
+
+    // --------------------------------------------------------
+    // Sharpness
+    // --------------------------------------------------------
+
+    float strength =
+        saturate(sharpness) *
+        contrastFactor;
+
+    // --------------------------------------------------------
+    // Cross-neighbor average
+    // --------------------------------------------------------
+
+    float3 average =
+        (
+            n +
+            s +
+            w +
+            e
+        ) * 0.25;
+
+    // Difference between center and neighborhood.
+    float3 detail =
+        c - average;
+
+    // Apply adaptive sharpening.
+    float3 result =
+        c +
+        detail *
+        strength;
+
+    // --------------------------------------------------------
+    // Prevent excessive ringing / halos
+    // --------------------------------------------------------
+
+    result =
+        clamp(
+            result,
+            minColor,
+            maxColor
+        );
+
+    return float4(
+        saturate(result),
+        1.0
+    );
+}
+)";
+    inline const char* g_LumaSharpenPS = R"(
+Texture2D SceneTexture : register(t0);
+SamplerState SceneSampler : register(s0);
+
+cbuffer Constants : register(b0)
+{
+    float resolutionX;
+    float resolutionY;
+    float sharpness;
+    float clampStrength;
+};
+
+struct PSInput
+{
+    float4 pos : SV_POSITION;
+    float2 uv  : TEXCOORD0;
+};
+
+float Luma(float3 color)
+{
+    return dot(
+        color,
+        float3(0.2126, 0.7152, 0.0722)
+    );
+}
+
+float4 main(PSInput input) : SV_TARGET
+{
+    float2 uv = input.uv;
+
+    float2 texel =
+        1.0 /
+        float2(
+            resolutionX,
+            resolutionY
+        );
+
+    float3 center =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv
+        ).rgb;
+
+    float3 north =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv + float2(0.0, -texel.y)
+        ).rgb;
+
+    float3 south =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv + float2(0.0, texel.y)
+        ).rgb;
+
+    float3 west =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv + float2(-texel.x, 0.0)
+        ).rgb;
+
+    float3 east =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv + float2(texel.x, 0.0)
+        ).rgb;
+
+    // --------------------------------------------------------
+    // Luminance
+    // --------------------------------------------------------
+
+    float centerLuma = Luma(center);
+    float northLuma  = Luma(north);
+    float southLuma  = Luma(south);
+    float westLuma   = Luma(west);
+    float eastLuma   = Luma(east);
+
+    // Average surrounding luminance.
+    float surroundingLuma =
+        (
+            northLuma +
+            southLuma +
+            westLuma +
+            eastLuma
+        ) * 0.25;
+
+    // Difference between center and surroundings.
+    float difference =
+        centerLuma -
+        surroundingLuma;
+
+    // --------------------------------------------------------
+    // Luma-based sharpening
+    // --------------------------------------------------------
+
+    float sharpen =
+        difference *
+        sharpness;
+
+    float3 result =
+        center +
+        sharpen;
+
+    // --------------------------------------------------------
+    // Prevent excessive oversharpening.
+    // --------------------------------------------------------
+
+    float3 minColor =
+        min(
+            min(north, south),
+            min(west, east)
+        );
+
+    float3 maxColor =
+        max(
+            max(north, south),
+            max(west, east)
+        );
+
+    float clampAmount =
+        saturate(clampStrength);
+
+    result =
+        lerp(
+            result,
+            clamp(
                 result,
-                saturate(motionAmount * 1.4)
+                minColor,
+                maxColor
+            ),
+            clampAmount
+        );
+
+    return float4(
+        saturate(result),
+        1.0
+    );
+}
+)";
+    inline const char* g_RTGIPS = R"(
+Texture2D SceneTexture : register(t0);
+Texture2D DepthTexture : register(t1);
+
+SamplerState SceneSampler : register(s0);
+
+cbuffer Constants : register(b0)
+{
+    float resolutionX;
+    float resolutionY;
+    float intensity;
+    float radius;
+
+    float falloff;
+    float thickness;
+    float samples;
+    float time;
+
+    float noiseStrength;
+    float maxDistance;
+    float stepSize;
+    float pad0;
+};
+
+struct PSInput
+{
+    float4 pos : SV_POSITION;
+    float2 uv  : TEXCOORD0;
+};
+
+float Hash(float2 p)
+{
+    p = frac(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return frac(p.x * p.y);
+}
+
+float LinearDepth(float depth)
+{
+    // Approximation for a conventional D3D depth buffer.
+    float nearPlane = 0.1;
+    float farPlane = maxDistance;
+
+    return
+        (nearPlane * farPlane) /
+        max(
+            farPlane -
+            depth * (farPlane - nearPlane),
+            0.0001
+        );
+}
+
+float GetDepth(float2 uv)
+{
+    return LinearDepth(
+        DepthTexture.Sample(
+            SceneSampler,
+            saturate(uv)
+        ).r
+    );
+}
+
+float3 GetColor(float2 uv)
+{
+    return SceneTexture.Sample(
+        SceneSampler,
+        saturate(uv)
+    ).rgb;
+}
+
+float3 GetNormal(float2 uv)
+{
+    float2 texel =
+        1.0 /
+        float2(
+            resolutionX,
+            resolutionY
+        );
+
+    float center =
+        GetDepth(uv);
+
+    float left =
+        GetDepth(
+            uv - float2(texel.x, 0.0)
+        );
+
+    float right =
+        GetDepth(
+            uv + float2(texel.x, 0.0)
+        );
+
+    float up =
+        GetDepth(
+            uv - float2(0.0, texel.y)
+        );
+
+    float down =
+        GetDepth(
+            uv + float2(0.0, texel.y)
+        );
+
+    float3 normal;
+
+    normal.x =
+        left - right;
+
+    normal.y =
+        up - down;
+
+    normal.z =
+        1.0;
+
+    return normalize(normal);
+}
+
+float3 GetIndirectLight(
+    float2 uv,
+    float3 normal,
+    float centerDepth)
+{
+    float2 directions[8] =
+    {
+        float2( 1.0,  0.0),
+        float2(-1.0,  0.0),
+        float2( 0.0,  1.0),
+        float2( 0.0, -1.0),
+
+        float2( 0.707,  0.707),
+        float2(-0.707,  0.707),
+        float2( 0.707, -0.707),
+        float2(-0.707, -0.707)
+    };
+
+    float3 indirect = 0.0;
+    float totalWeight = 0.0;
+
+    int sampleCount =
+        clamp(
+            (int)samples,
+            2,
+            8
+        );
+
+    [loop]
+    for (int d = 0; d < 8; ++d)
+    {
+        if (d >= sampleCount)
+            break;
+
+        float2 dir =
+            directions[d];
+
+        float random =
+            Hash(
+                uv *
+                float2(
+                    resolutionX,
+                    resolutionY
+                ) +
+                d +
+                floor(time * 2.0)
             );
 
-            return float4(result, 1.0);
-        }
-    )";
+        float3 rayLight = 0.0;
 
+        [loop]
+        for (int s = 1; s <= 8; ++s)
+        {
+            if (s * stepSize > radius)
+                break;
+
+            float distanceStep =
+                s *
+                stepSize;
+
+            float2 sampleUV =
+                uv +
+                dir *
+                distanceStep /
+                max(centerDepth, 1.0);
+
+            if (sampleUV.x < 0.0 ||
+                sampleUV.x > 1.0 ||
+                sampleUV.y < 0.0 ||
+                sampleUV.y > 1.0)
+            {
+                continue;
+            }
+
+            float sampleDepth =
+                GetDepth(sampleUV);
+
+            float depthDifference =
+                centerDepth -
+                sampleDepth;
+
+            // Nearby geometry contributes more.
+            float proximity =
+                exp(
+                    -abs(depthDifference) *
+                    falloff
+                );
+
+            // Ignore samples that are clearly behind us.
+            float occlusion =
+                step(
+                    -thickness,
+                    depthDifference
+                );
+
+            float3 sampleColor =
+                GetColor(sampleUV);
+
+            float brightness =
+                dot(
+                    sampleColor,
+                    float3(
+                        0.2126,
+                        0.7152,
+                        0.0722
+                    )
+                );
+
+            // Lambert-style directional weighting.
+            float directionWeight =
+                saturate(
+                    dot(
+                        normal,
+                        float3(
+                            dir.x,
+                            dir.y,
+                            1.0
+                        )
+                    )
+                );
+
+            rayLight +=
+                sampleColor *
+                brightness *
+                proximity *
+                occlusion *
+                directionWeight;
+
+            totalWeight +=
+                proximity *
+                occlusion;
+        }
+
+        indirect += rayLight;
+    }
+
+    if (totalWeight > 0.0001)
+        indirect /= totalWeight;
+
+    return indirect;
+}
+
+float4 main(PSInput input) : SV_TARGET
+{
+    float2 uv = input.uv;
+
+    float3 original =
+        GetColor(uv);
+
+    float rawDepth =
+        DepthTexture.Sample(
+            SceneSampler,
+            uv
+        ).r;
+
+    // Sky/background.
+    if (rawDepth >= 0.9999)
+        return float4(
+            original,
+            1.0
+        );
+
+    float centerDepth =
+        LinearDepth(rawDepth);
+
+    float3 normal =
+        GetNormal(uv);
+
+    float3 indirect =
+        GetIndirectLight(
+            uv,
+            normal,
+            centerDepth
+        );
+
+    // --------------------------------------------------------
+    // Noise / temporal variation
+    // --------------------------------------------------------
+
+    float noise =
+        Hash(
+            floor(
+                uv *
+                float2(
+                    resolutionX,
+                    resolutionY
+                )
+            ) +
+            floor(time * 30.0)
+        );
+
+    indirect *=
+        lerp(
+            1.0 - noiseStrength,
+            1.0 + noiseStrength,
+            noise
+        );
+
+    // --------------------------------------------------------
+    // Distance falloff
+    // --------------------------------------------------------
+
+    float distanceFade =
+        saturate(
+            1.0 -
+            centerDepth /
+            maxDistance
+        );
+
+    indirect *= distanceFade;
+
+    // --------------------------------------------------------
+    // Final GI
+    // --------------------------------------------------------
+
+    float3 result =
+        original +
+        indirect *
+        intensity;
+
+    return float4(
+        saturate(result),
+        1.0
+    );
+}
+)";
+    inline const char* g_MotionBlurPS = R"(
+    Texture2D SceneTexture : register(t0);
+    SamplerState SceneSampler : register(s0);
+
+    cbuffer Constants : register(b0)
+    {
+        float  strength;
+        float  motionAmount;
+        float2 direction;
+        float2 resolution;
+    };
+
+    float3 ToLinear(float3 c)
+    {
+        return pow(saturate(c), 2.2);
+    }
+    float3 ToGamma(float3 c)
+    {
+        return pow(saturate(c), 1.0 / 2.2);
+    }
+
+    float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET
+    {
+        float3 centerSample = SceneTexture.Sample(SceneSampler, uv).rgb;
+
+        if (motionAmount < 0.02)
+            return float4(centerSample, 1.0);
+
+        float2 texel = 1.0 / resolution;
+
+        // Resolution-independent max blur length (fraction of screen height)
+        float maxBlurPixels = resolution.y * 0.035; // ~3.5% of screen height at full strength
+        float2 dir = direction * motionAmount * strength;
+        float2 blurVec = dir * maxBlurPixels * texel;
+
+        const int samples = 10; // one-sided count; total taps = 2*samples+1
+
+        float3 result = 0.0;
+        float totalWeight = 0.0;
+
+        [unroll]
+        for (int i = -samples; i <= samples; ++i)
+        {
+            float t = (float)i / (float)samples;
+            float weight = exp(-t * t * 3.2);
+
+            float2 sampleUV = uv + blurVec * t;
+
+            // Guard against sampling off-screen (avoids edge smear artifacts)
+            float2 clampedUV = saturate(sampleUV);
+            float edgeAtten = 1.0 - saturate(dot(abs(sampleUV - clampedUV), 1.0) * 40.0);
+
+            float3 c = ToLinear(SceneTexture.Sample(SceneSampler, clampedUV).rgb);
+
+            result += c * weight * edgeAtten;
+            totalWeight += weight * edgeAtten;
+        }
+
+        result = (totalWeight > 0.0001) ? result / totalWeight : ToLinear(centerSample);
+        result = ToGamma(result);
+
+        result = lerp(centerSample, result, saturate(motionAmount * 1.3));
+
+        return float4(result, 1.0);
+    }
+)";
     inline const char* g_BloomBrightPS = R"(
         Texture2D SceneTexture : register(t0);
         SamplerState SceneSampler : register(s0);
@@ -384,6 +1064,136 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET
         saturate(result),
         1.0
     );
+}
+)";
+    inline const char* g_LSDPS = R"(
+Texture2D SceneTexture : register(t0);
+SamplerState SceneSampler : register(s0);
+
+cbuffer Constants : register(b0)
+{
+    float resolutionX;
+    float resolutionY;
+    float intensity;
+    float speed;
+
+    float distortion;
+    float chromatic;
+    float colorShift;
+    float time;
+};
+
+struct PSInput
+{
+    float4 pos : SV_POSITION;
+    float2 uv  : TEXCOORD0;
+};
+
+float3 HueShift(float3 color, float hue)
+{
+    float angle = hue * 6.2831853;
+
+    float s = sin(angle);
+    float c = cos(angle);
+
+    float3x3 m = float3x3(
+        0.299 + 0.701*c + 0.168*s,
+        0.587 - 0.587*c + 0.330*s,
+        0.114 - 0.114*c - 0.497*s,
+
+        0.299 - 0.299*c - 0.328*s,
+        0.587 + 0.413*c + 0.035*s,
+        0.114 - 0.114*c + 0.292*s,
+
+        0.299 - 0.299*c + 1.250*s,
+        0.587 - 0.587*c - 1.050*s,
+        0.114 + 0.886*c - 0.203*s
+    );
+
+    return saturate(mul(color, m));
+}
+
+float2 Warp(float2 uv, float t)
+{
+    float2 p = uv - 0.5;
+
+    float r = length(p);
+    float a = atan2(p.y, p.x);
+
+    a += sin(r * 18.0 - t * 2.0) * 0.12 * distortion;
+    a += sin(p.x * 12.0 + t) * 0.04 * distortion;
+
+    r += sin(a * 6.0 + t * 1.5) *
+         sin(r * 20.0 - t * 2.0) *
+         0.025 * distortion;
+
+    return 0.5 + float2(cos(a), sin(a)) * r;
+}
+
+float4 main(PSInput input) : SV_TARGET
+{
+    float t = time * speed;
+
+    float2 uv = input.uv;
+
+    // Psychedelic UV deformation
+    uv = Warp(uv, t);
+
+    // Animated wave distortion
+    float2 centered = uv - 0.5;
+
+    float wave =
+        sin(centered.y * 25.0 + t * 2.0) *
+        sin(centered.x * 18.0 - t * 1.4);
+
+    uv += wave * 0.008 * distortion;
+
+    // Chromatic aberration
+    float2 dir = normalize(centered + 0.0001);
+
+    float offset = chromatic * (0.5 + length(centered));
+
+    float3 color;
+
+    color.r = SceneTexture.Sample(
+        SceneSampler,
+        uv + dir * offset).r;
+
+    color.g = SceneTexture.Sample(
+        SceneSampler,
+        uv).g;
+
+    color.b = SceneTexture.Sample(
+        SceneSampler,
+        uv - dir * offset).b;
+
+    // Animated psychedelic hue movement
+    float hue =
+        sin(length(centered) * 8.0 - t) *
+        0.12 * colorShift;
+
+    hue += sin(uv.x * 10.0 + t) *
+           0.04 * colorShift;
+
+    color = HueShift(color, hue);
+
+    // Radial saturation boost
+    float radial = saturate(length(centered) * 1.8);
+
+    color = lerp(
+        color,
+        saturate(color * 1.35),
+        radial * 0.5 * intensity
+    );
+
+    // Final intensity
+    color = lerp(
+        SceneTexture.Sample(SceneSampler, input.uv).rgb,
+        color,
+        saturate(intensity)
+    );
+
+    return float4(saturate(color), 1.0);
 }
 )";
 
@@ -1307,96 +2117,637 @@ cbuffer Constants : register(b0)
     float  time;
 };
 
-// Cheap hash-based noise
-float Hash21(float2 p)
+float3 SampleBloom(float2 uv)
 {
-    p = frac(p * float2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return frac(p.x * p.y);
-}
-
-static const float weights[5] =
-{
-    0.227027,
-    0.1945946,
-    0.1216216,
-    0.054054,
-    0.016216
-};
-
-float3 GaussianBlur(float2 uv, float2 dir)
-{
-    float3 result =
-        BloomTexture.Sample(SceneSampler, uv).rgb * weights[0];
-
-    [unroll]
-    for (int i = 1; i < 5; ++i)
-    {
-        float2 offset = dir * (float)i;
-
-        result += BloomTexture.Sample(
-            SceneSampler, uv + offset
-        ).rgb * weights[i];
-
-        result += BloomTexture.Sample(
-            SceneSampler, uv - offset
-        ).rgb * weights[i];
-    }
-
-    return result;
+    return BloomTexture.Sample(
+        SceneSampler,
+        saturate(uv)
+    ).rgb;
 }
 
 float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET
 {
-    float3 original = SceneTexture.Sample(SceneSampler, uv).rgb;
+    float3 original =
+        SceneTexture.Sample(
+            SceneSampler,
+            uv
+        ).rgb;
 
-    // -----------------------------------------
-    // Tiny 1-pixel random bloom movement
-    // -----------------------------------------
+    // ---------------------------------------------------------
+    // Tight 5-tap bloom
+    // ---------------------------------------------------------
 
-    float2 pixel = floor(pos.xy);
+    float2 px = texelSize;
 
-    float2 noise = float2(
-        Hash21(pixel + floor(time * 12.0)),
-        Hash21(pixel + float2(91.7, 37.2) + floor(time * 12.0))
+    float3 bloom =
+        SampleBloom(uv) * 0.40;
+
+    bloom +=
+        SampleBloom(uv + float2(px.x, 0.0)) * 0.15;
+
+    bloom +=
+        SampleBloom(uv - float2(px.x, 0.0)) * 0.15;
+
+    bloom +=
+        SampleBloom(uv + float2(0.0, px.y)) * 0.15;
+
+    bloom +=
+        SampleBloom(uv - float2(0.0, px.y)) * 0.15;
+
+    // ---------------------------------------------------------
+    // Very small secondary spread
+    // ---------------------------------------------------------
+
+    float3 soft =
+        SampleBloom(uv + px * 2.0) +
+        SampleBloom(uv - px * 2.0) +
+        SampleBloom(uv + float2(px.x * 2.0, -px.y * 2.0)) +
+        SampleBloom(uv + float2(-px.x * 2.0, px.y * 2.0));
+
+    soft *= 0.025;
+
+    bloom += soft;
+
+    // ---------------------------------------------------------
+    // Keep bloom from becoming a huge fog
+    // ---------------------------------------------------------
+
+    bloom = max(bloom, 0.0);
+
+    float3 result =
+        original +
+        bloom * bloomStrength;
+
+    return float4(
+        saturate(result),
+        1.0
     );
-
-    // -0.5 ... +0.5 pixel
-    noise = noise - 0.5;
-
-    // Keep it subtle: max ~0.35 pixel movement
-    float2 jitter = noise * texelSize * 0.7;
-
-    float2 bloomUV = uv + jitter;
-
-    float3 bloom = 0;
-
-    bloom += GaussianBlur(
-        bloomUV,
-        float2(texelSize.x, 0.0)
-    );
-
-    bloom += GaussianBlur(
-        bloomUV,
-        float2(0.0, texelSize.y)
-    );
-
-    bloom *= 0.5;
-
-    bloom += GaussianBlur(
-        bloomUV,
-        float2(texelSize.x * 3.0, 0.0)
-    ) * 0.35;
-
-    bloom += GaussianBlur(
-        bloomUV,
-        float2(0.0, texelSize.y * 3.0)
-    ) * 0.35;
-
-    float3 result = original + bloom * bloomStrength;
-
-    return float4(saturate(result), 1.0);
 }
 )";
+    inline const char* g_AsciiPS = R"(
+Texture2D SceneTexture : register(t0);
+SamplerState SceneSampler : register(s0);
 
+cbuffer Constants : register(b0)
+{
+    float resolutionX;
+    float resolutionY;
+    float intensity;   // unused (kept so the cbuffer layout doesn't change)
+    float cellSize;
+    float monochrome;  // unused (kept so the cbuffer layout doesn't change)
+    float pad0;
+    float pad1;
+    float pad2;
+};
+
+struct PSInput
+{
+    float4 pos : SV_POSITION;
+    float2 uv  : TEXCOORD0;
+};
+
+// 5x5 bitmask character
+float character(int n, float2 p)
+{
+    p = floor(p * float2(-4.0, -4.0) + 2.5);
+
+    if (p.x < 0.0 || p.x > 4.0 || p.y < 0.0 || p.y > 4.0)
+        return 0.0;
+
+    int a = (int)(p.x + 5.0 * p.y);
+    return ((n >> a) & 1) ? 1.0 : 0.0;
+}
+
+float4 main(PSInput input) : SV_TARGET
+{
+    float2 uv  = input.uv;
+    float2 res = float2(resolutionX, resolutionY);
+    float  cs  = max(cellSize, 4.0);
+
+    // Sample the scene at the center of each character cell
+    float2 cellUV = (floor(uv * res / cs) + 0.5) * cs / res;
+    float3 col    = SceneTexture.Sample(SceneSampler, cellUV).rgb;
+    float  gray   = dot(col, float3(0.299, 0.587, 0.114));
+
+    // Brightness -> character bit pattern
+    int n = 0;                     // (space)
+    if (gray > 0.10) n = 4096;     // .
+    if (gray > 0.20) n = 65600;    // :
+    if (gray > 0.30) n = 332772;   // *
+    if (gray > 0.40) n = 15255086; // o
+    if (gray > 0.50) n = 23385164; // &
+    if (gray > 0.60) n = 15252014; // 8
+    if (gray > 0.70) n = 13199452; // @
+    if (gray > 0.80) n = 11512810; // #
+
+    // Local UV inside the character cell
+    float2 p = fmod(uv * res / (cs * 0.5), 2.0) - 1.0;
+    float mask = character(n, p);
+
+    // cmd style: black background, light gray text (use 1.0 for pure white)
+    const float3 textColor = float3(0.8, 0.8, 0.8);
+    float3 result = mask * textColor;
+
+    return float4(result, 1.0);
+}
+)";
+    inline const char* g_AmbientLightPS = R"(
+Texture2D SceneTexture : register(t0);
+Texture2D DepthTexture : register(t1);
+
+SamplerState SceneSampler : register(s0);
+
+cbuffer Constants : register(b0)
+{
+    float resolutionX;
+    float resolutionY;
+
+    float intensity;
+    float radius;
+
+    float saturation;
+    float brightness;
+
+    float contrast;
+    float fade;
+
+    float maxDistance;
+    float samples;
+
+    float time;
+    float pad0;
+};
+
+struct PSInput
+{
+    float4 pos : SV_POSITION;
+    float2 uv  : TEXCOORD0;
+};
+
+// ------------------------------------------------------------
+// Utility
+// ------------------------------------------------------------
+
+float Luma(float3 c)
+{
+    return dot(
+        c,
+        float3(
+            0.2126,
+            0.7152,
+            0.0722
+        )
+    );
+}
+
+float Hash(float2 p)
+{
+    p = frac(
+        p * float2(
+            123.34,
+            456.21
+        )
+    );
+
+    p += dot(
+        p,
+        p + 45.32
+    );
+
+    return frac(
+        p.x * p.y
+    );
+}
+
+// ------------------------------------------------------------
+// Depth
+// ------------------------------------------------------------
+
+float LinearDepth(float depth)
+{
+    float nearPlane = 0.1;
+    float farPlane =
+        max(
+            maxDistance,
+            1.0
+        );
+
+    return
+        (nearPlane * farPlane) /
+        max(
+            farPlane -
+            depth *
+            (farPlane - nearPlane),
+            0.0001
+        );
+}
+
+float GetDepth(float2 uv)
+{
+    return LinearDepth(
+        DepthTexture.Sample(
+            SceneSampler,
+            saturate(uv)
+        ).r
+    );
+}
+
+float3 GetColor(float2 uv)
+{
+    return SceneTexture.Sample(
+        SceneSampler,
+        saturate(uv)
+    ).rgb;
+}
+
+// ------------------------------------------------------------
+// Approximate screen-space normal
+// ------------------------------------------------------------
+
+float3 GetNormal(float2 uv)
+{
+    float2 texel =
+        1.0 /
+        float2(
+            resolutionX,
+            resolutionY
+        );
+
+    float center =
+        GetDepth(uv);
+
+    float left =
+        GetDepth(
+            uv - float2(
+                texel.x,
+                0.0
+            )
+        );
+
+    float right =
+        GetDepth(
+            uv + float2(
+                texel.x,
+                0.0
+            )
+        );
+
+    float up =
+        GetDepth(
+            uv - float2(
+                0.0,
+                texel.y
+            )
+        );
+
+    float down =
+        GetDepth(
+            uv + float2(
+                0.0,
+                texel.y
+            )
+        );
+
+    float3 normal;
+
+    normal.x = left - right;
+    normal.y = up - down;
+    normal.z = 1.0;
+
+    return normalize(normal);
+}
+
+// ------------------------------------------------------------
+// Saturation
+// ------------------------------------------------------------
+
+float3 ApplySaturation(
+    float3 color,
+    float amount)
+{
+    float luma = Luma(color);
+
+    return lerp(
+        luma.xxx,
+        color,
+        amount
+    );
+}
+
+// ------------------------------------------------------------
+// Ambient Light
+// ------------------------------------------------------------
+
+float3 CalculateAmbient(
+    float2 uv,
+    float3 normal,
+    float centerDepth,
+    out float occlusion)
+{
+    static const float2 directions[12] =
+    {
+        float2( 1.000,  0.000),
+        float2(-1.000,  0.000),
+
+        float2( 0.000,  1.000),
+        float2( 0.000, -1.000),
+
+        float2( 0.707,  0.707),
+        float2(-0.707,  0.707),
+
+        float2( 0.707, -0.707),
+        float2(-0.707, -0.707),
+
+        float2( 0.923,  0.382),
+        float2(-0.923,  0.382),
+
+        float2( 0.923, -0.382),
+        float2(-0.923, -0.382)
+    };
+
+    int sampleCount =
+        clamp(
+            (int)samples,
+            4,
+            12
+        );
+
+    float3 ambient = 0.0;
+
+    float blocked = 0.0;
+
+    float totalWeight = 0.0;
+
+    float2 texel =
+        1.0 /
+        float2(
+            resolutionX,
+            resolutionY
+        );
+
+    // Small temporal rotation.
+    float noise =
+        Hash(
+            floor(
+                uv *
+                float2(
+                    resolutionX,
+                    resolutionY
+                )
+            )
+        );
+
+    [loop]
+    for (int d = 0; d < 12; ++d)
+    {
+        if (d >= sampleCount)
+            break;
+
+        float2 dir =
+            directions[d];
+
+        [loop]
+        for (int s = 1; s <= 6; ++s)
+        {
+            float step =
+                (float)s / 6.0;
+
+            float sampleRadius =
+                radius * step;
+
+            // Slight jitter prevents visible rings.
+            float jitter =
+                (noise - 0.5) *
+                texel.x *
+                2.0;
+
+            float2 sampleUV =
+                uv +
+                dir *
+                (sampleRadius + jitter);
+
+            if (sampleUV.x < 0.0 ||
+                sampleUV.x > 1.0 ||
+                sampleUV.y < 0.0 ||
+                sampleUV.y > 1.0)
+            {
+                continue;
+            }
+
+            float sampleDepth =
+                GetDepth(sampleUV);
+
+            float depthDifference =
+                centerDepth -
+                sampleDepth;
+
+            // Depth similarity.
+            float depthWeight =
+                exp(
+                    -abs(depthDifference) *
+                    3.0
+                );
+
+            // Hemisphere weighting.
+            float3 sampleDir =
+                normalize(
+                    float3(
+                        dir.x,
+                        dir.y,
+                        1.0
+                    )
+                );
+
+            float normalWeight =
+                saturate(
+                    dot(
+                        normal,
+                        sampleDir
+                    )
+                );
+
+            float weight =
+                depthWeight *
+                normalWeight;
+
+            // ------------------------------------------------
+            // Nearby geometry in front contributes occlusion.
+            // ------------------------------------------------
+
+            float isBlocked =
+                step(
+                    0.0,
+                    depthDifference
+                );
+
+            blocked +=
+                isBlocked *
+                weight;
+
+            // ------------------------------------------------
+            // Color bleeding
+            // ------------------------------------------------
+
+            float3 sampleColor =
+                GetColor(sampleUV);
+
+            float sampleLuma =
+                Luma(sampleColor);
+
+            // Bright pixels illuminate surroundings more.
+            float lightContribution =
+                sampleLuma *
+                (1.0 - isBlocked);
+
+            ambient +=
+                sampleColor *
+                lightContribution *
+                weight;
+
+            totalWeight +=
+                weight;
+        }
+    }
+
+    if (totalWeight > 0.0001)
+    {
+        ambient /=
+            totalWeight;
+
+        blocked /=
+            totalWeight;
+    }
+
+    occlusion =
+        saturate(blocked);
+
+    return ambient;
+}
+
+// ------------------------------------------------------------
+// Main
+// ------------------------------------------------------------
+
+float4 main(PSInput input) : SV_TARGET
+{
+    float2 uv =
+        input.uv;
+
+    float3 original =
+        GetColor(uv);
+
+    float rawDepth =
+        DepthTexture.Sample(
+            SceneSampler,
+            uv
+        ).r;
+
+    // Don't affect sky/background.
+    if (rawDepth >= 0.9999)
+    {
+        return float4(
+            original,
+            1.0
+        );
+    }
+
+    float depth =
+        LinearDepth(rawDepth);
+
+    float3 normal =
+        GetNormal(uv);
+
+    float occlusion = 0.0;
+
+    float3 ambient =
+        CalculateAmbient(
+            uv,
+            normal,
+            depth,
+            occlusion
+        );
+
+    // --------------------------------------------------------
+    // Distance fade
+    // --------------------------------------------------------
+
+    float distanceFade =
+        1.0 -
+        saturate(
+            depth /
+            max(
+                maxDistance,
+                0.0001
+            )
+        );
+
+    distanceFade =
+        pow(
+            distanceFade,
+            max(
+                fade,
+                0.001
+            )
+        );
+
+    // --------------------------------------------------------
+    // ReShade-style ambient color processing
+    // --------------------------------------------------------
+
+    ambient =
+        ApplySaturation(
+            ambient,
+            saturation
+        );
+
+    ambient *=
+        brightness;
+
+    // Contrast
+    ambient =
+        (ambient - 0.5) *
+        contrast +
+        0.5;
+
+    ambient =
+        max(
+            ambient,
+            0.0
+        );
+
+    // --------------------------------------------------------
+    // Ambient contribution
+    // --------------------------------------------------------
+
+    float3 ambientLight =
+        ambient *
+        intensity *
+        distanceFade;
+
+    // --------------------------------------------------------
+    // Soft AO component
+    //
+    // Keep this relatively weak so the effect behaves more
+    // like ambient light than a traditional AO shader.
+    // --------------------------------------------------------
+
+    float ao =
+        occlusion *
+        0.35 *
+        intensity *
+        distanceFade;
+
+    float3 result =
+        original *
+        (1.0 - ao);
+
+    result +=
+        ambientLight;
+
+    return float4(
+        saturate(result),
+        1.0
+    );
+}
+)";
 }

@@ -1,8 +1,14 @@
-#pragma once
+﻿#pragma once
 #include "pch.h"
 #include <filesystem>
 
 std::string GetSteamPath();
+
+inline float x = 0;
+inline float y = 0;
+inline float z = 0;
+inline float x_rot = 0;
+inline float y_rot = 0;
 
 namespace config
 {
@@ -20,9 +26,31 @@ namespace config
 
     namespace graphics
     {
-        inline std::vector<const char*> shaders = { "None", "Retro", "Bloom", "Deepdream", "Posterize", "CRT", "Edge Detection" };
-        inline int currentshader = 0;
+        struct shaderconfig
+        {
+            int currentshader = 0;
+            std::vector<const char*> shaders = { "None", "Retro", "Bloom", "Deepdream", "Posterize", "CRT", "Edge Detection", "Luma Sharp", "ASCII", "LSD" };
+        };
+        inline int weather = 0;
+        inline std::vector<const char*> weathers = { "particles/rain_fx/rain_volume_vanity.vpcf" };
 
+        inline const char* shaderslots[] = {
+            "Slot 1",
+            "Slot 2",
+            "Slot 3",
+            "Slot 4",
+            "Slot 5",
+            "Slot 6",
+            "Slot 7",
+            "Slot 8",
+            "Slot 9",
+            "Slot 10",
+            "Slot 11"
+        };
+        inline std::unordered_map<int, shaderconfig> shadercount;
+
+        inline int currentshader = 0;
+        //
         inline int rain_amount = 4;
         inline bool rain_enable = false;
         inline bool rain_viewmodel_enable = false;
@@ -57,6 +85,7 @@ namespace config
         inline bool SniperSensitivity_zoom1 = false;
         inline bool SniperSensitivity_zoom2 = false;
         inline bool disablesniperfov = false;
+        inline int selected_weaponmodel = 0;
         inline bool disablesnipersensitivity = false;
         inline bool bunnyhop = false;
         inline bool subtickinputfix = true;
@@ -64,7 +93,6 @@ namespace config
         inline bool antihold = false;
         inline bool customawpscope = false;
         inline bool updateworld = true;
-
         inline std::unordered_map<int, int> SkinSelections;
         inline std::vector<StickerAttribute> StickerSelections = { StickerAttribute(), StickerAttribute(), StickerAttribute(), StickerAttribute(), StickerAttribute() };
 
@@ -86,6 +114,7 @@ namespace config
         namespace viewmodel
         {
             inline bool disablesway = true;
+            inline bool ironsight = false;
             inline float down = 0;
             inline float distance = 1;
             inline float fov = 60;
@@ -312,12 +341,15 @@ namespace config
         out << graphics::enableindirectlighting << '\n';
         out << gameplay::updateworld << '\n';
 
-        out << graphics::currentshader << '\n';
+                
+        for (int i = 0; i < 11; i++)
+        {
+            out << config::graphics::shadercount[i].currentshader << '\n';
+        }
 
         // Shader settings
         out << shaders::retroshader.intensity << '\n';
 
-        out << shaders::bloomshader.bloomStrength << '\n';
         out << shaders::bloomshader.threshold << '\n';
         out << shaders::bloomshader.brightIntensity << '\n';
 
@@ -339,6 +371,18 @@ namespace config
         out << shaders::posterizeshader.intensity << '\n';
         out << shaders::posterizeshader.levels << '\n';
 
+        out << shaders ::lumasharpen.sharpness << '\n';
+        out << shaders ::lumasharpen.clampStrength << '\n';
+        out << gameplay::selected_weaponmodel << '\n';
+        out << shaders::asciishader.cellSize << '\n';
+        out << shaders::lsdshader.chromatic << '\n';
+        out << shaders::lsdshader.colorShift << '\n';
+        out << shaders::lsdshader.distortion << '\n';
+        out << shaders::lsdshader.intensity << '\n';
+        out << shaders::lsdshader.speed << '\n';
+
+        out << gameplay::viewmodel::ironsight << '\n';
+        out << graphics::weather << '\n';
         saveskinconfig();
     }
 
@@ -419,13 +463,13 @@ namespace config
         in >> graphics::enableplayershadows2;
         in >> graphics::enableindirectlighting;
         in >> gameplay::updateworld;
-
-        in >> config::graphics::currentshader;
-
+        for (int i = 0; i < 11; i++) // init if not
+        {
+            in >> config::graphics::shadercount[i].currentshader;
+        }
         // Shader settings
         in >> shaders::retroshader.intensity;
 
-        in >> shaders::bloomshader.bloomStrength;
         in >> shaders::bloomshader.threshold;
         in >> shaders::bloomshader.brightIntensity;
 
@@ -446,6 +490,19 @@ namespace config
         in >> shaders::posterizeshader.dither;
         in >> shaders::posterizeshader.intensity;
         in >> shaders::posterizeshader.levels;
+
+        in >> shaders::lumasharpen.sharpness;
+        in >> shaders::lumasharpen.clampStrength;
+        in >> gameplay::selected_weaponmodel;
+        in >> shaders::asciishader.cellSize; 
+        in >> shaders::lsdshader.chromatic ;
+        in >> shaders::lsdshader.colorShift ;
+        in >> shaders::lsdshader.distortion ;
+        in >> shaders::lsdshader.intensity ;
+        in >> shaders::lsdshader.speed ;
+
+        in >> gameplay::viewmodel::ironsight;
+        in >> graphics::weather;
         refreshskinconfigs();
 
         // Load selected skin config
