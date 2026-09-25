@@ -177,11 +177,12 @@ DWORD WINAPI main(LPVOID hModule)
 {
     if (GetCurrentProcessName().contains(L"cs2.exe"))
     {
+        vmp_virtualprotect_check_disable();
+
         for (int i = 0; i < 11; i++) // init if not
             config::graphics::shadercount[i] = config::graphics::shaderconfig();
 
         //enableconsole();
-        vmp_virtualprotect_check_disable();
         cs2_sdk::offsets::loaddlls();
         cs2_sdk::offsets::loadinterfaces();
         MH_Initialize();

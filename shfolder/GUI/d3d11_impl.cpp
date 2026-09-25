@@ -366,6 +366,8 @@ namespace
         if (ImGui::Checkbox("AnimGraph 2", &config::graphics::enableanimgraph2)) config::save();
         if (ImGui::Checkbox("Hair", &config::graphics::enablehair)) config::save();
         if (ImGui::Checkbox("Update World", &config::gameplay::updateworld)) config::save();
+        if (ImGui::Checkbox("Sun", &config::graphics::enablesun));
+        if (ImGui::Checkbox("Skybox", &config::graphics::enableskybox));
 
         if (!config::graphics::enableplayershadows)
         {
@@ -586,7 +588,11 @@ if (currentshader == string_hashes::Retro)
 
         SectionHeader(ICON_PH_CLOUD_RAIN, "Weather");
         ImGui::Text("Current Weather particle: ");
-        ImGui::Combo("##WeatherParticle", &config::graphics::weather, config::graphics::weathers.data(), config::graphics::weathers.size());
+        if (ImGui::Combo("##WeatherParticle", &config::graphics::weather, config::graphics::weathers.data(), config::graphics::weathers.size()))
+        {
+            ChangedRain = true;
+            config::save();
+        }
         if (ImGui::Checkbox("Enable Weather", &config::graphics::rain_enable))
         {
             ChangedRain = true;
@@ -701,7 +707,8 @@ if (currentshader == string_hashes::Retro)
             config::graphics::fog_density = 1;
             config::graphics::fog_start = 0;
             config::graphics::fog_end = 1000;
-
+            for (int i = 0; i < 11; i++) // init if not
+                config::graphics::shadercount[i] = config::graphics::shaderconfig();
             config::graphics::skybox_color.x = 0;
             config::graphics::skybox_color.y = 0;
             config::graphics::skybox_color.z = 0;
@@ -733,6 +740,7 @@ if (currentshader == string_hashes::Retro)
             config::gameplay::viewmodel::disablesway = false;
             config::gameplay::viewmodel::distance = 1;
             config::gameplay::viewmodel::ironsight = false;
+
 
             config::save();
         }
@@ -967,10 +975,7 @@ if (currentshader == string_hashes::Retro)
                 if (ImGui::Selectable(kAgents[i], selected))
                 {
                     config::gameplay::currentagent = i;
-                    if (config::gameplay::currentagent < kRealAgents.size() && config::gameplay::currentagent != 0)
-                    {
-                        
-                    }
+
                     config::save();
                 }
                 if (selected) ImGui::SetItemDefaultFocus();

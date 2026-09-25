@@ -19,14 +19,25 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
                 {
                     CSubtickMoveStep* movement = pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep->tElements[i];
                     movement->flWhen = 0;
+                    pCmd->nButtons.nValue |= movement->nButton;
+                    pCmd->nButtons.nValueScroll |= movement->nButton;
+                    pCmd->nButtons.nValueChanged |= movement->nButton;
                 }
+                pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep->nAllocatedSize = 0;
             }
 
             for (int i = 0; i < pInput->SubticksCount; i++)
             {
                 CSubtickInput& movement = pInput->Subticks[i];
                 movement.flWhen = 0;
+                pCmd->nButtons.nValue |= movement.nButton;
+                pCmd->nButtons.nValueScroll |= movement.nButton;
+                pCmd->nButtons.nValueChanged |= movement.nButton;
             }
+
+            pInput->SubticksCount = 0;
+            pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nCurrentSize = 0;
+            pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nTotalSize = 0;
         }
 
         uintptr_t localPawn = hooks::GetLocalPlayer();

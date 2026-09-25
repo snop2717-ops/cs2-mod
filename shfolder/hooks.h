@@ -84,6 +84,8 @@ namespace hooks
         if (config::graphics::enablehair)
             RenderStencil(a1, a2, a3, a4);
     }
+    inline void(__fastcall* SceneNodes)(int** a1, __int64 a2, __int64 a3);
+    void __fastcall hkSceneNodes(int** a1, __int64 a2, __int64 a3);
 
     inline __int64(__fastcall* UpdateWorld)(__int64 a1, __int64 a2);
     inline __int64 __fastcall hkUpdateWorld(__int64 a1, __int64 a2)
@@ -94,8 +96,13 @@ namespace hooks
 
         return config::gameplay::updateworld ? UpdateWorld(a1, a2) : 0;
     }
-
-
+    inline __int64(__fastcall* RenderPostProcess)(__int64 a1, __m128 *a2, char a3, __int64 a4, __int64 a5, __int64 a6, char a7);
+    inline __int64 __fastcall hkRenderPostProcess(__int64 a1, __m128 *a2, char a3, __int64 a4, __int64 a5, __int64 a6, char a7)
+    {
+        if (!config::graphics::enablepostprocessing)
+            return 0;
+        return config::graphics::enablepostprocessing ? RenderPostProcess(a1, a2, a3, a4, a5, a6, a7) : 0;
+    }
 
         inline void(__fastcall* PostDataUpdate)(__int64 a1, unsigned int a2);
 
@@ -173,7 +180,20 @@ namespace hooks
         StopAllSounds();
     }
 
+    inline __int64(__fastcall* UpdateSkyBox)(__int64 a1);
+    inline __int64 __fastcall hkUpdateSkyBox(__int64 a1)
+    {
+        return UpdateSkyBox(a1);
+    }
 
+        inline void(__fastcall* UpdatePostProcess)(__int64 a1, void* a2);
+    inline void __fastcall hkUpdatePostProcess(__int64 a1, void* a2)
+    {
+        if (config::graphics::enablepostprocessing)
+            return;
+
+        UpdatePostProcess(a1, a2);
+    }
     inline void(__fastcall* Legs)(__int64 *a1, __int64 *a2, __int64 a3, __int64 a4, __int64 a5);
     inline void __fastcall hkLegs(__int64 *a1, __int64 *a2, __int64 a3, __int64 a4, __int64 a5)
     {
@@ -185,9 +205,6 @@ namespace hooks
 
     inline char(__fastcall* CanViewModelRain)(__int64 a1);
     char __fastcall hkCanViewModelRain(__int64 a1);
-
-    inline void*(__fastcall* ChangeWorldSkyBox)(void* scene_system, void* material_wrapper, void* scene_world);
-    void* hkChangeWorldSkyBox(void* scene_system, void* material_wrapper, void* scene_world);
 
     inline void(* SetAttributeName)(__int64 a1, const char* a2, float a3);
     inline void hkSetAttributeName(__int64 a1, const char* a2, float a3)
@@ -225,8 +242,8 @@ namespace hooks
         return setsndmixer(a1, a2, a3, a4);
     }
 
-    inline __int64(__fastcall* CreateDecal)(__int64 a1, __m128* a2);
-    inline __int64 __fastcall hkCreateDecal(__int64 a1, __m128* a2)
+    inline __int64(__fastcall* CreateDecal)(__int64 a1, __int64 a2);
+    inline __int64 __fastcall hkCreateDecal(__int64 a1, __int64 a2)
     {
         return config::graphics::enabledecals ? CreateDecal(a1, a2) : 0;
     }

@@ -23,6 +23,7 @@ __int64 __fastcall hooks::hkgetconvar2(__int64 a1, int a2)
     const char* name = **(const char***)((uint64_t)a1 + 0x8);
     if (!name)
         return getconvar2(a1, a2);
+
     uint64_t hash = fnv1a_64(name);
 
     if (hash == string_hashes::fog_override_enable)
@@ -90,9 +91,10 @@ float empty2 = 1;
 __int64 __fastcall hooks::hkgetconvar4(__int64 a1, int a2)
 {
     const char* name = **(const char***)((uint64_t)a1 + 0x8);
-    if (!name)
+   if (!name)
         return getconvar4(a1, a2);
-
+    //std::println("{}", name);
+    
     uint64_t hash = fnv1a_64(name);
 
     if (hash == string_hashes::fog_hdrcolorscale)
@@ -120,7 +122,7 @@ __int64 __fastcall hooks::hkgetconvar4(__int64 a1, int a2)
     
         if (hash == string_hashes::sc_clutter_enable)
         return (__int64)&config::graphics::enablehair; // sc_clutter_enable
-
+        
   
     return getconvar4(a1, a2);
 }

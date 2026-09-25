@@ -11,15 +11,16 @@ namespace signatures
 
 
     // CLIENT.DLL
-    inline const char* DrawLegs = "40 55 53 56 41 56 41 57 48 8D AC 24 ? ? ? ? 48 81 EC ? ? ? ? F2 0F 10 42";
+    inline const char* DrawLegs = "4C 8B DC 55 53 56 57 41 57";
     inline const char* RenderStencil = "45 85 C9 0F 84 ? ? ? ? 4C 8B DC";
     inline const char* MotionBlur = "48 89 5C 24 ? 57 48 83 EC ? 48 8B F9 E8 ? ? ? ? 48 3B 78";
     inline const char* SetAttributeName = "40 53 48 83 EC ? 48 8B D9 48 81 C1 ? ? ? ? E8 ? ? ? ? 48 8B CB 48 83 C4";
-    
+    inline const char* RenderPostProcess = "48 8B C4 48 89 48 ? 55 56 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 80 BA";
+    inline const char* UpdateSkyBox = "48 89 5C 24 ? 57 48 83 EC ? 48 8B F9 E8 ? ? ? ? 48 8B 47";
     inline const char* DemoEnd = "40 55 41 56 41 57 48 81 EC ? ? ? ? 48 8D 6C 24 ? 48 89 9D";
     inline const char* DemoStart = "48 8B C4 4C 89 48 ? 55 53";
     inline const char* UpdateWorld = "48 89 5C 24 ? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ? 48 8D 05 ? ? ? ? 48 C7 45";
-    inline const char* PostDataUpdate = "48 8B C4 48 89 58 ? 48 89 70 ? 57 48 83 EC ? 33 F6";
+    inline const char* PostDataUpdate = "48 8B C4 48 89 58 ? 48 89 70 ? 57 48 83 EC ? 33 F6 8B FA";
     inline const char* CreateRagdoll = "48 8B C4 53 55 56 41 55";
     inline const char* EventHandler = "40 55 53 56 57 41 56 41 57 48 8B EC 48 83 EC ? ? ? ? 4C 8B F9";
     inline const char* UpdateAnimGraph2 = "89 54 24 ? 48 89 4C 24 ? 55 57 41 54 41 55 41 57";
@@ -27,10 +28,10 @@ namespace signatures
     inline const char* CalcSniperSens = "48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 48 83 EC ? 48 8B B9 ? ? ? ? 48 8B F1";
     inline const char* CalcViewModel = "48 8B C4 55 56 57 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 48 8B F9";
     inline const char* DrawScope = "48 8B C4 53 57 48 83 EC ? 48 8B FA";
-    inline const char* OverrideView = "40 57 48 83 EC ? 48 8B FA E8 ? ? ? ? BA";
+    inline const char* OverrideView = "40 53 57 48 83 EC ? 48 8B FA E8";
     inline const char* CanDrawCrosshair = "48 89 5C 24 ? 57 48 83 EC ? 48 8B D9 E8 ? ? ? ? 48 85 C0";
     inline const char* DrawSmoke = "48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 41 56 41 57 48 83 EC ? 48 8B 9C 24 ? ? ? ? 4D 8B F8";
-    inline const char* ProcessInput = "48 8B C4 4C 89 40 ? 48 89 48 ? 55 53 41 54";
+    inline const char* ProcessInput = "48 8B C4 4C 89 40 ? 48 89 48 ? 55 53 57";
     inline const char* SetModel = "40 53 48 83 EC ? 48 8B D9 4C 8B C2 48 8B 0D ? ? ? ? 48 8D 54 24";
     inline const char* UpdateSubClass = "4C 8B DC 53 48 81 EC ? ? ? ? 48 8B 41";
     inline const char* SetBodyGroup = "85 D2 0F 88 ? ? ? ? 55 56 57";
@@ -47,7 +48,7 @@ namespace signatures
     inline const char* CanViewModelRain = "40 53 48 83 EC ? 48 8B D9 E8 ? ? ? ? 48 8B 8B ? ? ? ? E8";
 
     inline const char* GetLocalPlayer = "40 53 48 83 EC ? 33 C9 E8 ? ? ? ? 48 8B D8 48 85 C0 74 ? ? ? ? 48 8B CB FF 90 ? ? ? ? 84 C0 74 ? ? ? ? 48 8B CB FF 90 ? ? ? ? 84 C0 75";
-    inline const char* CreateDecal = "48 8B C4 48 89 58 ? 48 89 50";
+    inline const char* CreateDecal = "48 8B C4 48 89 58 ? 48 89 48 ? 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 0F 29 70 ? 4C 8D 45";
     inline const char* GetItemLoadout = "40 55 48 83 EC ? 49 63 E8";
     inline const char* viewmodelshadow = "4C 89 44 24 ? 48 89 54 24 ? 48 89 4C 24 ? 55 41 55";
     // PARTICLES.DLL
@@ -59,7 +60,8 @@ namespace signatures
     inline const char* setsndmixer = "48 85 C9 0F 84 ? ? ? ? 56 57";
     inline const char* StopAllSounds = "41 56 48 83 EC ? 48 89 5C 24 ? 48 89 7C 24";
     //WORLDRENDERER.DLL
-    inline const char* LoadNode = "4D 85 C9 0F 84 ? ? ? ? 48 8B C4";
+    //inline const char* LoadNode = "4D 85 C9 0F 84 ? ? ? ? 48 8B C4";
+    inline const char* SceneNode = "4D 85 C0 0F 84 ? ? ? ? 53";
     inline const char* LoadLightmap = "44 88 44 24 ? 48 89 4C 24";
     // VPHYSICS2.DLL
     inline const char* PhysicsSolve = "4C 89 4C 24 ? 55 53 57 41 54";

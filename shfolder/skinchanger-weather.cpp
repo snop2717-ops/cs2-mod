@@ -242,7 +242,6 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
         *(int*)((uintptr_t)a1 + cs2_dumper::schemas::client_dll::C_BaseEntity::m_nSubclassID) = kWeapons[config::gameplay::selected_weaponmodel].subclassID;
         *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex) = kWeapons[config::gameplay::selected_weaponmodel].itemDef;
     }
-
     UpdateSubClass(a1);
 
     if (config::gameplay::skinchanger && !Demo)

@@ -251,7 +251,7 @@
     <ClCompile Include="input.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="skinchanger-rain.cpp">
+    <ClCompile Include="skinchanger-weather.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="profile_checker.cpp">
@@ -267,9 +267,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="convar.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="sky.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="physics.cpp">

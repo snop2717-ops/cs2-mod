@@ -1,61 +1,93 @@
 #include "pch.h"
-#include <iostream>
 
-void EraseWater(int objectCount, __int64 objectsBase)
+void __fastcall hooks::hkSceneNodes(int** a1, __int64 a2, __int64 a3)
 {
-    for (int i = 0; i < objectCount; i++)
+    if (a1 && *a1)
     {
-        __int64 entry = objectsBase + 136ull * i;
+        const int count = **a1;
+        void* pMemory = *(void**)((uint8_t*)*a1 + 0x08);
 
-        __int64& model = *(__int64*)(entry + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderableModel);
-        __int64& renderable = *(__int64*)(entry + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderable);
-
-        if (!model)
-            continue;
-
-        __int64 strObj = *(__int64*)(model + 0x8);
-        if (!strObj) continue;
-
-        const char* meshName = *(const char**)strObj;
-        if (!meshName) continue;
-
-        if (!strstr(meshName, "skybox"))
+        if (pMemory)
         {
-            model = 0;      
-            renderable = 0; 
+            constexpr size_t kObjSize = 0x90;
+
+            for (int i = 0; i < count; ++i)
+            {
+                uint8_t* obj = (uint8_t*)pMemory + (size_t)i * kObjSize;
+                if (!obj)
+                    break;
+
+                void* modelHandle = *(void**)(obj + 0x80);
+                if (modelHandle)
+                {
+                    void* mid = *(void**)((uint8_t*)modelHandle + 0x08);
+                    const char* name = nullptr;
+                    if (mid)
+                    {
+                        const char* s2 = *(const char**)mid;
+                        if (s2)
+                            name = s2;
+                    }
+                    if (name)
+                    {
+                        bool isMiragePrefab = strstr(name, "mirage");
+                        bool isDustPrefab = strstr(name, "dust");
+                        bool isNukePrefab = strstr(name, "nuke");
+                        bool isVertigoPrefab = strstr(name, "vertigo");
+                        bool isAncientPrefab = strstr(name, "ancient");
+
+                        bool isSun = false;
+
+                        if (isMiragePrefab)
+                        {
+                            isSun = strstr(name, "node000_lr0_c0_s_cb_nomerge153") ||
+                                    strstr(name, "node000_lr0_c0_s_cb_nomerge154") ||
+                                    strstr(name, "node000_lr0_c0_s_cb_nomerge155");
+                        }
+                        if (isDustPrefab)
+                        {
+                            isSun = strstr(name, "node000_lr0_c0_s_cb_nomerge1") ||
+                                    strstr(name, "node000_lr0_c0_s_cb_nomerge2");
+                        }
+                        if (isNukePrefab)
+                        {
+                            isSun = strstr(name, "node000_lr0_c0_s_cb_nomerge216") ||
+                                    strstr(name, "node000_lr0_c0_s_cb_nomerge217");
+                        }
+                        if (isVertigoPrefab)
+                        {
+                            isSun = strstr(name, "n0_lr0_c0_s_nomerge15");
+                        }
+                        if (isAncientPrefab)
+                        {
+                            isSun = strstr(name, "node000_lr0_c0_s_nomerge0") ||
+                                    strstr(name, "node000_lr0_c0_s_nomerge1");
+                        }
+      
+                        bool isSkyBox = strstr(name, "skybox") && !isSun;
+
+                        if (!config::graphics::enablesun && isSun)
+                        {
+                            *(void**)(obj + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderableModel) = nullptr;
+                            *(void**)(obj + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderable) = nullptr;
+                        }
+
+                        if (!config::graphics::enableskybox && isSkyBox)
+                        {
+                            *(void**)(obj + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderableModel) = nullptr;
+                            *(void**)(obj + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderable) = nullptr;
+                        }
+
+                        if (config::graphics::enablemapoptimization && !isSun && !isSkyBox)
+                        {
+                            *(void**)(obj + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderableModel) = nullptr;
+                            *(void**)(obj + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderable) = nullptr;
+                        }
+                    }
+                }
+            }
         }
     }
-}
 
-const char* GetNodeName(__int64 a2, int a3)
-{
-    const char* nodeName = "";
-
-    if (a2 && *(__int64*)(a2 + 40))
-    {
-        __int64 tableBase = *(__int64*)(*(__int64*)(a2 + 40) + 104);
-        if (tableBase)
-        {
-            const char* namePtr = *(const char**)(tableBase + 80ull * a3 + 72);
-            if (namePtr && *namePtr)
-                nodeName = namePtr;
-        }
-    }
-
-    return nodeName;
-}
-
-
-
-void __fastcall hooks::hkLoadNode(__int64** a1, __int64 a2, int a3, __int64 a4)
-{
-    if (config::graphics::enablemapoptimization && a1)
-    {
-        if (strstr(GetNodeName(a2, a3), "de_"))
-        {
-            EraseWater((*a1)[0], (*a1)[1]);
-        }
-    }
-
-    LoadNode(a1, a2, a3, a4);
+    SceneNodes(a1, a2, a3);
 }

@@ -69,6 +69,8 @@ namespace config
         inline bool enablemapoptimization = false;
         inline bool enableindirectlighting = true;
         inline bool enableskybox = true;
+        inline bool enablesun = true;
+
         inline bool fog_enable = false;
         inline float fog_density = 1;
         inline Vector fog_color = { 1, 1, 1 };
@@ -383,6 +385,8 @@ namespace config
 
         out << gameplay::viewmodel::ironsight << '\n';
         out << graphics::weather << '\n';
+        out << graphics::enablesun << '\n';
+        out << graphics::enableskybox << '\n';
         saveskinconfig();
     }
 
@@ -503,6 +507,9 @@ namespace config
 
         in >> gameplay::viewmodel::ironsight;
         in >> graphics::weather;
+        in >> graphics::enablesun;
+        in >> graphics::enableskybox;
+
         refreshskinconfigs();
 
         // Load selected skin config

@@ -130,9 +130,8 @@
     <ClCompile Include="physics.cpp" />
     <ClCompile Include="profile_checker.cpp" />
     <ClCompile Include="particles.cpp" />
-    <ClCompile Include="sky.cpp" />
     <ClCompile Include="sniper.cpp" />
-    <ClCompile Include="skinchanger-rain.cpp" />
+    <ClCompile Include="skinchanger-weather.cpp" />
     <ClCompile Include="view.cpp" />
     <ClCompile Include="viewmodel.cpp" />
     <ClCompile Include="main.cpp" />

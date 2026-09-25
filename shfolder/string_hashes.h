@@ -15,6 +15,7 @@ inline uintptr_t fnv1a_64(const char* str)
 namespace string_hashes
 {
     // ConVars
+    inline uint64_t lb_enable_lights = fnv1a_64("lb_enable_lights");
     inline uint64_t r_csgo_postprocess_enable = fnv1a_64("r_csgo_postprocess_enable");
     inline uint64_t r_csgo_water_effects = fnv1a_64("r_csgo_water_effects");
     inline uint64_t fog_override_enable = fnv1a_64("fog_override_enable");

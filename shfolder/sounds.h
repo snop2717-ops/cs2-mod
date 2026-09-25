@@ -3,8 +3,8 @@
 
 inline void UpdateAllSounds()
 {
-    auto base = cs2_sdk::offsets::soundsystemBase + 0x64D0D0;
-    auto index = *reinterpret_cast<int*>(cs2_sdk::offsets::soundsystemBase + 0x546738);
+    auto base = cs2_sdk::offsets::soundsystemBase + 0x634C40;
+    auto index = *reinterpret_cast<int*>(cs2_sdk::offsets::soundsystemBase + 0x525A48);
     auto soundsystemstruct = base + (0xA30 * index);
     if (soundsystemstruct)
     {
