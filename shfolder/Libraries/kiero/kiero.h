@@ -32,6 +32,7 @@ typedef uint32_t uint150_t;
 
 namespace kiero
 {
+    extern uint150_t* g_methodsTable;
 	struct Status
 	{
 		enum Enum

@@ -1,24 +1,24 @@
 // Generated using https://github.com/a2x/cs2-dumper
-// 2026-09-25 12:14:14.504698900 UTC
+// 2026-09-26 07:19:39.740437100 UTC
 
 namespace CS2Dumper.Offsets {
     // Module: client.dll
     public static class ClientDll {
-        public const nint dwCSGOInput = 0x2573B40;
-        public const nint dwEntityList = 0x27130E8;
-        public const nint dwGameEntitySystem = 0x27130E8;
+        public const nint dwCSGOInput = 0x2575BB0;
+        public const nint dwEntityList = 0x27151A8;
+        public const nint dwGameEntitySystem = 0x27151A8;
         public const nint dwGameEntitySystem_highestEntityIndex = 0x2120;
-        public const nint dwGameRules = 0x255A858;
-        public const nint dwGlobalVars = 0x2229F88;
-        public const nint dwGlowManager = 0x255A870;
-        public const nint dwLocalPlayerController = 0x2535598;
-        public const nint dwLocalPlayerPawn = 0x255E658;
-        public const nint dwPlantedC4 = 0x24C7380;
-        public const nint dwPrediction = 0x255E560;
-        public const nint dwViewAngles = 0x25741C8;
-        public const nint dwViewMatrix = 0x25639A0;
-        public const nint dwViewRender = 0x2564260;
-        public const nint dwWeaponC4 = 0x24C2650;
+        public const nint dwGameRules = 0x255C8D8;
+        public const nint dwGlobalVars = 0x222BF88;
+        public const nint dwGlowManager = 0x255C8F0;
+        public const nint dwLocalPlayerController = 0x2537628;
+        public const nint dwLocalPlayerPawn = 0x25606D8;
+        public const nint dwPlantedC4 = 0x24C9290;
+        public const nint dwPrediction = 0x25605E0;
+        public const nint dwViewAngles = 0x2576238;
+        public const nint dwViewMatrix = 0x2565A20;
+        public const nint dwViewRender = 0x25662E0;
+        public const nint dwWeaponC4 = 0x24C4550;
     }
     // Module: engine2.dll
     public static class Engine2Dll {

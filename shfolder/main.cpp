@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "weather_particles.h"
 
 #define FUNCTION_COUNT 13
 
@@ -177,32 +178,26 @@ DWORD WINAPI main(LPVOID hModule)
 {
     if (GetCurrentProcessName().contains(L"cs2.exe"))
     {
+        //enableconsole();
         vmp_virtualprotect_check_disable();
 
         for (int i = 0; i < 11; i++) // init if not
             config::graphics::shadercount[i] = config::graphics::shaderconfig();
 
-        //enableconsole();
+       // enableconsole();
         cs2_sdk::offsets::loaddlls();
         cs2_sdk::offsets::loadinterfaces();
-        MH_Initialize();
 
         hooks::load();
         config::load();
-        static std::string weather = GetcsgoPath() + "\\particles";
-        std::filesystem::create_directory(weather);
-        std::ofstream file(weather + "\\snow.vpcf_c", std::ios::binary);
 
-        file.write(
-            reinterpret_cast<const char*>(snow_file_data),
-            snow_file_size);
-
-        file.close();
-
+        static std::string weather_particles = GetcsgoPath() + "\\particles";
+        particles::save(weather_particles);
 
         static std::string hm_ag2 = GetcsgoPath() + "\\agents\\models";
         LoadCustomModels(hm_ag2.c_str());
-        LoadCustomWeather(weather.c_str());
+
+        LoadCustomWeather(weather_particles.c_str());
 
         for (auto& realagent : kRealAgents)
         {
@@ -210,7 +205,6 @@ DWORD WINAPI main(LPVOID hModule)
             string_hashes::kAgents.push_back(fnv1a_64(realagent));
         }
 
-        MH_EnableHook(MH_ALL_HOOKS);
         while (kiero::init(kiero::RenderType::D3D11) != kiero::Status::Success)
             Sleep(1);
 

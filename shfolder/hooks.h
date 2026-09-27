@@ -9,6 +9,48 @@ void ApplyStickers(uintptr_t& econ);
 
 namespace hooks
 {
+    inline SafetyHookInline GetViewModelOffsetHook;
+    inline SafetyHookInline CalcSniperSensHook;
+    inline SafetyHookInline CalcViewModelHook;
+    inline SafetyHookInline DrawScopeHook;
+    inline SafetyHookInline OverrideViewHook;
+    inline SafetyHookInline CanDrawCrosshairHook;
+    inline SafetyHookInline InitParticlesHook;
+    inline SafetyHookInline ProcessInputHook;
+    inline SafetyHookInline SetModelHook;
+    inline SafetyHookInline UpdateSubClassHook;
+    inline SafetyHookInline SetBodyGroupHook;
+
+    inline SafetyHookInline ConstructPaintKitInstanceHook;
+    inline SafetyHookInline ConstructPaintKitInstance2Hook;
+    inline SafetyHookInline GetModelPathHook;
+    inline SafetyHookInline RegerateweaponskinsHook;
+    inline SafetyHookInline CreateParticleEffectHook;
+    inline SafetyHookInline SetParticleControlPointHook;
+    inline SafetyHookInline GetParticleManagerHook;
+    inline SafetyHookInline RemoveParticleHook;
+    inline SafetyHookInline CanViewModelRainHook;
+    inline SafetyHookInline PlaysoundHook;
+    inline SafetyHookInline GetConvar4Hook;
+    inline SafetyHookInline GetLocalPlayerHook;
+    inline SafetyHookInline CreateDecalHook;
+    inline SafetyHookInline PhysicsSolveHook;
+    inline SafetyHookInline setsndmixerHook;
+    inline SafetyHookInline StopAllSoundsHook;
+    inline SafetyHookInline UpdateAnimGraph2Hook;
+    inline SafetyHookInline LegsHook;
+    inline SafetyHookInline SetAttributeNameHook;
+    inline SafetyHookInline SceneNodesHook;
+    inline SafetyHookInline PostDataUpdateHook;
+    inline SafetyHookInline DemoStartHook;
+    inline SafetyHookInline DemoFileEndHook;
+    inline SafetyHookInline LoadLightmapHook;
+    inline SafetyHookInline UpdateWorldHook;
+    inline SafetyHookInline PrecacheHook;
+    inline SafetyHookInline CBufferString_InsertHook;
+    inline SafetyHookInline SetWindowRelativeMouseModeHook;
+    inline SafetyHookInline FrameStageNotifyHook;
+
     inline bool Scoped = false;
     inline float Currentfov = 0;
     void load();

@@ -6,7 +6,7 @@
 
 typedef long(__stdcall* Present)(IDXGISwapChain*, UINT, UINT);
 static Present oPresent = NULL;
-
+safetyhook::InlineHook g_presentHook;
 namespace
 {
     constexpr float kSidebarWidth = 190.0f;
@@ -258,7 +258,6 @@ namespace
         SectionHeader(ICON_PH_TERMINAL, "Scripts");
         if (ImGui::Checkbox("1_3 slot script", &config::gameplay::awp3_1slot)) config::save();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("After shooting with sniper it goes to knife and then sniper slot");
-        if (ImGui::Checkbox("Antihold", &config::gameplay::antihold)) config::save();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("You can't spray, only tap allowed");
 
         SectionHeader(ICON_PH_PERSON_SIMPLE_RUN, "Combat");
@@ -731,6 +730,11 @@ if (currentshader == string_hashes::Retro)
         if (ImGui::InputFloat("Distance", &config::gameplay::viewmodel::distance)) config::save();
         if (ImGui::InputFloat("Down", &config::gameplay::viewmodel::down)) config::save();
         if (ImGui::InputFloat("Fov", &config::gameplay::viewmodel::fov)) config::save();
+
+        if (ImGui::InputFloat("Scale bob x", &config::gameplay::viewmodel::scale_bob_x)) config::save();
+        if (ImGui::InputFloat("Scale bob y", &config::gameplay::viewmodel::scale_bob_y)) config::save();
+        if (ImGui::InputFloat("Scale bob z", &config::gameplay::viewmodel::scale_bob_z)) config::save();
+
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
@@ -1767,8 +1771,13 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
 
 void impl::d3d11::init()
 {
-    while (kiero::bind(8, (void**)&oPresent, hkPresent11) != kiero::Status::Success)
-        Sleep(1);
+    void* target = reinterpret_cast<void*>(kiero::g_methodsTable[8]);
+
+    g_presentHook = safetyhook::create_inline(
+        target,
+        reinterpret_cast<void*>(&hkPresent11));
+
+    oPresent = g_presentHook.original<HRESULT(__stdcall*)(IDXGISwapChain*, UINT, UINT)>();
 }
 
 #endif // KIERO_INCLUDE_D3D11

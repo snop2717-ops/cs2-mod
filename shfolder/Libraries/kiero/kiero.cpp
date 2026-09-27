@@ -31,7 +31,7 @@
 #endif
 
 #if KIERO_USE_MINHOOK
-# include "minhook/include/MinHook.h"
+
 #endif
 
 #ifdef _UNICODE
@@ -43,7 +43,7 @@
 #define KIERO_ARRAY_SIZE(arr) ((size_t)(sizeof(arr)/sizeof(arr[0])))
 
 static kiero::RenderType::Enum g_renderType = kiero::RenderType::None;
-static uint150_t* g_methodsTable = NULL;
+uint150_t* kiero::g_methodsTable = NULL;
 
 kiero::Status::Enum kiero::init(RenderType::Enum _renderType)
 {
@@ -332,10 +332,6 @@ kiero::Status::Enum kiero::init(RenderType::Enum _renderType)
 				::memcpy(g_methodsTable, *(uint150_t**)swapChain, 18 * sizeof(uint150_t));
 				::memcpy(g_methodsTable + 18, *(uint150_t**)device, 43 * sizeof(uint150_t));
 				::memcpy(g_methodsTable + 18 + 43, *(uint150_t**)context, 144 * sizeof(uint150_t));
-
-#if KIERO_USE_MINHOOK
-				MH_Initialize();
-#endif
 
 				swapChain->Release();
 				swapChain = NULL;
@@ -666,9 +662,6 @@ void kiero::shutdown()
 {
 	if (g_renderType != RenderType::None)
 	{
-#if KIERO_USE_MINHOOK
-		MH_DisableHook(MH_ALL_HOOKS);
-#endif
 
 		::free(g_methodsTable);
 		g_methodsTable = NULL;
@@ -678,22 +671,6 @@ void kiero::shutdown()
 
 kiero::Status::Enum kiero::bind(uint16_t _index, void** _original, void* _function)
 {
-	// TODO: Need own detour function
-
-	assert(_original != NULL && _function != NULL);
-
-	if (g_renderType != RenderType::None)
-	{
-#if KIERO_USE_MINHOOK
-		void* target = (void*)g_methodsTable[_index];
-		if (MH_CreateHook(target, _function, _original) != MH_OK || MH_EnableHook(target) != MH_OK)
-		{
-			return Status::UnknownError;
-		}
-#endif
-
-		return Status::Success;
-	}
 
 	return Status::NotInitializedError;
 }
@@ -702,9 +679,7 @@ void kiero::unbind(uint16_t _index)
 {
 	if (g_renderType != RenderType::None)
 	{
-#if KIERO_USE_MINHOOK
-		MH_DisableHook((void*)g_methodsTable[_index]);
-#endif
+
 	}
 }
 

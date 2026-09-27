@@ -1,57 +1,224 @@
 #include "pch.h"
 
+void bobhookx(safetyhook::Context& ctx)
+{
+    ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_x;
+}
+void bobhooky(safetyhook::Context& ctx)
+{
+    ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_y;
+}
+
+void bobhookz(safetyhook::Context& ctx)
+{
+    ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_z;
+}
+
 void hooks::load()
 {
-    void** clientvtable = *(void***)cs2_sdk::offsets::interfaces::g_client;
+    static auto bobhook1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob1), bobhookx); 
+    static auto bobhook3 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob2), bobhooky); 
+    static auto bobhook2 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob3), bobhookz);
 
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::GetViewModelOffsets), hkGetViewModelOffset, (void**)&GetViewModelOffset);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::CalcSniperSens), hkCalcSniperSens, (void**)&CalcSniperSens);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::CalcViewModel), hkCalcViewModel, (void**)&CalcViewModel);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::DrawScope), hkDrawScope, (void**)&DrawScope);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::OverrideView), hkOverrideView, (void**)&OverrideView);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::CanDrawCrosshair), hkCanDrawCrosshair, (void**)&CanDrawCrosshair);
-    MH_CreateHook((void*)FindSignature("particles.dll", signatures::InitParticles), hkInitParticles, (void**)&InitParticles);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::ProcessInput), hkProcessInput, (void**)&ProcessInput);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::SetModel), hkSetModel, (void**)&SetModel);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::UpdateSubClass), hkUpdateSubClass, (void**)&UpdateSubClass);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::SetBodyGroup), hkSetBodyGroup, (void**)&SetBodyGroup);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::GetConvar), hkgetconvar, (void**)&getconvar);
-    MH_CreateHook((void*)FindSignature("engine2.dll", signatures::GetConvar2), hkgetconvar2, (void**)&getconvar2);
-    MH_CreateHook((void*)FindSignature("soundsystem.dll", signatures::GetConvar3), hkgetconvar3, (void**)&getconvar3);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::ConstructPaintKitInstance), hkConstructPaintKitInstance, (void**)&ConstructPaintKitInstance);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::ConstructPaintKitInstance2), hkConstructPaintKitInstance2, (void**)&ConstructPaintKitInstance2);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::GetModelPath), hkGetModelPath, (void**)&GetModelPath);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::Regenerateweaponskins), hkRegerateweaponskins, (void**)&Regerateweaponskins);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::CreateParticleEffect), hkCreateParticleEffect, (void**)&CreateParticleEffect);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::SetParticleControlPoint), hkSetParticleControlPoint, (void**)&SetParticleControlPoint);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::GetParticleManager), hkGetParticleManager, (void**)&GetParticleManager);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::RemoveParticle), hkRemoveParticle, (void**)&RemoveParticle);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::CanViewModelRain), hkCanViewModelRain, (void**)&CanViewModelRain);
-    MH_CreateHook((void*)FindSignature("soundsystem.dll", signatures::Playsound), hkPlaysound, (void**)&Playsound);
-    MH_CreateHook((void*)FindSignature("scenesystem.dll", signatures::GetConvar4), hkgetconvar4, (void**)&getconvar4);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::GetLocalPlayer), hkGetLocalPlayer, (void**)&GetLocalPlayer);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::CreateDecal), hkCreateDecal, (void**)&CreateDecal);
-    MH_CreateHook((void*)FindSignature("vphysics2.dll", signatures::PhysicsSolve), hkPhysicsSolve, (void**)&PhysicsSolve);
-    MH_CreateHook((void*)FindSignature("soundsystem.dll", signatures::setsndmixer), hksetsndmixer, (void**)&setsndmixer);
-    MH_CreateHook((void*)FindSignature("soundsystem.dll", signatures::StopAllSounds), hkStopAllSounds, (void**)&StopAllSounds);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::UpdateAnimGraph2), hkUpdateAnimGraph2, (void**)&UpdateAnimGraph2);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::DrawLegs), hkLegs, (void**)&Legs);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::SetAttributeName), hkSetAttributeName, (void**)&SetAttributeName);
-    MH_CreateHook((void*)FindSignature("worldrenderer.dll", signatures::SceneNode), hkSceneNodes, (void**)&SceneNodes);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::PostDataUpdate), hkPostDataUpdate, (void**)&PostDataUpdate);
-    MH_CreateHook((void*)FindSignature("engine2.dll", signatures::DemoStart), hkDemoStart, (void**)&DemoStart);
-    MH_CreateHook((void*)FindSignature("engine2.dll", signatures::DemoEnd), hkDemoFileEnd, (void**)&DemoFileEnd);
-    MH_CreateHook((void*)FindSignature("worldrenderer.dll", signatures::LoadLightmap), hkLoadLightmap, (void**)&LoadLightmap);
-    MH_CreateHook((void*)FindSignature("client.dll", signatures::UpdateWorld), hkUpdateWorld, (void**)&UpdateWorld);
-    MH_CreateHook((void*)FindSignature("resourcesystem.dll", signatures::Precache), hkPrecache, (void**)&Precache);
-    MH_CreateHookApi(L"tier0.dll", "?Insert@CBufferString@@QEAAPEBDHPEBDH_N@Z", hkCBufferString_Insert, (void**)&CBufferString_Insert);
+        void** clientvtable = *(void***)cs2_sdk::offsets::interfaces::g_client;
 
-    MH_CreateHookApiEx(
-        L"SDL3.dll", // m
-        "SDL_SetWindowRelativeMouseMode",
-        hkSetWindowRelativeMouseMode,
-        (void**)&SetWindowRelativeMouseMode,
-        nullptr);
+    static auto GetViewModelOffsetHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::GetViewModelOffsets),
+        (void*)hkGetViewModelOffset);
+    GetViewModelOffset = GetViewModelOffsetHook.original<void(__fastcall*)(__int64, Vector*, float*)>();
 
-    MH_CreateHook((void*)(uintptr_t)clientvtable[36], hkFrameStageNotify, (void**)&FrameStageNotify);
+    static auto CalcSniperSensHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::CalcSniperSens),
+        (void*)hkCalcSniperSens);
+    CalcSniperSens = CalcSniperSensHook.original<void(__fastcall*)(__int64)>();
+
+    static auto CalcViewModelHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::CalcViewModel),
+        (void*)hkCalcViewModel);
+    CalcViewModel = CalcViewModelHook.original<bool(__fastcall*)(__int64, Vector*, Vector*)>();
+
+    static auto DrawScopeHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::DrawScope),
+        (void*)hkDrawScope);
+    DrawScope = DrawScopeHook.original<__int64(__fastcall*)(__int64, void*)>();
+
+    static auto OverrideViewHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::OverrideView),
+        (void*)hkOverrideView);
+    OverrideView = OverrideViewHook.original<void(__fastcall*)(__int64, __int64)>();
+
+    static auto CanDrawCrosshairHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::CanDrawCrosshair),
+        (void*)hkCanDrawCrosshair);
+    CanDrawCrosshair = CanDrawCrosshairHook.original<bool(__fastcall*)(__int64)>();
+
+    static auto InitParticlesHook = safetyhook::create_inline(
+        (void*)FindSignature("particles.dll", signatures::InitParticles),
+        (void*)hkInitParticles);
+    InitParticles = InitParticlesHook.original<__int64(__fastcall*)(__int64, unsigned int, unsigned int, __int64, int, char)>();
+
+    static auto ProcessInputHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::ProcessInput),
+        (void*)hkProcessInput);
+    ProcessInput = ProcessInputHook.original<bool(__fastcall*)(CCSGOInput*, int, CUserCmd*)>();
+
+    static auto SetModelHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::SetModel),
+        (void*)hkSetModel);
+    SetModel = SetModelHook.original<__int64(__fastcall*)(__int64, const char*)>();
+
+    static auto UpdateSubClassHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::UpdateSubClass),
+        (void*)hkUpdateSubClass);
+    UpdateSubClass = UpdateSubClassHook.original<void(__fastcall*)(uintptr_t a1)>();
+
+    static auto SetBodyGroupHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::SetBodyGroup),
+        (void*)hkSetBodyGroup);
+    SetBodyGroup = SetBodyGroupHook.original<void(__fastcall*)(__int64, int, int)>();
+
+    static auto ConstructPaintKitInstanceHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::ConstructPaintKitInstance),
+        (void*)hkConstructPaintKitInstance);
+    ConstructPaintKitInstance = ConstructPaintKitInstanceHook.original<CPaintKit*(__fastcall*)(__int64, int)>();
+
+    static auto ConstructPaintKitInstance2Hook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::ConstructPaintKitInstance2),
+        (void*)hkConstructPaintKitInstance2);
+    ConstructPaintKitInstance2 = ConstructPaintKitInstance2Hook.original<CPaintKit*(__fastcall*)(__int64)>();
+
+    static auto GetModelPathHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::GetModelPath),
+        (void*)hkGetModelPath);
+    GetModelPath = GetModelPathHook.original<const char**(__fastcall*)(__int64, const char**)>();
+
+    static auto RegerateweaponskinsHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::Regenerateweaponskins),
+        (void*)hkRegerateweaponskins);
+    Regerateweaponskins = RegerateweaponskinsHook.original<__int64 (*)()>();
+
+    static auto CreateParticleEffectHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::CreateParticleEffect),
+        (void*)hkCreateParticleEffect);
+    CreateParticleEffect = CreateParticleEffectHook.original<__int64(__fastcall*)(__int64, unsigned int*, const char*, int, __int64, __int64, __int64, int)>();
+
+    static auto SetParticleControlPointHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::SetParticleControlPoint),
+        (void*)hkSetParticleControlPoint);
+    SetParticleControlPoint = SetParticleControlPointHook.original<__int64(__fastcall*)(__int64, unsigned int, int, __int64, int)>();
+
+    static auto GetParticleManagerHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::GetParticleManager),
+        (void*)hkGetParticleManager);
+    GetParticleManager = GetParticleManagerHook.original<__int64 (*)()>();
+
+    static auto RemoveParticleHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::RemoveParticle),
+        (void*)hkRemoveParticle);
+    RemoveParticle = RemoveParticleHook.original<void(__fastcall*)(__int64, __int64, unsigned char, char)>();
+
+    static auto CanViewModelRainHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::CanViewModelRain),
+        (void*)hkCanViewModelRain);
+    CanViewModelRain = CanViewModelRainHook.original<char(__fastcall*)(__int64)>();
+
+    static auto PlaysoundHook = safetyhook::create_inline(
+        (void*)FindSignature("soundsystem.dll", signatures::Playsound),
+        (void*)hkPlaysound);
+    Playsound = PlaysoundHook.original<void(__fastcall*)(const char*)>();
+
+    static auto GetLocalPlayerHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::GetLocalPlayer),
+        (void*)hkGetLocalPlayer);
+    GetLocalPlayer = GetLocalPlayerHook.original<__int64 (*)()>();
+
+    static auto CreateDecalHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::CreateDecal),
+        (void*)hkCreateDecal);
+    CreateDecal = CreateDecalHook.original<__int64(__fastcall*)(__int64, __int64)>();
+
+    static auto PhysicsSolveHook = safetyhook::create_inline(
+        (void*)FindSignature("vphysics2.dll", signatures::PhysicsSolve),
+        (void*)hkPhysicsSolve);
+    PhysicsSolve = PhysicsSolveHook.original<__int64(__fastcall*)(__int64, __int64, char, __int64)>();
+
+    static auto setsndmixerHook = safetyhook::create_inline(
+        (void*)FindSignature("soundsystem.dll", signatures::setsndmixer),
+        (void*)hksetsndmixer);
+    setsndmixer = setsndmixerHook.original<void(__fastcall*)(const char*, const char*, float, __int64)>();
+
+    static auto StopAllSoundsHook = safetyhook::create_inline(
+        (void*)FindSignature("soundsystem.dll", signatures::StopAllSounds),
+        (void*)hkStopAllSounds);
+    StopAllSounds = StopAllSoundsHook.original<void (*)()>();
+
+    static auto UpdateAnimGraph2Hook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::UpdateAnimGraph2),
+        (void*)hkUpdateAnimGraph2);
+    UpdateAnimGraph2 = UpdateAnimGraph2Hook.original<__int64(__fastcall*)(__int64, unsigned int)>();
+
+    static auto LegsHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::DrawLegs),
+        (void*)hkLegs);
+    Legs = LegsHook.original<void(__fastcall*)(__int64*, __int64*, __int64, __int64, __int64)>();
+
+    static auto SetAttributeNameHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::SetAttributeName),
+        (void*)hkSetAttributeName);
+    SetAttributeName = SetAttributeNameHook.original<void (*)(__int64, const char*, float)>();
+
+    static auto SceneNodesHook = safetyhook::create_inline(
+        (void*)FindSignature("worldrenderer.dll", signatures::SceneNode),
+        (void*)hkSceneNodes);
+    SceneNodes = SceneNodesHook.original<void(__fastcall*)(int**, __int64, __int64)>();
+
+    static auto PostDataUpdateHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::PostDataUpdate),
+        (void*)hkPostDataUpdate);
+    PostDataUpdate = PostDataUpdateHook.original<void(__fastcall*)(__int64, unsigned int)>();
+
+    static auto DemoStartHook = safetyhook::create_inline(
+        (void*)FindSignature("engine2.dll", signatures::DemoStart),
+        (void*)hkDemoStart);
+    DemoStart = DemoStartHook.original<__int64(__fastcall*)(__int64, const char*, char, void*)>();
+
+    static auto DemoFileEndHook = safetyhook::create_inline(
+        (void*)FindSignature("engine2.dll", signatures::DemoEnd),
+        (void*)hkDemoFileEnd);
+    DemoFileEnd = DemoFileEndHook.original<__int64(__fastcall*)(__int64, __int64, __int64)>();
+
+    static auto LoadLightmapHook = safetyhook::create_inline(
+        (void*)FindSignature("worldrenderer.dll", signatures::LoadLightmap),
+        (void*)hkLoadLightmap);
+    LoadLightmap = LoadLightmapHook.original<__int64(__fastcall*)(void*, __int64, char)>();
+
+    static auto UpdateWorldHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::UpdateWorld),
+        (void*)hkUpdateWorld);
+    UpdateWorld = UpdateWorldHook.original<__int64(__fastcall*)(__int64, __int64)>();
+
+    static auto PrecacheHook = safetyhook::create_inline(
+        (void*)FindSignature("resourcesystem.dll", signatures::Precache),
+        (void*)hkPrecache);
+    Precache = PrecacheHook.original<__int64(__fastcall*)(__int64*, __int64, const char*)>();
+
+    static auto CBufferString_InsertHook = safetyhook::create_inline(
+        (void*)GetProcAddress(
+            GetModuleHandleW(L"tier0.dll"),
+            "?Insert@CBufferString@@QEAAPEBDHPEBDH_N@Z"),
+        (void*)hkCBufferString_Insert);
+    CBufferString_Insert = CBufferString_InsertHook.original<__int64*(__fastcall*)(__int64*, int, const char*, int, bool)>();
+
+    static auto SetWindowRelativeMouseModeHook = safetyhook::create_inline(
+        (void*)GetProcAddress(
+            GetModuleHandleW(L"SDL3.dll"),
+            "SDL_SetWindowRelativeMouseMode"),
+        (void*)hkSetWindowRelativeMouseMode);
+    SetWindowRelativeMouseMode = SetWindowRelativeMouseModeHook.original<__int64(__fastcall*)(void*, bool)>();
+
+    static auto FrameStageNotifyHook = safetyhook::create_inline(
+        (void*)(uintptr_t)clientvtable[36],
+        (void*)hkFrameStageNotify);
+
+    FrameStageNotify = FrameStageNotifyHook.original<void(__fastcall*)(void*, int)>();
 }

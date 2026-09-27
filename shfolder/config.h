@@ -120,6 +120,11 @@ namespace config
             inline float down = 0;
             inline float distance = 1;
             inline float fov = 60;
+
+            inline float scale_bob_x = 1;
+            inline float scale_bob_y = 1;
+            inline float scale_bob_z = 1;
+
         }
     }
 
@@ -387,6 +392,9 @@ namespace config
         out << graphics::weather << '\n';
         out << graphics::enablesun << '\n';
         out << graphics::enableskybox << '\n';
+        out << gameplay::viewmodel::scale_bob_x << '\n';
+        out << gameplay::viewmodel::scale_bob_y << '\n';
+        out << gameplay::viewmodel::scale_bob_z << '\n';
         saveskinconfig();
     }
 
@@ -509,6 +517,9 @@ namespace config
         in >> graphics::weather;
         in >> graphics::enablesun;
         in >> graphics::enableskybox;
+        in >> gameplay::viewmodel::scale_bob_x;
+        in >> gameplay::viewmodel::scale_bob_y;
+        in >> gameplay::viewmodel::scale_bob_z;
 
         refreshskinconfigs();
 

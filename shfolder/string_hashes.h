@@ -93,6 +93,8 @@ namespace string_hashes
         fnv1a_64("weapons/models/xm1014/weapon_shotgun_xm1014.vmdl")
     };
 
+    inline uint64_t particles_snow = fnv1a_64("particles/snow.vpcf");
+
     inline uint64_t Retro = fnv1a_64("Retro");
     inline uint64_t Bloom = fnv1a_64("Bloom");
     inline uint64_t Deepdream = fnv1a_64("Deepdream");

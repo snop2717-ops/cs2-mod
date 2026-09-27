@@ -9,7 +9,6 @@
 // add headers that you want to pre-compile here
 #define UNKNOWNCHEATS 0
 
-#include <MinHook.h>
 #include "GUI/d3d11_impl.h"
 #include <d3d11.h>
 #include <assert.h>
@@ -41,7 +40,7 @@
 #include "cs2-sdk/Include.h"
 #include "worldrenderer_dll.hpp"
 using namespace cs2_sdk;
-
+#include "safetyhook/safetyhook.hpp"
 #include <limits>
 #include <unordered_map>
 #include <d3dcompiler.h>
@@ -63,6 +62,7 @@ using namespace cs2_sdk;
 #include <imgui_internal.h>
 #include <wrl/client.h>
 
+
 #include "utilities.h"
 #include "hooks.h"
 #include "sounds.h"
@@ -70,5 +70,4 @@ using namespace cs2_sdk;
 #include "string_hashes.h"
 #include "fog.h"
 #include "world.h"
-#include "weather_particles.h"
 #endif // PCH_H

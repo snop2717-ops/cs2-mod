@@ -1,11 +1,11 @@
 ﻿#include "pch.h"
 
 
-bool lastAttack2 = false;
 bool switchslot = false;
 bool lastAttack = false; // put this with your other globals
 int attackFrames = 0;    // global / static
 bool startSniper = false;
+
 bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* pCmd)
 {
 
@@ -80,16 +80,6 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
         uintptr_t econ = (uintptr_t)weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
         WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
 
-        if (config::gameplay::antihold)
-        {
-            if (weaponID != WeaponID::WEAPON_C4)
-            {
-                pCmd->nButtons.nValue &= ~(int)InputBitMask_t::IN_ATTACK;
-                pCmd->nButtons.nValueScroll &= ~(int)InputBitMask_t::IN_ATTACK;
-                pCmd->nButtons.nValueChanged &= ~(int)InputBitMask_t::IN_ATTACK;
-            }
-        }
-
         if (config::gameplay::awp3_1slot)
         {
 
@@ -104,7 +94,7 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
                     else
                     {
                         startSniper = false;
-                        attackFrames = 0; // reset when you release attack
+                        attackFrames = 0;
                     }
                 }
 

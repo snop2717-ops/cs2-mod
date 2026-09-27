@@ -79,7 +79,6 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
                 if (config::graphics::rain_enable)
                 {
                     DoRain(localPawn, ParticleManager);
-                    UpdateRainSound();
                 }
 
                 if (ChangedRain)
@@ -311,19 +310,6 @@ void ClearRain(__int64& ParticleManager)
     nextRainPlay = 0;
     ChangedRain = false;
     hooks::StopAllSounds();
-}
-
-void UpdateRainSound()
-{
-    uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
-
-    float& currentTime = *(float*)(globalvars + 0x30);
-
-    if (currentTime >= nextRainPlay)
-    {
-        hooks::Playsound("sounds/diagnostics/rain_light_lp_01");
-        nextRainPlay = currentTime + (29.323062f * 60);
-    }
 }
 
 void UpdateSkins(uintptr_t& player)

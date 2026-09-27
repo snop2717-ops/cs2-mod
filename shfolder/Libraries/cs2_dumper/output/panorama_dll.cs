@@ -1,5 +1,5 @@
 // Generated using https://github.com/a2x/cs2-dumper
-// 2026-09-25 12:14:14.504698900 UTC
+// 2026-09-26 07:19:39.740437100 UTC
 
 namespace CS2Dumper.Schemas {
     // Module: panorama.dll

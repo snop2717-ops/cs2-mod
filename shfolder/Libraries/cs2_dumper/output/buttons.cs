@@ -1,24 +1,24 @@
 // Generated using https://github.com/a2x/cs2-dumper
-// 2026-09-25 12:14:14.504698900 UTC
+// 2026-09-26 07:19:39.740437100 UTC
 
 namespace CS2Dumper {
     // Module: client.dll
     public static class Buttons {
-        public const nint attack = 0x222E0C0;
-        public const nint attack2 = 0x222E150;
-        public const nint back = 0x222E390;
-        public const nint duck = 0x222E660;
-        public const nint forward = 0x222E300;
-        public const nint jump = 0x222E5D0;
-        public const nint left = 0x222E420;
-        public const nint lookatweapon = 0x2573A60;
-        public const nint reload = 0x222E030;
-        public const nint right = 0x222E4B0;
-        public const nint showscores = 0x2573940;
-        public const nint sprint = 0x222DFA0;
-        public const nint turnleft = 0x222E1E0;
-        public const nint turnright = 0x222E270;
-        public const nint use = 0x222E540;
-        public const nint zoom = 0x25739D0;
+        public const nint attack = 0x22300C0;
+        public const nint attack2 = 0x2230150;
+        public const nint back = 0x2230390;
+        public const nint duck = 0x2230660;
+        public const nint forward = 0x2230300;
+        public const nint jump = 0x22305D0;
+        public const nint left = 0x2230420;
+        public const nint lookatweapon = 0x2575AD0;
+        public const nint reload = 0x2230030;
+        public const nint right = 0x22304B0;
+        public const nint showscores = 0x25759B0;
+        public const nint sprint = 0x222FFA0;
+        public const nint turnleft = 0x22301E0;
+        public const nint turnright = 0x2230270;
+        public const nint use = 0x2230540;
+        public const nint zoom = 0x2575A40;
     }
 }
