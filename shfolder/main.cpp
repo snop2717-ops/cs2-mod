@@ -189,8 +189,9 @@ DWORD WINAPI main(LPVOID hModule)
         cs2_sdk::offsets::loadinterfaces();
 
         hooks::load();
+        convars::init();
         config::load();
-
+        
         static std::string weather_particles = GetcsgoPath() + "\\particles";
         particles::save(weather_particles);
 

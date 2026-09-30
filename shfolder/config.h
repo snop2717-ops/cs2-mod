@@ -72,6 +72,8 @@ namespace config
         inline bool enablesun = true;
 
         inline bool fog_enable = false;
+        inline bool fog_cubemap = true;
+        inline bool fog_colorful = false;
         inline float fog_density = 1;
         inline Vector fog_color = { 1, 1, 1 };
         inline float fog_start = 0;
@@ -395,6 +397,9 @@ namespace config
         out << gameplay::viewmodel::scale_bob_x << '\n';
         out << gameplay::viewmodel::scale_bob_y << '\n';
         out << gameplay::viewmodel::scale_bob_z << '\n';
+        out << graphics::fog_colorful << '\n';
+        out << graphics::fog_cubemap << '\n';
+        
         saveskinconfig();
     }
 
@@ -520,6 +525,8 @@ namespace config
         in >> gameplay::viewmodel::scale_bob_x;
         in >> gameplay::viewmodel::scale_bob_y;
         in >> gameplay::viewmodel::scale_bob_z;
+        in >> graphics::fog_colorful;
+        in >> graphics::fog_cubemap;
 
         refreshskinconfigs();
 

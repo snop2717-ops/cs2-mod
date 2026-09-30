@@ -31,6 +31,7 @@ namespace signatures
     inline const char* GetViewModelOffsets = "40 55 53 56 41 56 41 57 48 8B EC";
     inline const char* CalcSniperSens = "48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 48 83 EC ? 48 8B B9 ? ? ? ? 48 8B F1";
     inline const char* CalcViewModel = "48 8B C4 55 56 57 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 48 8B F9";
+    inline const char* RenderGame = "48 89 54 24 ? 55 53 56 57 41 54 41 56 48 8D AC 24 ? ? ? ? B8";
     inline const char* DrawScope = "48 8B C4 53 57 48 83 EC ? 48 8B FA";
     inline const char* OverrideView = "40 53 57 48 83 EC ? 48 8B FA E8";
     inline const char* CanDrawCrosshair = "48 89 5C 24 ? 57 48 83 EC ? 48 8B D9 E8 ? ? ? ? 48 85 C0";
@@ -46,6 +47,7 @@ namespace signatures
     inline const char* BuildModern = "48 85 C9 0F 84 ? ? ? ? 48 8B C4 48 89 50";
     inline const char* Regenerateweaponskins = "48 83 EC ? E8 ? ? ? ? 48 85 C0 0F 84 ? ? ? ? ? ? ? 48 8B C8";
     inline const char* SetParticleControlPoint = "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? F3 0F 10 1D ?? ?? ?? ?? 41 8B F8 8B DA 4C 8D 05";
+
     inline const char* CreateParticleEffect = "4C 8B DC 53 48 81 EC ?? ?? ?? ?? F2 0F 10 05";
     inline const char* GetParticleManager = "48 8B 05 ? ? ? ? C3 ? ? ? ? ? ? ? ? 48 89 5C 24 ? 57 B8";
     inline const char* GetModelPath = "48 89 5C 24 ? 57 48 83 EC ? 48 8B 41 ? 48 8B DA 33 FF ? ? ? 48 85 D2 74 ? 48 8B 40 ? 4C 63 05 ? ? ? ? 48 8B 88 ? ? ? ? ? ? ? ? ? B9 ? ? ? ? 66 3B C1 74 ? ? ? ? ? EB ? 48 8B CF 48 85 C9 74 ? 48 8B 49 ? ? ? ? FF 50 ? 48 85 C0 74 ? ? ? ? 48 8B B8";
@@ -83,6 +85,7 @@ namespace signatures
     // TIER0.DLL
     inline const char* FindConVar = "40 53 55 56 41 56 41 57 48 83 EC ? 49 8B D8 48 8D B1 ? ? ? ? 4C 8B F2 48 8B E9 FF 15 ? ? ? ? 8B D0 39 46 ? 75 ? 66 FF 46 ? EB ? ? ? 90 85 C0 75 ? B9 ? ? ? ? ? ? ? ? 75 ? 66 C7 46 ? ? ? 89 56 ? EB ? 48 8B CE E8 ? ? ? ? 41 BF ? ? ? ? 48 89 7C 24 ? 4C 89 6C 24 ? 66 41 3B DF 74 ? 41 BD ? ? ? ? 66 44 85 6D";
     // SCENESYSTEM.DLL
+    inline const char* GetFog = "48 85 C9 0F 84 ? ? ? ? 48 89 5C 24 ? 48 89 74 24";
     inline const char* GetConvar4 = "4C 8B 49 ? 49 8B 49";
     inline const char* GetConvar5 = "4C 8B DC 53 48 81 EC ? ? ? ? 0F 57 C0";
     inline const char* ChangeWorldSkyBox = "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 0D ?? ?? ?? ?? 48 8B DA";

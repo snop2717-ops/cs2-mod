@@ -26,6 +26,10 @@ inline void UpdateFogs()
                 *(float*)(ent + cs2_dumper::schemas::client_dll::C_PlayerVisibility::m_flVisibilityStrength) = 0;
                 hooks::PostDataUpdate(ent, 1);
             }
+            if (hash == string_hashes::env_cubemap_fog)
+            {
+                *(bool*)(ent + cs2_dumper::schemas::client_dll::C_EnvCubemapFog::m_bActive) = config::graphics::fog_cubemap;
+            }
             if (hash == string_hashes::env_gradient_fog)
             {
                 *(bool*)(ent + cs2_dumper::schemas::client_dll::C_GradientFog::m_bIsEnabled) = config::graphics::fog_enable;
@@ -39,10 +43,6 @@ inline void UpdateFogs()
                 *(float*)(ent + cs2_dumper::schemas::client_dll::C_GradientFog::m_flFogMaxOpacity) = config::graphics::fog_density;
                 *(Color*)(ent + cs2_dumper::schemas::client_dll::C_GradientFog::m_fogColor) = { (uint8_t)((float)config::graphics::fog_color.x * 255.f), (uint8_t)((float)config::graphics::fog_color.y * 255.f), (uint8_t)((float)config::graphics::fog_color.z * 255.f), 255 };
                 hooks::PostDataUpdate(ent, 1);
-            }
-            if (strstr(classname, "wind"))
-            {
-                std::println("{}", classname);
             }
         }
     }

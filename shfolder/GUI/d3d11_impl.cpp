@@ -355,7 +355,6 @@ namespace
 
 
         if (ImGui::Checkbox("Decals", &config::graphics::enabledecals)) config::save();
-        if (ImGui::Checkbox("Water effects", &config::graphics::enablewaterEffects)) config::save();
         if (ImGui::Checkbox("Physics", &config::graphics::enablephysics)) config::save();
         ImGui::PushItemFlag(ImGuiItemFlags_Disabled, config::gui::indirect_grayed);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, config::gui::indirect_grayed ? ImGui::GetStyle().Alpha * 0.5f : ImGui::GetStyle().Alpha * 1.f);
@@ -615,6 +614,16 @@ if (currentshader == string_hashes::Retro)
             UpdateSky();
             config::save();
 
+        }
+        if (ImGui::Checkbox("Enable Cubemap Fog ", &config::graphics::fog_cubemap))
+        {
+            config::save();
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Makes fog more realistic, recommended");
+        if (ImGui::Checkbox("Enable Colorful Fog ", &config::graphics::fog_colorful))
+        {
+            config::save();
         }
         if (ImGui::Checkbox("Enable Fog Player", &config::graphics::fog_player))
         {

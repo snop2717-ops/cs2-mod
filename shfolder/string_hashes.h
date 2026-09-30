@@ -38,6 +38,8 @@ namespace string_hashes
     inline uint64_t env_sky = fnv1a_64("env_sky");
     inline uint64_t env_player_visibility = fnv1a_64("env_player_visibility");
     inline uint64_t env_gradient_fog = fnv1a_64("env_gradient_fog");
+    inline uint64_t env_cubemap_fog = fnv1a_64("env_cubemap_fog");
+    inline uint64_t env_fog_controller = fnv1a_64("env_fog_controller");
     inline uint64_t env_wind = fnv1a_64("env_wind");
     // bullets
     inline uint64_t weapon_tracers_assrifle = fnv1a_64("particles/weapons/cs_weapon_fx/weapon_tracers_assrifle.vpcf");

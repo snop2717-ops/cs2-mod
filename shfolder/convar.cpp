@@ -7,6 +7,7 @@ __int64 __fastcall hooks::hkgetconvar(__int64 a1, int a2)
     const char* name = **(const char***)((uint64_t)a1 + 0x8);
     if (!name)
         return getconvar(a1, a2);
+    std::println("{}", name);
     uint64_t hash = fnv1a_64(name);
 
     if (hash == string_hashes::r_csgo_postprocess_enable) 

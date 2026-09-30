@@ -59,6 +59,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="config.h" />
+    <ClInclude Include="convars.h" />
     <ClInclude Include="fog.h" />
     <ClInclude Include="GUI\d3d11_impl.h" />
     <ClInclude Include="GUI\Fonts.h" />

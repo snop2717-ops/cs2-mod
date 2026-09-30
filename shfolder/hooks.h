@@ -1,6 +1,8 @@
 ﻿#pragma once
 #include "pch.h"
 #include <iostream>
+#include <string>
+#include <iomanip>
 
 inline bool ChangedRain = false;
 inline bool ChangedGloves = false;
@@ -9,48 +11,6 @@ void ApplyStickers(uintptr_t& econ);
 
 namespace hooks
 {
-    inline SafetyHookInline GetViewModelOffsetHook;
-    inline SafetyHookInline CalcSniperSensHook;
-    inline SafetyHookInline CalcViewModelHook;
-    inline SafetyHookInline DrawScopeHook;
-    inline SafetyHookInline OverrideViewHook;
-    inline SafetyHookInline CanDrawCrosshairHook;
-    inline SafetyHookInline InitParticlesHook;
-    inline SafetyHookInline ProcessInputHook;
-    inline SafetyHookInline SetModelHook;
-    inline SafetyHookInline UpdateSubClassHook;
-    inline SafetyHookInline SetBodyGroupHook;
-
-    inline SafetyHookInline ConstructPaintKitInstanceHook;
-    inline SafetyHookInline ConstructPaintKitInstance2Hook;
-    inline SafetyHookInline GetModelPathHook;
-    inline SafetyHookInline RegerateweaponskinsHook;
-    inline SafetyHookInline CreateParticleEffectHook;
-    inline SafetyHookInline SetParticleControlPointHook;
-    inline SafetyHookInline GetParticleManagerHook;
-    inline SafetyHookInline RemoveParticleHook;
-    inline SafetyHookInline CanViewModelRainHook;
-    inline SafetyHookInline PlaysoundHook;
-    inline SafetyHookInline GetConvar4Hook;
-    inline SafetyHookInline GetLocalPlayerHook;
-    inline SafetyHookInline CreateDecalHook;
-    inline SafetyHookInline PhysicsSolveHook;
-    inline SafetyHookInline setsndmixerHook;
-    inline SafetyHookInline StopAllSoundsHook;
-    inline SafetyHookInline UpdateAnimGraph2Hook;
-    inline SafetyHookInline LegsHook;
-    inline SafetyHookInline SetAttributeNameHook;
-    inline SafetyHookInline SceneNodesHook;
-    inline SafetyHookInline PostDataUpdateHook;
-    inline SafetyHookInline DemoStartHook;
-    inline SafetyHookInline DemoFileEndHook;
-    inline SafetyHookInline LoadLightmapHook;
-    inline SafetyHookInline UpdateWorldHook;
-    inline SafetyHookInline PrecacheHook;
-    inline SafetyHookInline CBufferString_InsertHook;
-    inline SafetyHookInline SetWindowRelativeMouseModeHook;
-    inline SafetyHookInline FrameStageNotifyHook;
-
     inline bool Scoped = false;
     inline float Currentfov = 0;
     void load();
@@ -72,6 +32,67 @@ namespace hooks
     {
         return Precache(a1, a2, a3);
     }
+    inline __int64(__fastcall* RenderGame)(unsigned __int64 a1, unsigned __int64 a2);
+    inline __int64 __fastcall hkRenderGame(unsigned __int64 a1, unsigned __int64 a2)
+    {
+        float old1 = *(float*)(convars::fog_density + 88);
+        float old2 = *(float*)(convars::fog_start + 88);
+        float old3 = *(float*)(convars::fog_end + 88);
+        float old4 = *(float*)(convars::fog_exponent + 88);
+        bool old5 = *(bool*)(convars::fog_override_enable + 88);
+        bool old6 = *(bool*)(convars::direct_light + 88);
+        bool old7 = *(bool*)(convars::indirect_light + 88);
+
+        *(float*)(convars::fog_density + 88) = config::graphics::fog_density;
+        *(float*)(convars::fog_start + 88) = config::graphics::fog_start;
+        *(float*)(convars::fog_end + 88) = config::graphics::fog_end;
+        *(float*)(convars::fog_exponent + 88) = 1;
+        *(bool*)(convars::fog_override_enable + 88) = config::graphics::fog_enable;
+        *(bool*)(convars::direct_light + 88) = config::graphics::enableplayershadows;
+        *(bool*)(convars::indirect_light + 88) = config::graphics::enableindirectlighting;
+
+        __int64 result = RenderGame(a1, a2);
+
+        *(float*)(convars::fog_density + 88) = old1;
+        *(float*)(convars::fog_start + 88) = old2;
+        *(float*)(convars::fog_end + 88) = old3;
+        *(float*)(convars::fog_exponent + 88) = old4;
+        *(bool*)(convars::fog_override_enable + 88) = old5;
+        *(bool*)(convars::direct_light + 88) = old6;
+        *(bool*)(convars::indirect_light + 88) = old7;
+
+        return result;
+    }
+    inline __int64 (__fastcall* PostProcess)(__int64 a1);
+    inline __int64 __fastcall hkPostProcess(__int64 a1)
+    {
+        return config::graphics::enablepostprocessing ? PostProcess(a1) : 0;
+    }
+
+     inline __int64 (__fastcall* GetFog)(float* a1, __m128* a2, char a3, char a4, float* a5);
+    inline __int64 __fastcall hkGetFog(float* a1, __m128* a2, char a3, char a4, float* a5)
+    {
+        bool old_override = *(bool*)(convars::fog_override + 88);
+        float old_hdr = *(float*)(convars::fog_hdr + 88);
+        Vector old_color = *(Vector*)(convars::fog_color + 88);
+        __m128 old_hdr2 = *(__m128*)(convars::fog_hdr2 + 88);
+
+        *(bool*)(convars::fog_override + 88) = true;
+        if (!config::graphics::fog_colorful)
+        *(__m128*)(convars::fog_hdr2 + 88) = _mm_set1_ps(1.0f);
+        *(float*)(convars::fog_hdr + 88) = 1.f;
+        *(Vector*)(convars::fog_color + 88) = { config::graphics::fog_color.x, config::graphics::fog_color.y, config::graphics::fog_color.z };
+
+        __int64 result = GetFog(a1, a2, a3, a4, a5);
+
+        *(bool*)(convars::fog_override + 88) = old_override;
+        *(float*)(convars::fog_hdr + 88) = old_hdr;
+        *(Vector*)(convars::fog_color + 88) = old_color;
+        if (!config::graphics::fog_colorful)
+        *(__m128*)(convars::fog_hdr2 + 88) = old_hdr2;
+
+        return result;
+    }
 
     inline __int64*(__fastcall* CBufferString_Insert)(__int64* self, int a2, const char* a3, int a4, bool a5);
     inline __int64* __fastcall hkCBufferString_Insert(__int64* self, int a2, const char* a3, int a4, bool a5)
@@ -79,7 +100,7 @@ namespace hooks
         return CBufferString_Insert(self, a2, a3, a4, a5);
     }
 
-        inline __int64(__fastcall* DemoStart)(__int64 a1, const char* a2, char a3, void* a4);
+    inline __int64(__fastcall* DemoStart)(__int64 a1, const char* a2, char a3, void* a4);
     inline __int64 __fastcall hkDemoStart(__int64 a1, const char* a2, char a3, void* a4)
     {
         Demo = true;
@@ -113,7 +134,6 @@ namespace hooks
         __int64 a7,
         int a8);
 
-
     inline __int64(__fastcall* LoadLightmap)(void* a1, __int64 a2, char a3);
     inline __int64 __fastcall hkLoadLightmap(void* a1, __int64 a2, char a3)
     {
@@ -138,20 +158,20 @@ namespace hooks
 
         return config::gameplay::updateworld ? UpdateWorld(a1, a2) : 0;
     }
-    inline __int64(__fastcall* RenderPostProcess)(__int64 a1, __m128 *a2, char a3, __int64 a4, __int64 a5, __int64 a6, char a7);
-    inline __int64 __fastcall hkRenderPostProcess(__int64 a1, __m128 *a2, char a3, __int64 a4, __int64 a5, __int64 a6, char a7)
+    inline __int64(__fastcall* RenderPostProcess)(__int64 a1, __m128* a2, char a3, __int64 a4, __int64 a5, __int64 a6, char a7);
+    inline __int64 __fastcall hkRenderPostProcess(__int64 a1, __m128* a2, char a3, __int64 a4, __int64 a5, __int64 a6, char a7)
     {
         if (!config::graphics::enablepostprocessing)
             return 0;
         return config::graphics::enablepostprocessing ? RenderPostProcess(a1, a2, a3, a4, a5, a6, a7) : 0;
     }
 
-        inline void(__fastcall* PostDataUpdate)(__int64 a1, unsigned int a2);
+    inline void(__fastcall* PostDataUpdate)(__int64 a1, unsigned int a2);
 
-        inline void __fastcall hkPostDataUpdate(__int64 a1, unsigned int a2)
-        {
-            PostDataUpdate(a1, a2);
-        }
+    inline void __fastcall hkPostDataUpdate(__int64 a1, unsigned int a2)
+    {
+        PostDataUpdate(a1, a2);
+    }
 
     inline __int64(__fastcall* UpdateAnimGraph2)(__int64 a1, unsigned int a2);
     inline __int64 __fastcall hkUpdateAnimGraph2(__int64 a1, unsigned int a2)
@@ -216,7 +236,7 @@ namespace hooks
     {
         return SetModel(a1, a2);
     }
-    inline void(* StopAllSounds)();
+    inline void (*StopAllSounds)();
     inline void hkStopAllSounds()
     {
         StopAllSounds();
@@ -228,7 +248,7 @@ namespace hooks
         return UpdateSkyBox(a1);
     }
 
-        inline void(__fastcall* UpdatePostProcess)(__int64 a1, void* a2);
+    inline void(__fastcall* UpdatePostProcess)(__int64 a1, void* a2);
     inline void __fastcall hkUpdatePostProcess(__int64 a1, void* a2)
     {
         if (config::graphics::enablepostprocessing)
@@ -236,11 +256,11 @@ namespace hooks
 
         UpdatePostProcess(a1, a2);
     }
-    inline void(__fastcall* Legs)(__int64 *a1, __int64 *a2, __int64 a3, __int64 a4, __int64 a5);
-    inline void __fastcall hkLegs(__int64 *a1, __int64 *a2, __int64 a3, __int64 a4, __int64 a5)
+    inline void(__fastcall* Legs)(__int64* a1, __int64* a2, __int64 a3, __int64 a4, __int64 a5);
+    inline void __fastcall hkLegs(__int64* a1, __int64* a2, __int64 a3, __int64 a4, __int64 a5)
     {
         if (config::graphics::removelocalplayerlegs)
-            return ;
+            return;
 
         Legs(a1, a2, a3, a4, a5);
     }
@@ -248,7 +268,7 @@ namespace hooks
     inline char(__fastcall* CanViewModelRain)(__int64 a1);
     char __fastcall hkCanViewModelRain(__int64 a1);
 
-    inline void(* SetAttributeName)(__int64 a1, const char* a2, float a3);
+    inline void (*SetAttributeName)(__int64 a1, const char* a2, float a3);
     inline void hkSetAttributeName(__int64 a1, const char* a2, float a3)
     {
         if (strstr(a2, "sticker slot") && config::gameplay::stickers)

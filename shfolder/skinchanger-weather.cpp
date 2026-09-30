@@ -136,8 +136,6 @@ CPaintKit* __fastcall hooks::hkConstructPaintKitInstance(__int64 a1, int a2)
         }
     }
 
-    weaponID = (WeaponID)-1;
-
     return ConstructPaintKitInstance(a1, a2);
 }
 
@@ -233,9 +231,6 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
             }
         }
     }
-
-    UpdateSubClass(a1);
-
     if (IsNonPistolGun(weaponID) && config::gameplay::selected_weaponmodel != 0)
     { 
         *(int*)((uintptr_t)a1 + cs2_dumper::schemas::client_dll::C_BaseEntity::m_nSubclassID) = kWeapons[config::gameplay::selected_weaponmodel].subclassID;

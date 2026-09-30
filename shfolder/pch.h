@@ -62,12 +62,13 @@ using namespace cs2_sdk;
 #include <imgui_internal.h>
 #include <wrl/client.h>
 
-
 #include "utilities.h"
+#include "convars.h"
 #include "hooks.h"
 #include "sounds.h"
 #include "sky.h"
 #include "string_hashes.h"
 #include "fog.h"
 #include "world.h"
+
 #endif // PCH_H
