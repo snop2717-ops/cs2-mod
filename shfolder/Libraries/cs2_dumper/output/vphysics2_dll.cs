@@ -1,5 +1,5 @@
 // Generated using https://github.com/a2x/cs2-dumper
-// 2026-09-29 12:52:15.172033900 UTC
+// 2026-10-06 06:58:22.576223100 UTC
 
 namespace CS2Dumper.Schemas {
     // Module: vphysics2.dll

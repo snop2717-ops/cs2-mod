@@ -61,6 +61,7 @@
     <ClInclude Include="config.h" />
     <ClInclude Include="convars.h" />
     <ClInclude Include="fog.h" />
+    <ClInclude Include="GameOvelayRenderer64dll.h" />
     <ClInclude Include="GUI\d3d11_impl.h" />
     <ClInclude Include="GUI\Fonts.h" />
     <ClInclude Include="GUI\IconsPhosphor.h" />
@@ -110,7 +111,6 @@
     <ClInclude Include="GUI\win32_impl.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="convar.cpp" />
     <ClCompile Include="GUI\d3d11_impl.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Use</PrecompiledHeader>
     </ClCompile>
@@ -164,6 +164,7 @@
     <ClCompile Include="GUI\win32_impl.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="packages.config" />
     <None Include="shfolder.def" />
   </ItemGroup>
   <ItemGroup>
@@ -175,5 +176,12 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
     <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
+    <Import Project="..\packages\nlohmann.json.3.12.0\build\native\nlohmann.json.targets" Condition="Exists('..\packages\nlohmann.json.3.12.0\build\native\nlohmann.json.targets')" />
   </ImportGroup>
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\packages\nlohmann.json.3.12.0\build\native\nlohmann.json.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\nlohmann.json.3.12.0\build\native\nlohmann.json.targets'))" />
+  </Target>
 </Project>

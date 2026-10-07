@@ -42,7 +42,7 @@ namespace hooks
         bool old5 = *(bool*)(convars::fog_override_enable + 88);
         bool old6 = *(bool*)(convars::direct_light + 88);
         bool old7 = *(bool*)(convars::indirect_light + 88);
-
+        bool old8 = *(bool*)(convars::postprocess_enable + 88);
         *(float*)(convars::fog_density + 88) = config::graphics::fog_density;
         *(float*)(convars::fog_start + 88) = config::graphics::fog_start;
         *(float*)(convars::fog_end + 88) = config::graphics::fog_end;
@@ -50,6 +50,12 @@ namespace hooks
         *(bool*)(convars::fog_override_enable + 88) = config::graphics::fog_enable;
         *(bool*)(convars::direct_light + 88) = config::graphics::enableplayershadows;
         *(bool*)(convars::indirect_light + 88) = config::graphics::enableindirectlighting;
+        *(bool*)(convars::postprocess_enable + 88) = config::graphics::enablepostprocessing;
+        
+        *(float*)(cs2_sdk::offsets::engineBase + 0x61CFD8) = 255;
+        *(float*)(cs2_sdk::offsets::engineBase + 0x61CFDC) = 255;
+        *(float*)(cs2_sdk::offsets::engineBase + 0x61CFE0) = 255;
+
 
         __int64 result = RenderGame(a1, a2);
 
@@ -60,6 +66,7 @@ namespace hooks
         *(bool*)(convars::fog_override_enable + 88) = old5;
         *(bool*)(convars::direct_light + 88) = old6;
         *(bool*)(convars::indirect_light + 88) = old7;
+        *(bool*)(convars::postprocess_enable + 88) = old8;
 
         return result;
     }
@@ -67,6 +74,11 @@ namespace hooks
     inline __int64 __fastcall hkPostProcess(__int64 a1)
     {
         return config::graphics::enablepostprocessing ? PostProcess(a1) : 0;
+    }
+    inline __int64(__fastcall* RenderScope)(__int64 a1, __int64** a2, int a3, int a4);
+    inline __int64 __fastcall hkRenderScope(__int64 a1, __int64** a2, int a3, int a4)
+    {
+        return config::graphics::enablepostprocessing ? RenderScope(a1, a2, a3, a4) : 0;
     }
 
      inline __int64 (__fastcall* GetFog)(float* a1, __m128* a2, char a3, char a4, float* a5);
@@ -98,6 +110,18 @@ namespace hooks
     inline __int64* __fastcall hkCBufferString_Insert(__int64* self, int a2, const char* a3, int a4, bool a5)
     {
         return CBufferString_Insert(self, a2, a3, a4, a5);
+    }
+
+inline void (__fastcall *GetCon)(__int64 a1, unsigned int a2, __int64* a3);
+inline void __fastcall hkGetCon(__int64 a1, unsigned int a2, __int64* a3)
+{
+    const char* name = **(const char***)((uint64_t)a1 + 0x8);
+    if (!name)
+        return hkGetCon(a1, a2, a3);
+
+    std::println("{}", name);
+
+    return GetCon(a1, a2, a3);
     }
 
     inline __int64(__fastcall* DemoStart)(__int64 a1, const char* a2, char a3, void* a4);
@@ -158,12 +182,11 @@ namespace hooks
 
         return config::gameplay::updateworld ? UpdateWorld(a1, a2) : 0;
     }
-    inline __int64(__fastcall* RenderPostProcess)(__int64 a1, __m128* a2, char a3, __int64 a4, __int64 a5, __int64 a6, char a7);
-    inline __int64 __fastcall hkRenderPostProcess(__int64 a1, __m128* a2, char a3, __int64 a4, __int64 a5, __int64 a6, char a7)
+    inline __int64 (__fastcall* playsound)(const char* a1, __int64 a2);
+    inline __int64 __fastcall hkplaysound(const char* a1, __int64 a2)
     {
-        if (!config::graphics::enablepostprocessing)
-            return 0;
-        return config::graphics::enablepostprocessing ? RenderPostProcess(a1, a2, a3, a4, a5, a6, a7) : 0;
+        std::println("{}", a1);
+        return playsound(a1, a2);
     }
 
     inline void(__fastcall* PostDataUpdate)(__int64 a1, unsigned int a2);

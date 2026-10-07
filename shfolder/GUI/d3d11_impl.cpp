@@ -617,6 +617,8 @@ if (currentshader == string_hashes::Retro)
         }
         if (ImGui::Checkbox("Enable Cubemap Fog ", &config::graphics::fog_cubemap))
         {
+            UpdateFogs();
+            UpdateSky();
             config::save();
         }
         if (ImGui::IsItemHovered())

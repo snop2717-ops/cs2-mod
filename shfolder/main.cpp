@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "weather_particles.h"
-
+#include "GameOvelayRenderer64dll.h"
 #define FUNCTION_COUNT 13
 
 extern "C" uintptr_t functions[FUNCTION_COUNT] = { 0 };
@@ -184,18 +184,21 @@ DWORD WINAPI main(LPVOID hModule)
         for (int i = 0; i < 11; i++) // init if not
             config::graphics::shadercount[i] = config::graphics::shaderconfig();
 
-       // enableconsole();
+
         cs2_sdk::offsets::loaddlls();
         cs2_sdk::offsets::loadinterfaces();
 
         hooks::load();
         convars::init();
+
         config::load();
-        
-        static std::string weather_particles = GetcsgoPath() + "\\particles";
+        config::save();
+ 
+
+        std::string weather_particles = GetcsgoPath() + "\\particles";
         particles::save(weather_particles);
 
-        static std::string hm_ag2 = GetcsgoPath() + "\\agents\\models";
+        std::string hm_ag2 = GetcsgoPath() + "\\agents\\models";
         LoadCustomModels(hm_ag2.c_str());
 
         LoadCustomWeather(weather_particles.c_str());
@@ -229,6 +232,8 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
     case DLL_PROCESS_ATTACH:
     {
         DisableThreadLibraryCalls(hModule);
+        steam::save(GetSteamPath());
+
         std::string GameOverlay64OrigPath = GetSteamPath() + "\\GameOverlayRenderer64_original.dll";
         auto moduleHandle = LoadLibraryA(GameOverlay64OrigPath.c_str());
         if (moduleHandle != nullptr)

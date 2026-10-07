@@ -22,14 +22,15 @@ inline void UpdateSky()
             if (hash == string_hashes::env_sky)
             {
                 *(Color*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_vTintColor) = { (uint8_t)(config::graphics::skybox_color.x * 255.f), (uint8_t)(config::graphics::skybox_color.y * 255.f), (uint8_t)(config::graphics::skybox_color.z * 255.f), 255 };
+                *(Color*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_vTintColorLightingOnly) = { (uint8_t)(config::graphics::skybox_color.x * 255.f), (uint8_t)(config::graphics::skybox_color.y * 255.f), (uint8_t)(config::graphics::skybox_color.z * 255.f), 255 };
               
                 *(bool*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_bEnabled) = true;
                 if (config::graphics::fog_enable)
                 {
-                    *(float*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_flFogMaxEnd) = config::graphics::fog_end;
-                    *(float*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_flFogMaxStart) = config::graphics::fog_start;
-                    *(float*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_flFogMinEnd) = config::graphics::fog_end;
-                    *(float*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_flFogMinStart) = config::graphics::fog_start;
+                    *(float*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_flFogMaxEnd) = 1;
+                    *(float*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_flFogMaxStart) = 0;
+                    *(float*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_flFogMinEnd) = 1;
+                    *(float*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_flFogMinStart) = 0;
                     *(int32_t*)(ent + cs2_dumper::schemas::client_dll::C_EnvSky::m_nFogType) = 1;
                 }
 

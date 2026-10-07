@@ -13,11 +13,22 @@ void bobhookz(safetyhook::Context& ctx)
 {
     ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_z;
 }
+
+void skybox_fog(safetyhook::Context& ctx)
+{
+    *(float*)(ctx.rsp + 0x38) = 255;
+    *(float*)(ctx.rsp + 0x34) = 255;
+    *(float*)(ctx.rsp + 0x30) = 255;
+}
+
 void hooks::load()
 {
+
     static auto bobhook1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob1), bobhookx); 
     static auto bobhook3 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob2), bobhooky); 
     static auto bobhook2 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob3), bobhookz);
+
+    static auto CreateUpdateSceneObjectHook = safetyhook::create_mid((void*)(cs2_sdk::offsets::clientBase + 0xc0b6ca),skybox_fog);
 
         void** clientvtable = *(void***)cs2_sdk::offsets::interfaces::g_client;
 
@@ -40,7 +51,6 @@ void hooks::load()
         (void*)FindSignature("client.dll", signatures::DrawScope),
         (void*)hkDrawScope);
     DrawScope = DrawScopeHook.original<__int64(__fastcall*)(__int64, void*)>();
-
     
     static auto RenderGameHook = safetyhook::create_inline(
         (void*)FindSignature("engine2.dll", signatures::RenderGame),
@@ -206,20 +216,7 @@ void hooks::load()
         (void*)FindSignature("scenesystem.dll", signatures::GetFog),
         (void*)hkGetFog);
     GetFog = GetFogHook.original<__int64(__fastcall*)(float*, __m128*, char, char, float*)>();
-
-    static auto GetPostProcessHook = safetyhook::create_inline(
-        (void*)(cs2_sdk::offsets::clientBase + 0xCFFEA0),
-        (void*)hkPostProcess);
-    PostProcess = GetPostProcessHook.original<__int64(__fastcall*)(__int64)>();
-
-    //static auto CreateUpdateSceneObjectHook = safetyhook::create_inline(
-      //  (void*)(cs2_sdk::offsets::worldrendererbase + 0x1E920),
-       // (void*)hkUpdateSceneObject);
-    //UpdateSceneObject = CreateUpdateSceneObjectHook.original<__int64(__fastcall*)(AggregateSceneGroup_t** ppSceneGroupHandle,
-                              //                    RenderContext_t* pRenderContext,
-                                       //           uint64_t pTransformContext,
-                                            //      uint64_t pRenderPassInfo)>();
-
+ 
     static auto PrecacheHook = safetyhook::create_inline(
         (void*)FindSignature("resourcesystem.dll", signatures::Precache),
         (void*)hkPrecache);

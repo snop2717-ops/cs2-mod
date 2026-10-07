@@ -5,7 +5,7 @@ namespace signatures
 {
     // ENGINE2.DLL
     inline const char* GetConvar2 = "4C 8B 49 ? 49 8B 49 ? 4D 8D 41";
-
+    inline const char* RenderGame = "48 89 54 24 ? 55 53 56 57 41 54 41 56 48 8D AC 24 ? ? ? ? B8";
         // RESOURCESYSTEM.DLL
     inline const char* Precache = "40 53 55 57 48 81 EC 80 00 00 00 48 8B 01 49 8B E8 48 8B FA";
 
@@ -14,6 +14,7 @@ namespace signatures
     inline const char* bob1 = "F3 0F 59 05 ? ? ? ? F3 0F 10 0E";
     inline const char* bob2 = "F3 0F 59 05 ? ? ? ? F3 0F 10 56";
     inline const char* bob3 = "F3 41 0F 59 C3 F3 0F 58 46";
+    inline const char* sniperstencil = "EB ? 49 8B C5 4C 8D 46";
 
     inline const char* DrawLegs = "4C 8B DC 55 53 56 57 41 57";
     inline const char* RenderStencil = "45 85 C9 0F 84 ? ? ? ? 4C 8B DC";
@@ -29,9 +30,8 @@ namespace signatures
     inline const char* EventHandler = "40 55 53 56 57 41 56 41 57 48 8B EC 48 83 EC ? ? ? ? 4C 8B F9";
     inline const char* UpdateAnimGraph2 = "89 54 24 ? 48 89 4C 24 ? 55 57 41 54 41 55 41 57";
     inline const char* GetViewModelOffsets = "40 55 53 56 41 56 41 57 48 8B EC";
-    inline const char* CalcSniperSens = "48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 48 83 EC ? 48 8B B9 ? ? ? ? 48 8B F1";
+    inline const char* CalcSniperSens = "48 89 6C 24 ? 48 89 74 24 ? 57 48 83 EC ? 48 8B B9 ? ? ? ? 48 8B F1";
     inline const char* CalcViewModel = "48 8B C4 55 56 57 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 48 8B F9";
-    inline const char* RenderGame = "48 89 54 24 ? 55 53 56 57 41 54 41 56 48 8D AC 24 ? ? ? ? B8";
     inline const char* DrawScope = "48 8B C4 53 57 48 83 EC ? 48 8B FA";
     inline const char* OverrideView = "40 53 57 48 83 EC ? 48 8B FA E8";
     inline const char* CanDrawCrosshair = "48 89 5C 24 ? 57 48 83 EC ? 48 8B D9 E8 ? ? ? ? 48 85 C0";
@@ -59,7 +59,7 @@ namespace signatures
     inline const char* viewmodelshadow = "4C 89 44 24 ? 48 89 54 24 ? 48 89 4C 24 ? 55 41 55";
     // PARTICLES.DLL
     inline const char* InitParticles = "44 89 44 24 ? 89 54 24 ? 55 53";
-
+    
     // SOUNDSYSTEM.DLL
     inline const char* Playsound = "48 89 5C 24 ? 48 89 74 24 ? 48 89 7C 24 ? 55 48 8D 6C 24 ? 48 81 EC ? ? ? ? 33 F6 C7 45 ? ? ? ? ? 4C 8B C1";
     inline const char* GetConvar3 = "4C 8B 49 ? 49 8B 49 ? 4D 8D 41";

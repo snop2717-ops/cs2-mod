@@ -29,6 +29,7 @@ inline void UpdateFogs()
             if (hash == string_hashes::env_cubemap_fog)
             {
                 *(bool*)(ent + cs2_dumper::schemas::client_dll::C_EnvCubemapFog::m_bActive) = config::graphics::fog_cubemap;
+                hooks::PostDataUpdate(ent, 1);
             }
             if (hash == string_hashes::env_gradient_fog)
             {

@@ -1,6 +1,5 @@
 ﻿#pragma once
 #include "pch.h"
-#include <filesystem>
 
 std::string GetSteamPath();
 
@@ -140,52 +139,136 @@ namespace config
         inline float rain_volume = 0.5f;
     }
 
-    inline constexpr const char* File = "config.cfg";
+    inline constexpr const char* File = "config.json";
+
+    // ---------------------------------------------------------------
+    // JSON helpers
+    // `ptr` is a JSON pointer such as "/gameplay/fov".
+    // write() creates intermediate objects automatically.
+    // read() leaves the variable untouched if the key is missing or has
+    // the wrong type, so old/partial configs keep their defaults.
+    // ---------------------------------------------------------------
+    namespace detail
+    {
+        using json = nlohmann::json;
+
+        template <typename T>
+        inline void write(json& j, const char* ptr, const T& value)
+        {
+            j[json::json_pointer(ptr)] = value;
+        }
+
+        template <typename T>
+        inline void read(const json& j, const char* ptr, T& out)
+        {
+            try
+            {
+                const json::json_pointer p(ptr);
+                if (j.contains(p))
+                    out = j.at(p).get<T>();
+            }
+            catch (...)
+            {
+            }
+        }
+
+        inline json vec_to_json(const Vector& v)
+        {
+            return json::array({ v.x, v.y, v.z });
+        }
+
+        inline void vec_from_json(const json& j, const char* ptr, Vector& v)
+        {
+            try
+            {
+                const json::json_pointer p(ptr);
+                if (!j.contains(p))
+                    return;
+
+                const auto& a = j.at(p);
+                if (a.is_array() && a.size() >= 3)
+                {
+                    v.x = a[0].get<float>();
+                    v.y = a[1].get<float>();
+                    v.z = a[2].get<float>();
+                }
+            }
+            catch (...)
+            {
+            }
+        }
+
+        inline std::filesystem::path skinconfig_path()
+        {
+            return std::filesystem::path(GetSteamPath()) /
+                   (skinconfigs[currentskinconfigindex] + ".skinconfig");
+        }
+
+        inline bool write_file(const std::filesystem::path& path, const json& j)
+        {
+            std::ofstream out(path);
+            if (!out.is_open())
+                return false;
+
+            out << j.dump(4);
+            return true;
+        }
+
+        inline bool read_file(const std::filesystem::path& path, json& j)
+        {
+            std::ifstream in(path);
+            if (!in.is_open())
+                return false;
+
+            // allow_exceptions = false -> returns a discarded value on parse error
+            j = json::parse(in, nullptr, false);
+            return !j.is_discarded() && j.is_object();
+        }
+    }
 
     inline void saveskinconfig()
     {
+        using namespace detail;
+
         if (currentskinconfigindex < 0 ||
             currentskinconfigindex >= static_cast<int>(skinconfigs.size()))
             return;
 
-        std::filesystem::path path =
-            std::filesystem::path(GetSteamPath()) /
-            (skinconfigs[currentskinconfigindex] + ".skinconfig");
+        json j;
 
-        std::ofstream out(path);
+        j["currentagent"] = gameplay::currentagent;
+        j["selectedknife"] = gameplay::selectedknife;
+        j["selectedglove"] = gameplay::selectedglove;
 
-        if (!out.is_open())
-            return;
-
-        // Skins
-        out << gameplay::currentagent << '\n';
-        out << gameplay::selectedknife << '\n';
-
-        out << gameplay::SkinSelections.size() << '\n';
-
+        // unordered_map<int,int> -> array of pairs (JSON object keys must be strings)
+        json skins = json::array();
         for (const auto& [weaponID, skinIndex] : gameplay::SkinSelections)
-        {
-            out << weaponID << ' ' << skinIndex << '\n';
-        }
+            skins.push_back({ { "weapon", weaponID }, { "skin", skinIndex } });
+        j["skins"] = std::move(skins);
 
+        json table = json::array();
         for (auto& ws : weaponSkinTable)
         {
-            out << ws.seed << ' '
-                << ws.wear << ' '
-                << ws.stattrack << '\n';
+            table.push_back({ { "seed", ws.seed },
+                              { "wear", ws.wear },
+                              { "stattrack", ws.stattrack } });
         }
+        j["weaponSkinTable"] = std::move(table);
 
-        out << gameplay::selectedglove << '\n';
-
-        for (int stickerslot = 0; stickerslot < 5; stickerslot++)
+        json stickers = json::array();
+        for (const auto& s : gameplay::StickerSelections)
         {
-            out << config::gameplay::StickerSelections[stickerslot].id << '\n';
-            out << config::gameplay::StickerSelections[stickerslot].x << '\n';
-            out << config::gameplay::StickerSelections[stickerslot].y << '\n';
-            out << config::gameplay::StickerSelections[stickerslot].scale << '\n';
-            out << config::gameplay::StickerSelections[stickerslot].wear << '\n';
+            stickers.push_back({ { "id", s.id },
+                                 { "x", s.x },
+                                 { "y", s.y },
+                                 { "scale", s.scale },
+                                 { "wear", s.wear } });
         }
+        j["stickers"] = std::move(stickers);
+
+        write_file(skinconfig_path(), j);
     }
+
     inline void refreshskinconfigs()
     {
         skinconfigs.clear();
@@ -220,313 +303,334 @@ namespace config
         }
     }
 
-
     inline void loadskinconfig()
     {
-        std::filesystem::path path =
-            std::filesystem::path(GetSteamPath()) /
-            (skinconfigs[currentskinconfigindex] + ".skinconfig");
+        using namespace detail;
 
-        std::ifstream in(path);
-
-        if (!in.is_open())
+        if (currentskinconfigindex < 0 ||
+            currentskinconfigindex >= static_cast<int>(skinconfigs.size()))
             return;
 
-        // Skins
-        in >> gameplay::currentagent;
-        in >> gameplay::selectedknife;
+        json j;
+        if (!read_file(skinconfig_path(), j))
+            return;
+
+        read(j, "/currentagent", gameplay::currentagent);
+        read(j, "/selectedknife", gameplay::selectedknife);
+        read(j, "/selectedglove", gameplay::selectedglove);
 
         // Skin selections
-        size_t size = 0;
-        in >> size;
-
-        gameplay::SkinSelections.clear();
-
-        for (size_t i = 0; i < size; ++i)
+        if (j.contains("skins") && j["skins"].is_array())
         {
-            int weaponID;
-            int skinIndex;
+            gameplay::SkinSelections.clear();
 
-            in >> weaponID >> skinIndex;
-
-            gameplay::SkinSelections[weaponID] = skinIndex;
+            for (const auto& e : j["skins"])
+            {
+                if (e.contains("weapon") && e.contains("skin"))
+                    gameplay::SkinSelections[e["weapon"].get<int>()] = e["skin"].get<int>();
+            }
         }
 
-        // Weapon skin table
-        for (auto& ws : weaponSkinTable)
+        // Weapon skin table (matched by index)
+        if (j.contains("weaponSkinTable") && j["weaponSkinTable"].is_array())
         {
-            in >> ws.seed >> ws.wear >> ws.stattrack;
+            const auto& arr = j["weaponSkinTable"];
+            size_t i = 0;
+
+            for (auto& ws : weaponSkinTable)
+            {
+                if (i >= arr.size())
+                    break;
+
+                const auto& e = arr[i++];
+                try
+                {
+                    if (e.contains("seed")) ws.seed = e["seed"].get<decltype(ws.seed)>();
+                    if (e.contains("wear")) ws.wear = e["wear"].get<decltype(ws.wear)>();
+                    if (e.contains("stattrack")) ws.stattrack = e["stattrack"].get<decltype(ws.stattrack)>();
+                }
+                catch (...)
+                {
+                }
+            }
         }
 
-        // Gloves
-        in >> gameplay::selectedglove;
-
-        for (int stickerslot = 0; stickerslot < 5; stickerslot++)
+        // Stickers
+        if (j.contains("stickers") && j["stickers"].is_array())
         {
-            in >> config::gameplay::StickerSelections[stickerslot].id;
-            in >> config::gameplay::StickerSelections[stickerslot].x;
-            in >> config::gameplay::StickerSelections[stickerslot].y;
-            in >> config::gameplay::StickerSelections[stickerslot].scale;
-            in >> config::gameplay::StickerSelections[stickerslot].wear;
+            const auto& arr = j["stickers"];
+            const size_t count = (std::min)(arr.size(), gameplay::StickerSelections.size());
+
+            for (size_t i = 0; i < count; i++)
+            {
+                auto& s = gameplay::StickerSelections[i];
+                const auto& e = arr[i];
+                try
+                {
+                    if (e.contains("id")) s.id = e["id"].get<decltype(s.id)>();
+                    if (e.contains("x")) s.x = e["x"].get<decltype(s.x)>();
+                    if (e.contains("y")) s.y = e["y"].get<decltype(s.y)>();
+                    if (e.contains("scale")) s.scale = e["scale"].get<decltype(s.scale)>();
+                    if (e.contains("wear")) s.wear = e["wear"].get<decltype(s.wear)>();
+                }
+                catch (...)
+                {
+                }
+            }
         }
     }
 
     inline void save()
     {
-        std::ofstream out(
-            std::filesystem::path(GetSteamPath()) / File);
+        using namespace detail;
 
-        if (!out.is_open())
-            return;
+        json j;
 
         // Gameplay
-        out << gameplay::fov << '\n';
-        out << graphics::enableparticles << '\n';
-        out << gameplay::bunnyhop << '\n';
-        out << gameplay::subtickinputfix << '\n';
-        out << gameplay::disablesniperfov << '\n';
-        out << gameplay::disablesnipersensitivity << '\n';
+        write(j, "/gameplay/fov", gameplay::fov);
+        write(j, "/gameplay/bunnyhop", gameplay::bunnyhop);
+        write(j, "/gameplay/subtickinputfix", gameplay::subtickinputfix);
+        write(j, "/gameplay/disablesniperfov", gameplay::disablesniperfov);
+        write(j, "/gameplay/disablesnipersensitivity", gameplay::disablesnipersensitivity);
+        write(j, "/gameplay/SniperSensitivity_zoom1", gameplay::SniperSensitivity_zoom1);
+        write(j, "/gameplay/SniperSensitivity_zoom2", gameplay::SniperSensitivity_zoom2);
+        write(j, "/gameplay/customawpscope", gameplay::customawpscope);
+        write(j, "/gameplay/selectedbullettracer", gameplay::selectedbullettracer);
+        write(j, "/gameplay/awp3_1slot", gameplay::awp3_1slot);
+        write(j, "/gameplay/gloves", gameplay::gloves);
+        write(j, "/gameplay/skinchanger", gameplay::skinchanger);
+        write(j, "/gameplay/antihold", gameplay::antihold);
+        write(j, "/gameplay/stickers", gameplay::stickers);
+        write(j, "/gameplay/updateworld", gameplay::updateworld);
+        write(j, "/gameplay/selected_weaponmodel", gameplay::selected_weaponmodel);
 
         // Viewmodel
-        out << gameplay::viewmodel::disablesway << '\n';
-        out << gameplay::viewmodel::down << '\n';
-        out << gameplay::viewmodel::distance << '\n';
-        out << gameplay::viewmodel::fov << '\n';
-
-        out << gameplay::customawpscope << '\n';
-
-        // Other gameplay settings
-        out << gameplay::selectedbullettracer << '\n';
+        write(j, "/viewmodel/disablesway", gameplay::viewmodel::disablesway);
+        write(j, "/viewmodel/down", gameplay::viewmodel::down);
+        write(j, "/viewmodel/distance", gameplay::viewmodel::distance);
+        write(j, "/viewmodel/fov", gameplay::viewmodel::fov);
+        write(j, "/viewmodel/ironsight", gameplay::viewmodel::ironsight);
+        write(j, "/viewmodel/scale_bob_x", gameplay::viewmodel::scale_bob_x);
+        write(j, "/viewmodel/scale_bob_y", gameplay::viewmodel::scale_bob_y);
+        write(j, "/viewmodel/scale_bob_z", gameplay::viewmodel::scale_bob_z);
 
         // Graphics
-        out << graphics::rain_enable << '\n';
-        out << sound::rain_volume << '\n';
+        write(j, "/graphics/enableparticles", graphics::enableparticles);
+        write(j, "/graphics/rain_enable", graphics::rain_enable);
+        write(j, "/graphics/rain_amount", graphics::rain_amount);
+        write(j, "/graphics/rain_viewmodel_enable", graphics::rain_viewmodel_enable);
+        write(j, "/graphics/weather", graphics::weather);
 
-        out << graphics::fog_enable << '\n';
-        out << graphics::fog_density << '\n';
-        out << graphics::fog_start << '\n';
-        out << graphics::fog_end << '\n';
+        write(j, "/graphics/fog_enable", graphics::fog_enable);
+        write(j, "/graphics/fog_density", graphics::fog_density);
+        write(j, "/graphics/fog_start", graphics::fog_start);
+        write(j, "/graphics/fog_end", graphics::fog_end);
+        write(j, "/graphics/fog_color", vec_to_json(graphics::fog_color));
+        write(j, "/graphics/fog_player", graphics::fog_player);
+        write(j, "/graphics/fog_colorful", graphics::fog_colorful);
+        write(j, "/graphics/fog_cubemap", graphics::fog_cubemap);
 
-        out << graphics::fog_color.x << '\n';
-        out << graphics::fog_color.y << '\n';
-        out << graphics::fog_color.z << '\n';
+        write(j, "/graphics/skybox_color", vec_to_json(graphics::skybox_color));
+        write(j, "/graphics/m_tonemap", graphics::m_tonemap);
+        write(j, "/graphics/enablepostprocessing", graphics::enablepostprocessing);
+        write(j, "/graphics/enableplayershadows", graphics::enableplayershadows);
+        write(j, "/graphics/enableplayershadows2", graphics::enableplayershadows2);
+        write(j, "/graphics/enabledecals", graphics::enabledecals);
+        write(j, "/graphics/enablewaterEffects", graphics::enablewaterEffects);
+        write(j, "/graphics/enablephysics", graphics::enablephysics);
+        write(j, "/graphics/enableanimgraph2", graphics::enableanimgraph2);
+        write(j, "/graphics/enablemapoptimization", graphics::enablemapoptimization);
+        write(j, "/graphics/removelocalplayerlegs", graphics::removelocalplayerlegs);
+        write(j, "/graphics/enablehair", graphics::enablehair);
+        write(j, "/graphics/enableindirectlighting", graphics::enableindirectlighting);
+        write(j, "/graphics/enablesun", graphics::enablesun);
+        write(j, "/graphics/enableskybox", graphics::enableskybox);
 
-        out << graphics::rain_amount << '\n';
+        // Sound
+        write(j, "/sound/rain_volume", sound::rain_volume);
+        write(j, "/sound/footsteps_volume", sound::footsteps_volume);
+        write(j, "/sound/ambient_volume", sound::ambient_volume);
+        write(j, "/sound/weaponsdistant_volume", sound::weaponsdistant_volume);
+        write(j, "/sound/weapons_volume", sound::weapons_volume);
+        write(j, "/sound/footstep_distance", sound::footstep_distance);
 
-        out << graphics::skybox_color.x << '\n';
-        out << graphics::skybox_color.y << '\n';
-        out << graphics::skybox_color.z << '\n';
+        // Selected skin config
+        write(j, "/currentskinconfigindex", currentskinconfigindex);
 
-        out << graphics::rain_viewmodel_enable << '\n';
-
-        out << graphics::m_tonemap << '\n';
-        out << graphics::enablepostprocessing << '\n';
-        out << graphics::enableplayershadows << '\n';
-        out << graphics::enabledecals << '\n';
-        out << graphics::enablewaterEffects << '\n';
-        out << gameplay::SniperSensitivity_zoom1 << '\n';
-        out << gameplay::SniperSensitivity_zoom2 << '\n';
-        out << gameplay::awp3_1slot << '\n';
-        out << graphics::enablephysics << '\n';
-        out << gameplay::gloves << '\n';
-        out << gameplay::skinchanger << '\n';
-        out << sound::footsteps_volume << '\n';
-        out << sound::ambient_volume << '\n';
-        out << sound::weaponsdistant_volume << '\n';
-        out << sound::weapons_volume << '\n';
-
-        out << graphics::enableanimgraph2 << '\n';
-        out << graphics::enablemapoptimization << '\n';
-        out << graphics::removelocalplayerlegs << '\n';
-        out << graphics::enablehair << '\n';
-
-        // Save the currently selected skin config index
-        out << currentskinconfigindex << '\n';
-        out << gameplay::antihold << '\n';
-        out << sound::footstep_distance << '\n';
-        out << graphics::fog_player << '\n';
-        out << gameplay::stickers << '\n';
-        out << graphics::enableplayershadows2 << '\n';
-        out << graphics::enableindirectlighting << '\n';
-        out << gameplay::updateworld << '\n';
-
-                
+        // Shader slots
+        json slots = json::array();
         for (int i = 0; i < 11; i++)
-        {
-            out << config::graphics::shadercount[i].currentshader << '\n';
-        }
+            slots.push_back(graphics::shadercount[i].currentshader);
+        j["shaders"]["slots"] = std::move(slots);
 
         // Shader settings
-        out << shaders::retroshader.intensity << '\n';
+        write(j, "/shaders/retro/intensity", shaders::retroshader.intensity);
 
-        out << shaders::bloomshader.threshold << '\n';
-        out << shaders::bloomshader.brightIntensity << '\n';
+        write(j, "/shaders/bloom/threshold", shaders::bloomshader.threshold);
+        write(j, "/shaders/bloom/brightIntensity", shaders::bloomshader.brightIntensity);
 
-        out << shaders::crtshader.brightness << '\n';
-        out << shaders::crtshader.chromaticAberration << '\n';
-        out << shaders::crtshader.curvature << '\n';
-        out << shaders::crtshader.scanlineStrength << '\n';
-        out << shaders::crtshader.vignette << '\n';
+        write(j, "/shaders/crt/brightness", shaders::crtshader.brightness);
+        write(j, "/shaders/crt/chromaticAberration", shaders::crtshader.chromaticAberration);
+        write(j, "/shaders/crt/curvature", shaders::crtshader.curvature);
+        write(j, "/shaders/crt/scanlineStrength", shaders::crtshader.scanlineStrength);
+        write(j, "/shaders/crt/vignette", shaders::crtshader.vignette);
 
-        out << shaders::deepdreamshader.distortion << '\n';
-        out << shaders::deepdreamshader.intensity << '\n';
-        out << shaders::deepdreamshader.saturation << '\n';
-        out << shaders::deepdreamshader.zoom << '\n';
+        write(j, "/shaders/deepdream/distortion", shaders::deepdreamshader.distortion);
+        write(j, "/shaders/deepdream/intensity", shaders::deepdreamshader.intensity);
+        write(j, "/shaders/deepdream/saturation", shaders::deepdreamshader.saturation);
+        write(j, "/shaders/deepdream/zoom", shaders::deepdreamshader.zoom);
 
-        out << shaders::edgedetectionshader.edgeStrength << '\n';
-        out << shaders::edgedetectionshader.threshold << '\n';
+        write(j, "/shaders/edgedetection/edgeStrength", shaders::edgedetectionshader.edgeStrength);
+        write(j, "/shaders/edgedetection/threshold", shaders::edgedetectionshader.threshold);
 
-        out << shaders::posterizeshader.dither << '\n';
-        out << shaders::posterizeshader.intensity << '\n';
-        out << shaders::posterizeshader.levels << '\n';
+        write(j, "/shaders/posterize/dither", shaders::posterizeshader.dither);
+        write(j, "/shaders/posterize/intensity", shaders::posterizeshader.intensity);
+        write(j, "/shaders/posterize/levels", shaders::posterizeshader.levels);
 
-        out << shaders ::lumasharpen.sharpness << '\n';
-        out << shaders ::lumasharpen.clampStrength << '\n';
-        out << gameplay::selected_weaponmodel << '\n';
-        out << shaders::asciishader.cellSize << '\n';
-        out << shaders::lsdshader.chromatic << '\n';
-        out << shaders::lsdshader.colorShift << '\n';
-        out << shaders::lsdshader.distortion << '\n';
-        out << shaders::lsdshader.intensity << '\n';
-        out << shaders::lsdshader.speed << '\n';
+        write(j, "/shaders/lumasharpen/sharpness", shaders::lumasharpen.sharpness);
+        write(j, "/shaders/lumasharpen/clampStrength", shaders::lumasharpen.clampStrength);
 
-        out << gameplay::viewmodel::ironsight << '\n';
-        out << graphics::weather << '\n';
-        out << graphics::enablesun << '\n';
-        out << graphics::enableskybox << '\n';
-        out << gameplay::viewmodel::scale_bob_x << '\n';
-        out << gameplay::viewmodel::scale_bob_y << '\n';
-        out << gameplay::viewmodel::scale_bob_z << '\n';
-        out << graphics::fog_colorful << '\n';
-        out << graphics::fog_cubemap << '\n';
-        
+        write(j, "/shaders/ascii/cellSize", shaders::asciishader.cellSize);
+
+        write(j, "/shaders/lsd/chromatic", shaders::lsdshader.chromatic);
+        write(j, "/shaders/lsd/colorShift", shaders::lsdshader.colorShift);
+        write(j, "/shaders/lsd/distortion", shaders::lsdshader.distortion);
+        write(j, "/shaders/lsd/intensity", shaders::lsdshader.intensity);
+        write(j, "/shaders/lsd/speed", shaders::lsdshader.speed);
+
+        write_file(std::filesystem::path(GetSteamPath()) / File, j);
+
         saveskinconfig();
     }
 
     inline void load()
     {
-        std::ifstream in(
-            std::filesystem::path(GetSteamPath()) / File);
+        using namespace detail;
 
-        if (!in.is_open())
+        json j;
+        if (!read_file(std::filesystem::path(GetSteamPath()) / File, j))
             return;
 
         // Gameplay
-        in >> gameplay::fov;
-        in >> graphics::enableparticles;
-        in >> gameplay::bunnyhop;
-        in >> gameplay::subtickinputfix;
-        in >> gameplay::disablesniperfov;
-        in >> gameplay::disablesnipersensitivity;
+        read(j, "/gameplay/fov", gameplay::fov);
+        read(j, "/gameplay/bunnyhop", gameplay::bunnyhop);
+        read(j, "/gameplay/subtickinputfix", gameplay::subtickinputfix);
+        read(j, "/gameplay/disablesniperfov", gameplay::disablesniperfov);
+        read(j, "/gameplay/disablesnipersensitivity", gameplay::disablesnipersensitivity);
+        read(j, "/gameplay/SniperSensitivity_zoom1", gameplay::SniperSensitivity_zoom1);
+        read(j, "/gameplay/SniperSensitivity_zoom2", gameplay::SniperSensitivity_zoom2);
+        read(j, "/gameplay/customawpscope", gameplay::customawpscope);
+        read(j, "/gameplay/selectedbullettracer", gameplay::selectedbullettracer);
+        read(j, "/gameplay/awp3_1slot", gameplay::awp3_1slot);
+        read(j, "/gameplay/gloves", gameplay::gloves);
+        read(j, "/gameplay/skinchanger", gameplay::skinchanger);
+        read(j, "/gameplay/antihold", gameplay::antihold);
+        read(j, "/gameplay/stickers", gameplay::stickers);
+        read(j, "/gameplay/updateworld", gameplay::updateworld);
+        read(j, "/gameplay/selected_weaponmodel", gameplay::selected_weaponmodel);
 
         // Viewmodel
-        in >> gameplay::viewmodel::disablesway;
-        in >> gameplay::viewmodel::down;
-        in >> gameplay::viewmodel::distance;
-        in >> gameplay::viewmodel::fov;
-        in >> gameplay::customawpscope;
-
-        // Other gameplay settings
-        in >> gameplay::selectedbullettracer;
+        read(j, "/viewmodel/disablesway", gameplay::viewmodel::disablesway);
+        read(j, "/viewmodel/down", gameplay::viewmodel::down);
+        read(j, "/viewmodel/distance", gameplay::viewmodel::distance);
+        read(j, "/viewmodel/fov", gameplay::viewmodel::fov);
+        read(j, "/viewmodel/ironsight", gameplay::viewmodel::ironsight);
+        read(j, "/viewmodel/scale_bob_x", gameplay::viewmodel::scale_bob_x);
+        read(j, "/viewmodel/scale_bob_y", gameplay::viewmodel::scale_bob_y);
+        read(j, "/viewmodel/scale_bob_z", gameplay::viewmodel::scale_bob_z);
 
         // Graphics
-        in >> graphics::rain_enable;
-        in >> sound::rain_volume;
+        read(j, "/graphics/enableparticles", graphics::enableparticles);
+        read(j, "/graphics/rain_enable", graphics::rain_enable);
+        read(j, "/graphics/rain_amount", graphics::rain_amount);
+        read(j, "/graphics/rain_viewmodel_enable", graphics::rain_viewmodel_enable);
+        read(j, "/graphics/weather", graphics::weather);
 
-        in >> graphics::fog_enable;
-        in >> graphics::fog_density;
-        in >> graphics::fog_start;
-        in >> graphics::fog_end;
+        read(j, "/graphics/fog_enable", graphics::fog_enable);
+        read(j, "/graphics/fog_density", graphics::fog_density);
+        read(j, "/graphics/fog_start", graphics::fog_start);
+        read(j, "/graphics/fog_end", graphics::fog_end);
+        vec_from_json(j, "/graphics/fog_color", graphics::fog_color);
+        read(j, "/graphics/fog_player", graphics::fog_player);
+        read(j, "/graphics/fog_colorful", graphics::fog_colorful);
+        read(j, "/graphics/fog_cubemap", graphics::fog_cubemap);
 
-        in >> graphics::fog_color.x;
-        in >> graphics::fog_color.y;
-        in >> graphics::fog_color.z;
+        vec_from_json(j, "/graphics/skybox_color", graphics::skybox_color);
+        read(j, "/graphics/m_tonemap", graphics::m_tonemap);
+        read(j, "/graphics/enablepostprocessing", graphics::enablepostprocessing);
+        read(j, "/graphics/enableplayershadows", graphics::enableplayershadows);
+        read(j, "/graphics/enableplayershadows2", graphics::enableplayershadows2);
+        read(j, "/graphics/enabledecals", graphics::enabledecals);
+        read(j, "/graphics/enablewaterEffects", graphics::enablewaterEffects);
+        read(j, "/graphics/enablephysics", graphics::enablephysics);
+        read(j, "/graphics/enableanimgraph2", graphics::enableanimgraph2);
+        read(j, "/graphics/enablemapoptimization", graphics::enablemapoptimization);
+        read(j, "/graphics/removelocalplayerlegs", graphics::removelocalplayerlegs);
+        read(j, "/graphics/enablehair", graphics::enablehair);
+        read(j, "/graphics/enableindirectlighting", graphics::enableindirectlighting);
+        read(j, "/graphics/enablesun", graphics::enablesun);
+        read(j, "/graphics/enableskybox", graphics::enableskybox);
 
-        in >> graphics::rain_amount;
+        // Sound
+        read(j, "/sound/rain_volume", sound::rain_volume);
+        read(j, "/sound/footsteps_volume", sound::footsteps_volume);
+        read(j, "/sound/ambient_volume", sound::ambient_volume);
+        read(j, "/sound/weaponsdistant_volume", sound::weaponsdistant_volume);
+        read(j, "/sound/weapons_volume", sound::weapons_volume);
+        read(j, "/sound/footstep_distance", sound::footstep_distance);
 
-        in >> graphics::skybox_color.x;
-        in >> graphics::skybox_color.y;
-        in >> graphics::skybox_color.z;
+        read(j, "/currentskinconfigindex", currentskinconfigindex);
 
-
-        in >> graphics::rain_viewmodel_enable;
-
-        in >> graphics::m_tonemap;
-        in >> graphics::enablepostprocessing;
-        in >> graphics::enableplayershadows;
-        in >> graphics::enabledecals;
-        in >> graphics::enablewaterEffects;
-        in >> gameplay::SniperSensitivity_zoom1;
-        in >> gameplay::SniperSensitivity_zoom2;
-        in >> gameplay::awp3_1slot;
-        in >> graphics::enablephysics;
-        in >> gameplay::gloves;
-        in >> gameplay::skinchanger;
-        in >> sound::footsteps_volume;
-        in >> sound::ambient_volume;
-        in >> sound::weaponsdistant_volume;
-        in >> sound::weapons_volume;
-
-        in >> graphics::enableanimgraph2;
-        in >> graphics::enablemapoptimization;
-        in >> graphics::removelocalplayerlegs;
-        in >> graphics::enablehair;
-
-        in >> currentskinconfigindex;
-        in >> gameplay::antihold;
-        in >> sound::footstep_distance;
-        in >> graphics::fog_player;
-        in >> gameplay::stickers;
-        in >> graphics::enableplayershadows2;
-        in >> graphics::enableindirectlighting;
-        in >> gameplay::updateworld;
-        for (int i = 0; i < 11; i++) // init if not
+        // Shader slots
+        if (j.contains("shaders") && j["shaders"].contains("slots") && j["shaders"]["slots"].is_array())
         {
-            in >> config::graphics::shadercount[i].currentshader;
+            const auto& slots = j["shaders"]["slots"];
+            for (int i = 0; i < 11 && i < static_cast<int>(slots.size()); i++)
+            {
+                try
+                {
+                    graphics::shadercount[i].currentshader = slots[i].get<int>();
+                }
+                catch (...)
+                {
+                }
+            }
         }
+
         // Shader settings
-        in >> shaders::retroshader.intensity;
+        read(j, "/shaders/retro/intensity", shaders::retroshader.intensity);
 
-        in >> shaders::bloomshader.threshold;
-        in >> shaders::bloomshader.brightIntensity;
+        read(j, "/shaders/bloom/threshold", shaders::bloomshader.threshold);
+        read(j, "/shaders/bloom/brightIntensity", shaders::bloomshader.brightIntensity);
 
-        in >> shaders::crtshader.brightness;
-        in >> shaders::crtshader.chromaticAberration;
-        in >> shaders::crtshader.curvature;
-        in >> shaders::crtshader.scanlineStrength;
-        in >> shaders::crtshader.vignette;
+        read(j, "/shaders/crt/brightness", shaders::crtshader.brightness);
+        read(j, "/shaders/crt/chromaticAberration", shaders::crtshader.chromaticAberration);
+        read(j, "/shaders/crt/curvature", shaders::crtshader.curvature);
+        read(j, "/shaders/crt/scanlineStrength", shaders::crtshader.scanlineStrength);
+        read(j, "/shaders/crt/vignette", shaders::crtshader.vignette);
 
-        in >> shaders::deepdreamshader.distortion;
-        in >> shaders::deepdreamshader.intensity;
-        in >> shaders::deepdreamshader.saturation;
-        in >> shaders::deepdreamshader.zoom;
+        read(j, "/shaders/deepdream/distortion", shaders::deepdreamshader.distortion);
+        read(j, "/shaders/deepdream/intensity", shaders::deepdreamshader.intensity);
+        read(j, "/shaders/deepdream/saturation", shaders::deepdreamshader.saturation);
+        read(j, "/shaders/deepdream/zoom", shaders::deepdreamshader.zoom);
 
-        in >> shaders::edgedetectionshader.edgeStrength;
-        in >> shaders::edgedetectionshader.threshold;
+        read(j, "/shaders/edgedetection/edgeStrength", shaders::edgedetectionshader.edgeStrength);
+        read(j, "/shaders/edgedetection/threshold", shaders::edgedetectionshader.threshold);
 
-        in >> shaders::posterizeshader.dither;
-        in >> shaders::posterizeshader.intensity;
-        in >> shaders::posterizeshader.levels;
+        read(j, "/shaders/posterize/dither", shaders::posterizeshader.dither);
+        read(j, "/shaders/posterize/intensity", shaders::posterizeshader.intensity);
+        read(j, "/shaders/posterize/levels", shaders::posterizeshader.levels);
 
-        in >> shaders::lumasharpen.sharpness;
-        in >> shaders::lumasharpen.clampStrength;
-        in >> gameplay::selected_weaponmodel;
-        in >> shaders::asciishader.cellSize; 
-        in >> shaders::lsdshader.chromatic ;
-        in >> shaders::lsdshader.colorShift ;
-        in >> shaders::lsdshader.distortion ;
-        in >> shaders::lsdshader.intensity ;
-        in >> shaders::lsdshader.speed ;
+        read(j, "/shaders/lumasharpen/sharpness", shaders::lumasharpen.sharpness);
+        read(j, "/shaders/lumasharpen/clampStrength", shaders::lumasharpen.clampStrength);
 
-        in >> gameplay::viewmodel::ironsight;
-        in >> graphics::weather;
-        in >> graphics::enablesun;
-        in >> graphics::enableskybox;
-        in >> gameplay::viewmodel::scale_bob_x;
-        in >> gameplay::viewmodel::scale_bob_y;
-        in >> gameplay::viewmodel::scale_bob_z;
-        in >> graphics::fog_colorful;
-        in >> graphics::fog_cubemap;
+        read(j, "/shaders/ascii/cellSize", shaders::asciishader.cellSize);
+
+        read(j, "/shaders/lsd/chromatic", shaders::lsdshader.chromatic);
+        read(j, "/shaders/lsd/colorShift", shaders::lsdshader.colorShift);
+        read(j, "/shaders/lsd/distortion", shaders::lsdshader.distortion);
+        read(j, "/shaders/lsd/intensity", shaders::lsdshader.intensity);
+        read(j, "/shaders/lsd/speed", shaders::lsdshader.speed);
 
         refreshskinconfigs();
 

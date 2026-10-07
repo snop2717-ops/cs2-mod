@@ -15,15 +15,15 @@ void __fastcall hooks::hkCalcSniperSens(__int64 a1)
     CalcSniperSens(a1);
     if (config::gameplay::SniperSensitivity_zoom1)
     {
-        *(float*)(a1 + 5040) = 0.44444445;
+        *(float*)(a1 + 5276) = 0.44444445;
     }
     if (config::gameplay::SniperSensitivity_zoom2)
     {
-        *(float*)(a1 + 5040) = 0.11111111;
+        *(float*)(a1 + 5276) = 0.11111111;
     }
 
     if (config::gameplay::disablesnipersensitivity)
     {
-        *(float*)(a1 + 5040) = 1;
+        *(float*)(a1 + 5276) = 1;
     }
 }
