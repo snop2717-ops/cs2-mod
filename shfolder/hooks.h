@@ -51,11 +51,6 @@ namespace hooks
         *(bool*)(convars::direct_light + 88) = config::graphics::enableplayershadows;
         *(bool*)(convars::indirect_light + 88) = config::graphics::enableindirectlighting;
         *(bool*)(convars::postprocess_enable + 88) = config::graphics::enablepostprocessing;
-        
-        *(float*)(cs2_sdk::offsets::engineBase + 0x61CFD8) = 255;
-        *(float*)(cs2_sdk::offsets::engineBase + 0x61CFDC) = 255;
-        *(float*)(cs2_sdk::offsets::engineBase + 0x61CFE0) = 255;
-
 
         __int64 result = RenderGame(a1, a2);
 
@@ -70,38 +65,62 @@ namespace hooks
 
         return result;
     }
-    inline __int64 (__fastcall* PostProcess)(__int64 a1);
-    inline __int64 __fastcall hkPostProcess(__int64 a1)
-    {
-        return config::graphics::enablepostprocessing ? PostProcess(a1) : 0;
-    }
-    inline __int64(__fastcall* RenderScope)(__int64 a1, __int64** a2, int a3, int a4);
-    inline __int64 __fastcall hkRenderScope(__int64 a1, __int64** a2, int a3, int a4)
-    {
-        return config::graphics::enablepostprocessing ? RenderScope(a1, a2, a3, a4) : 0;
-    }
 
-     inline __int64 (__fastcall* GetFog)(float* a1, __m128* a2, char a3, char a4, float* a5);
-    inline __int64 __fastcall hkGetFog(float* a1, __m128* a2, char a3, char a4, float* a5)
-    {
-        bool old_override = *(bool*)(convars::fog_override + 88);
-        float old_hdr = *(float*)(convars::fog_hdr + 88);
-        Vector old_color = *(Vector*)(convars::fog_color + 88);
-        __m128 old_hdr2 = *(__m128*)(convars::fog_hdr2 + 88);
+    inline __int64(__fastcall* GetSkyBoxFog)(
+        __int64 a1,
+        __int64 a2,
+        unsigned int* a3,
+        __int64 a4,
+        float* a5,
+        __int64 a6,
+        float a7,
+        int a8,
+        int a9,
+        void* a10,
+        unsigned __int8* a11);
 
+    inline __int64 __fastcall hkGetSkyBoxFog(
+        __int64 a1,
+        __int64 a2,
+        unsigned int* a3,
+        __int64 a4,
+        float* a5,
+        __int64 a6,
+        float a7,
+        int a8,
+        int a9,
+        void* a10,
+        unsigned __int8* a11)
+    {
+        *(__m128*)(convars::fog_hdr + 88) = _mm_set1_ps(1.0f);
         *(bool*)(convars::fog_override + 88) = true;
-        if (!config::graphics::fog_colorful)
-        *(__m128*)(convars::fog_hdr2 + 88) = _mm_set1_ps(1.0f);
-        *(float*)(convars::fog_hdr + 88) = 1.f;
+        *(Vector*)(convars::fog_color + 88) = { config::graphics::fog_color.x, config::graphics::fog_color.y, config::graphics::fog_color.z };
+
+        __int64 result = GetSkyBoxFog(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11);
+
+        *(__m128*)(convars::fog_hdr + 88) = _mm_set1_ps(-1.0f);
+        *(bool*)(convars::fog_override + 88) = false;
+        *(Vector*)(convars::fog_color + 88) = { -1, -1, -1 };
+
+        return result;
+    }
+
+    inline __int64(__fastcall* GetFog)(float* a1, __m128* a2, bool a3, bool a4, float* a5);
+    inline __int64 __fastcall hkGetFog(float* a1, __m128* a2, bool a3, bool a4, float* a5)
+    {
+        bool old_override = *(bool*)(convars::fog_hdr + 88);
+        Vector old_color = *(Vector*)(convars::fog_color + 88);
+        __m128 old_hdr2 = *(__m128*)(convars::fog_hdr + 88);
+
+        *(__m128*)(convars::fog_hdr + 88) = _mm_set1_ps(1.0f);
+        *(bool*)(convars::fog_override + 88) = true;
         *(Vector*)(convars::fog_color + 88) = { config::graphics::fog_color.x, config::graphics::fog_color.y, config::graphics::fog_color.z };
 
         __int64 result = GetFog(a1, a2, a3, a4, a5);
 
-        *(bool*)(convars::fog_override + 88) = old_override;
-        *(float*)(convars::fog_hdr + 88) = old_hdr;
-        *(Vector*)(convars::fog_color + 88) = old_color;
-        if (!config::graphics::fog_colorful)
-        *(__m128*)(convars::fog_hdr2 + 88) = old_hdr2;
+        *(__m128*)(convars::fog_hdr + 88) = _mm_set1_ps(-1.0f);
+        *(bool*)(convars::fog_override + 88) = false;
+        *(Vector*)(convars::fog_color + 88) = { -1, -1, -1 };
 
         return result;
     }
@@ -112,16 +131,10 @@ namespace hooks
         return CBufferString_Insert(self, a2, a3, a4, a5);
     }
 
-inline void (__fastcall *GetCon)(__int64 a1, unsigned int a2, __int64* a3);
-inline void __fastcall hkGetCon(__int64 a1, unsigned int a2, __int64* a3)
-{
-    const char* name = **(const char***)((uint64_t)a1 + 0x8);
-    if (!name)
-        return hkGetCon(a1, a2, a3);
-
-    std::println("{}", name);
-
-    return GetCon(a1, a2, a3);
+    inline __int64 (*GetLocalPlayer)();
+    inline __int64 hkGetLocalPlayer()
+    {
+        return GetLocalPlayer();
     }
 
     inline __int64(__fastcall* DemoStart)(__int64 a1, const char* a2, char a3, void* a4);
@@ -129,6 +142,16 @@ inline void __fastcall hkGetCon(__int64 a1, unsigned int a2, __int64* a3)
     {
         Demo = true;
         return DemoStart(a1, a2, a3, a4);
+    }
+    inline __int64(__fastcall* SwitchToLeftHand)();
+    inline __int64 __fastcall hkSwitchToLeftHand()
+    {
+        return SwitchToLeftHand();
+    }
+    inline __int64(__fastcall* SwitchToRightHand)();
+    inline __int64 __fastcall hkSwitchToRightHand()
+    {
+        return SwitchToLeftHand();
     }
 
     inline __int64(__fastcall* DemoFileEnd)(__int64 a1, __int64 a2, __int64 a3);
@@ -182,7 +205,7 @@ inline void __fastcall hkGetCon(__int64 a1, unsigned int a2, __int64* a3)
 
         return config::gameplay::updateworld ? UpdateWorld(a1, a2) : 0;
     }
-    inline __int64 (__fastcall* playsound)(const char* a1, __int64 a2);
+    inline __int64(__fastcall* playsound)(const char* a1, __int64 a2);
     inline __int64 __fastcall hkplaysound(const char* a1, __int64 a2)
     {
         std::println("{}", a1);
@@ -213,11 +236,6 @@ inline void __fastcall hkGetCon(__int64 a1, unsigned int a2, __int64* a3)
         return GetParticleManager();
     }
 
-    inline __int64 (*GetLocalPlayer)();
-    inline __int64 hkGetLocalPlayer()
-    {
-        return GetLocalPlayer();
-    }
     inline void(__fastcall* Playsound)(const char* a1);
     inline void __fastcall hkPlaysound(const char* a1)
     {

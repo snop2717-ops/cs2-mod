@@ -2209,7 +2209,6 @@ inline std::vector<KnifeInfo> kKnives = {
     { cs2_sdk::WeaponID::WEAPON_KNIFE_SKELETON, 365028728u, "Skeleton", "weapons/models/knife/knife_skeleton/weapon_knife_skeleton.vmdl" },
     { cs2_sdk::WeaponID::WEAPON_KNIFE_KUKRI, 3845286452u, "Kukri", "weapons/models/knife/knife_kukri/weapon_knife_kukri.vmdl" },
 };
-
 inline std::vector<const char*> kRealAgents = {
     "agents/models/ctm_diver/ctm_diver_varianta.vmdl",
     "agents/models/ctm_diver/ctm_diver_variantb.vmdl",
@@ -2239,6 +2238,15 @@ inline std::vector<const char*> kRealAgents = {
     "agents/models/ctm_st6/ctm_st6_variantl.vmdl",
     "agents/models/ctm_st6/ctm_st6_variantm.vmdl",
     "agents/models/ctm_st6/ctm_st6_variantn.vmdl",
+
+    // SWAT
+    "agents/models/ctm_swat/ctm_swat_variante.vmdl",
+    "agents/models/ctm_swat/ctm_swat_variantf.vmdl",
+    "agents/models/ctm_swat/ctm_swat_variantg.vmdl",
+    "agents/models/ctm_swat/ctm_swat_varianth.vmdl",
+    "agents/models/ctm_swat/ctm_swat_varianti.vmdl",
+    "agents/models/ctm_swat/ctm_swat_variantj.vmdl",
+    "agents/models/ctm_swat/ctm_swat_variantk.vmdl",
 
     "agents/models/tm_balkan/tm_balkan_variantf.vmdl",
     "agents/models/tm_balkan/tm_balkan_variantg.vmdl",

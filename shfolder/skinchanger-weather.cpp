@@ -36,6 +36,7 @@ void UpdateRainSound();
 std::vector<unsigned int> particleindexes;
 int initrain = 0;
 bool wasRoundStart = false;
+bool wasLeftHanded = false;
 float nextRainPlay = 0.0f;
 
 void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
@@ -45,28 +46,22 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
         uintptr_t localPawn = hooks::GetLocalPlayer();
 
         bool isRoundStart = IsRoundStart();
+        cs2_sdk::LifeState_t& lifestate = *(cs2_sdk::LifeState_t*)(localPawn + cs2_dumper::schemas::client_dll::C_BaseEntity::m_lifeState);
 
         if (isRoundStart && !wasRoundStart)
         {
             UpdateAllSounds();
             ChangedRain = true;
             ChangedGloves = true;
-            UpdateSky();
         }
+
         if (isRoundStart)
         {
-           UpdateFogs();
+            UpdateWeather();
         }
         wasRoundStart = isRoundStart;
 
-        if (!localPawn)
-        {
-            return FrameStageNotify(thisptr, stage);
-        }
-
-        cs2_sdk::LifeState_t& lifestate = *(cs2_sdk::LifeState_t*)(localPawn + cs2_dumper::schemas::client_dll::C_BaseEntity::m_lifeState);
-
-        if (lifestate != cs2_sdk::LifeState_t::LIFE_ALIVE)
+        if (!localPawn || lifestate != cs2_sdk::LifeState_t::LIFE_ALIVE)
         {
             return FrameStageNotify(thisptr, stage);
         }
@@ -90,6 +85,12 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
 
         if (stage == 7)
         {
+            if (!*(bool*)(localPawn + cs2_dumper::schemas::client_dll::C_CSPlayerPawn::m_bLeftHanded) && config::gameplay::viewmodel::left)
+            {
+                hooks::SwitchToLeftHand();
+                *(bool*)(localPawn + cs2_dumper::schemas::client_dll::C_CSPlayerPawn::m_bLeftHanded) = true;
+            }
+
             if (config::gameplay::currentagent != 0)
             {
                 LoadPlayerModel(localPawn);
@@ -173,7 +174,7 @@ char __fastcall hooks::hkCanViewModelRain(__int64 a1)
     static uint32_t floatOffset =
         *reinterpret_cast<uint32_t*>(addr + 11);
 
-    if (config::graphics::enablemapoptimization)
+    if (!config::graphics::enablemapoptimization)
     {
         *(float*)(a1 + floatOffset) = 0;
         *(bool*)(a1 + boolOffset) = false;
@@ -264,6 +265,8 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
         }
         ApplyStickers(econ);
     }
+
+
 }
 
 void DoRain(uintptr_t& player, __int64& ParticleManager)

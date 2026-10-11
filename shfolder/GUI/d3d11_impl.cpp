@@ -303,7 +303,7 @@ namespace
             UpdateAllSounds();
             config::save();
         }
-        if (ImGui::InputFloat("Rain Volume", &config::sound::rain_volume))
+        if (ImGui::InputFloat("Voip Volume", &config::sound::voice))
         {
             config::save();
         }
@@ -319,7 +319,7 @@ namespace
             config::sound::ambient_volume = 1;
             config::sound::weapons_volume = 1;
             config::sound::weaponsdistant_volume = 1;
-            config::sound::rain_volume = 0.5f;
+            config::sound::voice = 1;
             config::sound::footsteps_volume = 1;
 
             config::save();
@@ -390,11 +390,10 @@ namespace
             config::gui::shadow1_grayed = false;
         }
 
-
-        SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "Map");
-        if (ImGui::Checkbox("Remove Useless objects", &config::graphics::enablemapoptimization)) config::save();
+                if (ImGui::Checkbox("Water", &config::graphics::enablemapoptimization)) config::save();
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("Removes objects like water, etc");
+            ImGui::SetTooltip("Removes water");
+
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Disable all"))
@@ -610,15 +609,13 @@ if (currentshader == string_hashes::Retro)
         SectionHeader(ICON_PH_EYE, "Fog");
         if (ImGui::Checkbox("Enable Fog", &config::graphics::fog_enable))
         {
-            UpdateFogs();
-            UpdateSky();
+            UpdateWeather();
             config::save();
 
         }
         if (ImGui::Checkbox("Enable Cubemap Fog ", &config::graphics::fog_cubemap))
         {
-            UpdateFogs();
-            UpdateSky();
+            UpdateWeather();
             config::save();
         }
         if (ImGui::IsItemHovered())
@@ -629,68 +626,61 @@ if (currentshader == string_hashes::Retro)
         }
         if (ImGui::Checkbox("Enable Fog Player", &config::graphics::fog_player))
         {
-            UpdateFogs();
-            UpdateSky();
+            UpdateWeather();
             config::save();
         }
 
         if (ImGui::InputFloat("Fog Density", &config::graphics::fog_density))
         {
-            UpdateFogs();
-            UpdateSky();
+            UpdateWeather();
             config::save();
 
         }
         if (ImGui::InputFloat("Fog Start", &config::graphics::fog_start))
         {
-            UpdateFogs();
-            UpdateSky();
+            UpdateWeather();
             config::save();
 
         }
         if (ImGui::InputFloat("Fog End", &config::graphics::fog_end))
         {
-            UpdateFogs();
-            UpdateSky();
+            UpdateWeather();
             config::save();
 
         }
         if (ImGui::SliderFloat("Fog Color R", &config::graphics::fog_color.x, 0, 1))
         {
-            UpdateFogs();
-            UpdateSky();
+            UpdateWeather();
             config::save();
 
         }
         if (ImGui::SliderFloat("Fog Color G", &config::graphics::fog_color.y, 0, 1))
         {
-            UpdateFogs();
-            UpdateSky();
+            UpdateWeather();
             config::save();
 
         }
 
         if (ImGui::SliderFloat("Fog Color B", &config::graphics::fog_color.z, 0, 1))
         {
-            UpdateFogs();
-            UpdateSky();
+            UpdateWeather();
             config::save();
         }
 
         SectionHeader(ICON_PH_CLOUD_FOG, "Sky");
         if (ImGui::SliderFloat("Sky Color R", &config::graphics::skybox_color.x, 0, 1))
         {
-            UpdateSky();
+            UpdateWeather();
             config::save();
         }
         if (ImGui::SliderFloat("Sky Color G", &config::graphics::skybox_color.y, 0, 1))
         {
-            UpdateSky();
+            UpdateWeather();
             config::save();
         }
         if (ImGui::SliderFloat("Sky Color B", &config::graphics::skybox_color.z, 0, 1))
         {
-            UpdateSky();
+            UpdateWeather();
             config::save();
         }
 
@@ -737,6 +727,25 @@ if (currentshader == string_hashes::Retro)
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("Removes weapon lag/delay when you move");
         if (ImGui::Checkbox("Iron sight", &config::gameplay::viewmodel::ironsight)) config::save();
+        if (ImGui::Checkbox("Left", &config::gameplay::viewmodel::left))
+        {
+            uintptr_t localPawn = hooks::GetLocalPlayer();
+
+            if (localPawn)
+            {
+                if (config::gameplay::viewmodel::left)
+                {
+                    hooks::SwitchToLeftHand();
+                    *(bool*)(localPawn + cs2_dumper::schemas::client_dll::C_CSPlayerPawn::m_bLeftHanded) = true;
+                }
+                else
+                {
+                    hooks::SwitchToRightHand();
+                    *(bool*)(localPawn + cs2_dumper::schemas::client_dll::C_CSPlayerPawn::m_bLeftHanded) = false;
+                }
+            }
+            config::save();
+        }
 
         if (ImGui::InputFloat("Distance", &config::gameplay::viewmodel::distance)) config::save();
         if (ImGui::InputFloat("Down", &config::gameplay::viewmodel::down)) config::save();

@@ -82,7 +82,7 @@ void __fastcall hooks::hkSceneNodes(int** a1, __int64 a2, __int64 a3)
                                 *(void**)(obj + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderable) = nullptr;
                             }
 
-                            if (config::graphics::enablemapoptimization && !isSun && !isSkyBox)
+                            if (!config::graphics::enablemapoptimization && strstr(name, "water"))
                             {
                                 *(void**)(obj + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderableModel) = nullptr;
                                 *(void**)(obj + cs2_dumper::schemas::worldrenderer_dll::SceneObject_t::m_renderable) = nullptr;

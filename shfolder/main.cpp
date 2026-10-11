@@ -178,7 +178,7 @@ DWORD WINAPI main(LPVOID hModule)
 {
     if (GetCurrentProcessName().contains(L"cs2.exe"))
     {
-        //enableconsole();
+        //enableconsole(); 
         vmp_virtualprotect_check_disable();
 
         for (int i = 0; i < 11; i++) // init if not
@@ -202,6 +202,7 @@ DWORD WINAPI main(LPVOID hModule)
         LoadCustomModels(hm_ag2.c_str());
 
         LoadCustomWeather(weather_particles.c_str());
+        config::graphics::weathers.push_back("particles/rain_fx/rain_volume.vpcf");
 
         for (auto& realagent : kRealAgents)
         {

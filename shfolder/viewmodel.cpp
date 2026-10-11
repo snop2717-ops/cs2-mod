@@ -106,6 +106,7 @@ bool __fastcall hooks::hkCalcViewModel(
     Vector* position,
     Vector* rotation)
 {
+
     if (config::gameplay::viewmodel::ironsight)
     {
         uintptr_t localPawn = hooks::GetLocalPlayer();
@@ -160,6 +161,12 @@ bool __fastcall hooks::hkCalcViewModel(
     if (config::gameplay::viewmodel::disablesway)
     {
         *position = oldpos;
+    }
+
+    if (config::gameplay::viewmodel::left)
+    {
+        position->x = oldpos.x - (position->x - oldpos.x);
+
     }
 
     return result;

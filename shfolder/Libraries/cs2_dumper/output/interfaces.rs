@@ -1,5 +1,5 @@
 // Generated using https://github.com/a2x/cs2-dumper
-// 2026-10-06 06:58:22.576223100 UTC
+// 2026-10-09 13:59:27.162081 UTC
 
 #![allow(non_upper_case_globals, unused)]
 
@@ -12,15 +12,15 @@ pub mod cs2_dumper {
         }
         // Module: client.dll
         pub mod client_dll {
-            pub const ClientBugBugServic001_Client: usize = 0x22317E0;
-            pub const ClientToolsInfo_001: usize = 0x22317B0;
-            pub const EmptyWorldService001_Client: usize = 0x2215220;
-            pub const GameClientExports001: usize = 0x222E458;
-            pub const LegacyGameUI001: usize = 0x223E0E0;
-            pub const Source2Client002: usize = 0x255C3A0;
-            pub const Source2ClientConfig001: usize = 0x24B92B0;
-            pub const Source2ClientPrediction001: usize = 0x2562710;
-            pub const Source2ClientUI001: usize = 0x223C960;
+            pub const ClientBugBugServic001_Client: usize = 0x222B6E0;
+            pub const ClientToolsInfo_001: usize = 0x222B6B0;
+            pub const EmptyWorldService001_Client: usize = 0x220F100;
+            pub const GameClientExports001: usize = 0x2228358;
+            pub const LegacyGameUI001: usize = 0x2238010;
+            pub const Source2Client002: usize = 0x25560E0;
+            pub const Source2ClientConfig001: usize = 0x24B2C90;
+            pub const Source2ClientPrediction001: usize = 0x255C2D0;
+            pub const Source2ClientUI001: usize = 0x2236890;
         }
         // Module: engine2.dll
         pub mod engine2_dll {
@@ -163,16 +163,16 @@ pub mod cs2_dumper {
         }
         // Module: server.dll
         pub mod server_dll {
-            pub const EmptyWorldService001_Server: usize = 0x1E09100;
-            pub const EntitySubclassUtilsV001: usize = 0x1DB8BC0;
-            pub const NavGameTest001: usize = 0x1E50DC8;
-            pub const ServerToolsInfo_001: usize = 0x1E2FCB8;
-            pub const Source2GameClients001: usize = 0x1E2F1E0;
-            pub const Source2GameDirector001: usize = 0x1F99730;
-            pub const Source2GameEntities001: usize = 0x1E2F460;
-            pub const Source2Server001: usize = 0x1E2F2A0;
-            pub const Source2ServerConfig001: usize = 0x2114C98;
-            pub const customnavsystem001: usize = 0x1DA64F0;
+            pub const EmptyWorldService001_Server: usize = 0x1E03070;
+            pub const EntitySubclassUtilsV001: usize = 0x1DB2C20;
+            pub const NavGameTest001: usize = 0x1E4ACA8;
+            pub const ServerToolsInfo_001: usize = 0x1E29BC8;
+            pub const Source2GameClients001: usize = 0x1E290F0;
+            pub const Source2GameDirector001: usize = 0x1F930F0;
+            pub const Source2GameEntities001: usize = 0x1E29370;
+            pub const Source2Server001: usize = 0x1E291B0;
+            pub const Source2ServerConfig001: usize = 0x210E998;
+            pub const customnavsystem001: usize = 0x1DA0528;
         }
         // Module: soundsystem.dll
         pub mod soundsystem_dll {
@@ -196,10 +196,6 @@ pub mod cs2_dumper {
         // Module: v8system.dll
         pub mod v8system_dll {
             pub const Source2V8System001: usize = 0x34790;
-        }
-        // Module: vconcomm.dll
-        pub mod vconcomm_dll {
-            pub const VConComm001: usize = 0x3C750;
         }
         // Module: vphysics2.dll
         pub mod vphysics2_dll {

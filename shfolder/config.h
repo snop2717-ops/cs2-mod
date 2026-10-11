@@ -121,6 +121,7 @@ namespace config
             inline float down = 0;
             inline float distance = 1;
             inline float fov = 60;
+            inline bool left = false;
 
             inline float scale_bob_x = 1;
             inline float scale_bob_y = 1;
@@ -132,11 +133,10 @@ namespace config
     namespace sound
     {
         inline float footsteps_volume = 1;
-        inline int footstep_distance = 2000;
         inline float ambient_volume = 1;
         inline float weapons_volume = 1;
         inline float weaponsdistant_volume = 1;
-        inline float rain_volume = 0.5f;
+        inline float voice = 1;
     }
 
     inline constexpr const char* File = "config.json";
@@ -410,6 +410,7 @@ namespace config
         write(j, "/viewmodel/distance", gameplay::viewmodel::distance);
         write(j, "/viewmodel/fov", gameplay::viewmodel::fov);
         write(j, "/viewmodel/ironsight", gameplay::viewmodel::ironsight);
+        write(j, "/viewmodel/left", gameplay::viewmodel::left);
         write(j, "/viewmodel/scale_bob_x", gameplay::viewmodel::scale_bob_x);
         write(j, "/viewmodel/scale_bob_y", gameplay::viewmodel::scale_bob_y);
         write(j, "/viewmodel/scale_bob_z", gameplay::viewmodel::scale_bob_z);
@@ -447,12 +448,11 @@ namespace config
         write(j, "/graphics/enableskybox", graphics::enableskybox);
 
         // Sound
-        write(j, "/sound/rain_volume", sound::rain_volume);
+        write(j, "/sound/voice", sound::voice);
         write(j, "/sound/footsteps_volume", sound::footsteps_volume);
         write(j, "/sound/ambient_volume", sound::ambient_volume);
         write(j, "/sound/weaponsdistant_volume", sound::weaponsdistant_volume);
         write(j, "/sound/weapons_volume", sound::weapons_volume);
-        write(j, "/sound/footstep_distance", sound::footstep_distance);
 
         // Selected skin config
         write(j, "/currentskinconfigindex", currentskinconfigindex);
@@ -535,6 +535,7 @@ namespace config
         read(j, "/viewmodel/distance", gameplay::viewmodel::distance);
         read(j, "/viewmodel/fov", gameplay::viewmodel::fov);
         read(j, "/viewmodel/ironsight", gameplay::viewmodel::ironsight);
+        read(j, "/viewmodel/left", gameplay::viewmodel::left);
         read(j, "/viewmodel/scale_bob_x", gameplay::viewmodel::scale_bob_x);
         read(j, "/viewmodel/scale_bob_y", gameplay::viewmodel::scale_bob_y);
         read(j, "/viewmodel/scale_bob_z", gameplay::viewmodel::scale_bob_z);
@@ -572,12 +573,11 @@ namespace config
         read(j, "/graphics/enableskybox", graphics::enableskybox);
 
         // Sound
-        read(j, "/sound/rain_volume", sound::rain_volume);
+        read(j, "/sound/voice", sound::voice);
         read(j, "/sound/footsteps_volume", sound::footsteps_volume);
         read(j, "/sound/ambient_volume", sound::ambient_volume);
         read(j, "/sound/weaponsdistant_volume", sound::weaponsdistant_volume);
         read(j, "/sound/weapons_volume", sound::weapons_volume);
-        read(j, "/sound/footstep_distance", sound::footstep_distance);
 
         read(j, "/currentskinconfigindex", currentskinconfigindex);
 

@@ -14,23 +14,13 @@ void bobhookz(safetyhook::Context& ctx)
     ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_z;
 }
 
-void skybox_fog(safetyhook::Context& ctx)
-{
-    *(float*)(ctx.rsp + 0x38) = 255;
-    *(float*)(ctx.rsp + 0x34) = 255;
-    *(float*)(ctx.rsp + 0x30) = 255;
-}
-
 void hooks::load()
 {
-
-    static auto bobhook1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob1), bobhookx); 
-    static auto bobhook3 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob2), bobhooky); 
+    static auto bobhook1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob1), bobhookx);
+    static auto bobhook3 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob2), bobhooky);
     static auto bobhook2 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob3), bobhookz);
 
-    static auto CreateUpdateSceneObjectHook = safetyhook::create_mid((void*)(cs2_sdk::offsets::clientBase + 0xc0b6ca),skybox_fog);
-
-        void** clientvtable = *(void***)cs2_sdk::offsets::interfaces::g_client;
+    void** clientvtable = *(void***)cs2_sdk::offsets::interfaces::g_client;
 
     static auto GetViewModelOffsetHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::GetViewModelOffsets),
@@ -51,7 +41,7 @@ void hooks::load()
         (void*)FindSignature("client.dll", signatures::DrawScope),
         (void*)hkDrawScope);
     DrawScope = DrawScopeHook.original<__int64(__fastcall*)(__int64, void*)>();
-    
+
     static auto RenderGameHook = safetyhook::create_inline(
         (void*)FindSignature("engine2.dll", signatures::RenderGame),
         (void*)hkRenderGame);
@@ -215,8 +205,35 @@ void hooks::load()
     static auto GetFogHook = safetyhook::create_inline(
         (void*)FindSignature("scenesystem.dll", signatures::GetFog),
         (void*)hkGetFog);
-    GetFog = GetFogHook.original<__int64(__fastcall*)(float*, __m128*, char, char, float*)>();
- 
+    GetFog = GetFogHook.original<__int64(__fastcall*)(float*, __m128*, bool, bool, float*)>();
+
+    static auto GetSkyBoxFogHook = safetyhook::create_inline(
+        (void*)FindSignature("scenesystem.dll", signatures::GetSkyBoxFog),
+        (void*)hkGetSkyBoxFog);
+    GetSkyBoxFog = GetSkyBoxFogHook.original<__int64(__fastcall*)(
+        __int64 a1,
+        __int64 a2,
+        unsigned int* a3,
+        __int64 a4,
+        float* a5,
+        __int64 a6,
+        float a7,
+        int a8,
+        int a9,
+        void* a10,
+        unsigned __int8* a11)>();
+
+        static auto SwitchToLeftHandHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::SwitchToLeftHand),
+        (void*)hkSwitchToLeftHand);
+    SwitchToLeftHand = SwitchToLeftHandHook.original<__int64(__fastcall*)()>();
+
+            static auto SwitchToRightHandHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::SwitchToRightHand),
+        (void*)hkSwitchToRightHand);
+    SwitchToRightHand = SwitchToRightHandHook.original<__int64(__fastcall*)()>();
+
+
     static auto PrecacheHook = safetyhook::create_inline(
         (void*)FindSignature("resourcesystem.dll", signatures::Precache),
         (void*)hkPrecache);

@@ -9,10 +9,9 @@ namespace convars
     inline uintptr_t fog_start = 0;
     inline uintptr_t direct_light = 0;
     inline uintptr_t indirect_light = 0;
-    inline uintptr_t fog_hdr = 0;
     inline uintptr_t fog_override = 0;
     inline uintptr_t fog_color = 0;
-    inline uintptr_t fog_hdr2 = 0;
+    inline uintptr_t fog_hdr = 0;
     inline uintptr_t postprocess_enable = 0;
     inline uintptr_t GetConvarRIP(const char* dll, const char* sig)
     {
@@ -31,10 +30,9 @@ namespace convars
         fog_start = GetConvarRIP("engine2.dll", "48 8B 05 ? ? ? ? F3 0F 10 40 ? 48 8B 05");
         direct_light = GetConvarRIP("engine2.dll", "48 8B 05 ? ? ? ? 83 FA");
         indirect_light = GetConvarRIP("engine2.dll", "48 8B 05 ? ? ? ? 45 8B C5 80 78");
-        fog_hdr = GetConvarRIP("scenesystem.dll", "48 8B 05 ? ? ? ? 41 0F B6 F1");
-        fog_override = GetConvarRIP("scenesystem.dll", "48 8B 05 ? ? ? ? B1 ? F3 0F 10 70");
+        fog_override = GetConvarRIP("scenesystem.dll", "48 8B 05 ? ? ? ? 41 0F B6 F1");
         fog_color = GetConvarRIP("scenesystem.dll", "48 8B 05 ? ? ? ? F3 0F 10 50 ? F2 0F 10 58 ? 0F 16 DA 0F 11 1A");
-        fog_hdr2 = GetConvarRIP("scenesystem.dll", "48 8B 05 ? ? ? ? B1 ? F3 0F 10 70");
+        fog_hdr = GetConvarRIP("scenesystem.dll", "48 8B 05 ? ? ? ? B1 ? F3 0F 10 70");
         postprocess_enable = GetConvarRIP("client.dll", "48 8B 05 ? ? ? ? 44 38 70 ? 0F 84 ? ? ? ? 48 8B 05");
     }
 }
