@@ -1142,10 +1142,61 @@ ImGui::InputTextWithHint(
 
                 if (is_selected)
                     ImGui::SetItemDefaultFocus();
+
+                
+                if (ImGui::IsItemHovered() && ImGui::GetIO().NavActive && ImGui::GetIO().NavVisible && config::gameplay::StickerSelections[selectedStickerSlot].id != i)
+                {
+                    config::gameplay::StickerSelections[selectedStickerSlot].id = i;
+                    uintptr_t player = hooks::GetLocalPlayer();
+                    if (player)
+                    {
+                        uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                        if (weaponServices)
+                        {
+                            // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
+                            uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+
+                            // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
+                            int size = *(int*)(weaponsArrayPtr + 0x10);
+
+                            // 3. Loop through the elements which are embedded directly inline sequentially
+                            for (int i = 0; i < size; ++i)
+                            {
+                                // Read handles directly starting from the base address offset by loop index
+                                uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+
+                                if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                                    continue;
+
+                                uint32_t index = hWeapon & 0x7FFF;
+                                uintptr_t weapon = GetBaseEntity(index);
+
+                                if (!weapon)
+                                    continue;
+
+                                uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+
+                                WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+
+                                if (!IsKnife(weaponID))
+                                {
+                                    ApplyStickers(econ);
+                                }
+                            }
+                            hooks::Regerateweaponskins();
+                        }
+
+                        config::save();
+                    }
+                }
+
             }
 
             ImGui::EndCombo();
         }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Recommended to use arrow keys");
+
             if (ImGui::InputFloat(strwear.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].wear))
             {
                 uintptr_t player = hooks::GetLocalPlayer();
@@ -1485,9 +1536,22 @@ ImGui::InputTextWithHint(
                             hooks::Regerateweaponskins();
                         }
                         if (selected) ImGui::SetItemDefaultFocus();
+
+                        if (ImGui::IsItemHovered() && ImGui::GetIO().NavActive && ImGui::GetIO().NavVisible && selectedIdx != i)
+                        {
+                            selectedIdx = i;
+                            hooks::Regerateweaponskins();
+                            config::save();
+                        }
+
+    
                     }
                     ImGui::EndCombo();
                 }
+ 
+                if (ImGui::IsItemHovered())
+                    ImGui::SetTooltip("Recommended to use arrow keys");
+
                 ImGui::NextColumn();
 
                 ImGui::SetNextItemWidth(-1);
@@ -1630,7 +1694,7 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         fonts::Load(io);
         ApplyTheme();
 
-
+        io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
         io.IniFilename = cfilepath.c_str();
 
         shaders::retroshader.Init(device, context, pSwapChain);

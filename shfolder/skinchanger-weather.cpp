@@ -263,6 +263,7 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
                 *(int*)((uintptr_t)a1 + cs2_dumper::schemas::client_dll::C_EconEntity::m_nFallbackStatTrak) = currentweapon.seed;
             }
         }
+        if (config::gameplay::stickers)
         ApplyStickers(econ);
     }
 
