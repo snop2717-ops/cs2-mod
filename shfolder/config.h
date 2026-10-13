@@ -88,10 +88,12 @@ namespace config
         inline bool SniperSensitivity_zoom1 = false;
         inline bool SniperSensitivity_zoom2 = false;
         inline bool disablesniperfov = false;
-        inline int selected_weaponmodel = 0;
         inline bool disablesnipersensitivity = false;
         inline bool bunnyhop = false;
+
         inline bool subtickinputfix = true;
+        inline bool removesubtick = true;
+
         inline bool awp3_1slot = false;
         inline bool antihold = false;
         inline bool customawpscope = false;
@@ -390,6 +392,7 @@ namespace config
         write(j, "/gameplay/fov", gameplay::fov);
         write(j, "/gameplay/bunnyhop", gameplay::bunnyhop);
         write(j, "/gameplay/subtickinputfix", gameplay::subtickinputfix);
+        write(j, "/gameplay/removesubtick", gameplay::removesubtick);
         write(j, "/gameplay/disablesniperfov", gameplay::disablesniperfov);
         write(j, "/gameplay/disablesnipersensitivity", gameplay::disablesnipersensitivity);
         write(j, "/gameplay/SniperSensitivity_zoom1", gameplay::SniperSensitivity_zoom1);
@@ -402,7 +405,6 @@ namespace config
         write(j, "/gameplay/antihold", gameplay::antihold);
         write(j, "/gameplay/stickers", gameplay::stickers);
         write(j, "/gameplay/updateworld", gameplay::updateworld);
-        write(j, "/gameplay/selected_weaponmodel", gameplay::selected_weaponmodel);
 
         // Viewmodel
         write(j, "/viewmodel/disablesway", gameplay::viewmodel::disablesway);
@@ -515,6 +517,7 @@ namespace config
         read(j, "/gameplay/fov", gameplay::fov);
         read(j, "/gameplay/bunnyhop", gameplay::bunnyhop);
         read(j, "/gameplay/subtickinputfix", gameplay::subtickinputfix);
+        read(j, "/gameplay/removesubtick", gameplay::removesubtick);
         read(j, "/gameplay/disablesniperfov", gameplay::disablesniperfov);
         read(j, "/gameplay/disablesnipersensitivity", gameplay::disablesnipersensitivity);
         read(j, "/gameplay/SniperSensitivity_zoom1", gameplay::SniperSensitivity_zoom1);
@@ -527,7 +530,6 @@ namespace config
         read(j, "/gameplay/antihold", gameplay::antihold);
         read(j, "/gameplay/stickers", gameplay::stickers);
         read(j, "/gameplay/updateworld", gameplay::updateworld);
-        read(j, "/gameplay/selected_weaponmodel", gameplay::selected_weaponmodel);
 
         // Viewmodel
         read(j, "/viewmodel/disablesway", gameplay::viewmodel::disablesway);

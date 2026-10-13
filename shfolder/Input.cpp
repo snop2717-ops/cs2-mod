@@ -19,6 +19,23 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
                 {
                     CSubtickMoveStep* movement = pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep->tElements[i];
                     movement->flWhen = 0;
+                }
+            }
+
+            for (int i = 0; i < pInput->SubticksCount; i++)
+            {
+                CSubtickInput& movement = pInput->Subticks[i];
+                movement.flWhen = 0;
+            }
+
+        }
+        if (config::gameplay::removesubtick)
+        {
+            if (pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep)
+            {
+                for (int i = 0; i < pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nCurrentSize; i++)
+                {
+                    CSubtickMoveStep* movement = pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep->tElements[i];
                     pCmd->nButtons.nValue |= movement->nButton;
                     pCmd->nButtons.nValueScroll |= movement->nButton;
                     pCmd->nButtons.nValueChanged |= movement->nButton;
@@ -29,7 +46,6 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
             for (int i = 0; i < pInput->SubticksCount; i++)
             {
                 CSubtickInput& movement = pInput->Subticks[i];
-                movement.flWhen = 0;
                 pCmd->nButtons.nValue |= movement.nButton;
                 pCmd->nButtons.nValueScroll |= movement.nButton;
                 pCmd->nButtons.nValueChanged |= movement.nButton;
@@ -39,7 +55,6 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
             pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nCurrentSize = 0;
             pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nTotalSize = 0;
         }
-
         uintptr_t localPawn = hooks::GetLocalPlayer();
         if (!localPawn) return ProcessInput(pInput, nSlot, pCmd);
 
@@ -47,6 +62,13 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
 
         if (lifestate != cs2_sdk::LifeState_t::LIFE_ALIVE)
             return ProcessInput(pInput, nSlot, pCmd);
+
+        if (config::gameplay::antihold)
+        {
+            pCmd->nButtons.nValue &= ~(int)InputBitMask_t::IN_ATTACK;
+            pCmd->nButtons.nValueScroll &= ~(int)InputBitMask_t::IN_ATTACK;
+            pCmd->nButtons.nValueChanged &= ~(int)InputBitMask_t::IN_ATTACK;
+        }
 
         if (config::gameplay::bunnyhop)
         {
@@ -113,10 +135,9 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
                 }
         }
 
-        return ProcessInput(pInput, nSlot, pCmd);
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
-        return ProcessInput(pInput, nSlot, pCmd);
     }
+    return ProcessInput(pInput, nSlot, pCmd);
 }

@@ -1,7 +1,7 @@
-13:59:25 [INFO] found 16 buttons
-13:59:26 [INFO] found 111 interfaces across 31 modules
-13:59:26 [ERROR] outdated pattern: dwSensitivity
-13:59:27 [ERROR] outdated pattern: dwSoundSystem_engineViewData
-13:59:27 [INFO] found 29 offsets across 5 modules
-13:59:27 [INFO] found 3301 classes and 568 enums across 18 modules
-13:59:27 [INFO] analysis completed in 1.55s
+16:43:59 [INFO] found 16 buttons
+16:43:59 [INFO] found 111 interfaces across 31 modules
+16:43:59 [ERROR] outdated pattern: dwSensitivity
+16:44:00 [ERROR] outdated pattern: dwSoundSystem_engineViewData
+16:44:00 [INFO] found 29 offsets across 5 modules
+16:44:00 [INFO] found 3301 classes and 568 enums across 18 modules
+16:44:00 [INFO] analysis completed in 1.40s

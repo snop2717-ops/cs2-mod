@@ -258,12 +258,30 @@ namespace
         SectionHeader(ICON_PH_TERMINAL, "Scripts");
         if (ImGui::Checkbox("1_3 slot script", &config::gameplay::awp3_1slot)) config::save();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("After shooting with sniper it goes to knife and then sniper slot");
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("You can't spray, only tap allowed");
+        if (ImGui::Checkbox("Indirect lighting (must not use with shadow 1)", &config::graphics::enableindirectlighting)) config::save();
+
+        ImGui::PushItemFlag(ImGuiItemFlags_Disabled, config::gameplay::removesubtick);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, config::gameplay::removesubtick ? ImGui::GetStyle().Alpha * 0.5f : ImGui::GetStyle().Alpha * 1.f);
+        if (ImGui::Checkbox("antihold", &config::gameplay::antihold)) config::save();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("You can't spray, only tap allowed´. Doesn't work with subtick removal feature");
+        ImGui::PopItemFlag();
+        ImGui::PopStyleVar();
 
         SectionHeader(ICON_PH_PERSON_SIMPLE_RUN, "Combat");
         if (ImGui::Checkbox("Autojump", &config::gameplay::bunnyhop)) config::save();
         if (ImGui::Checkbox("Subtick input fix", &config::gameplay::subtickinputfix)) config::save();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes random input delay (not sure)");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes random input delay (not sure). This sets every subtick action timestap 0,00");
+        ImGui::PushItemFlag(ImGuiItemFlags_Disabled, config::gameplay::antihold);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, config::gameplay::antihold ? ImGui::GetStyle().Alpha * 0.5f : ImGui::GetStyle().Alpha * 1.f);
+        if (ImGui::Checkbox("Remove subtick", &config::gameplay::removesubtick)) config::save();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes subtick and uses legacy actions to run. Doesn't work with antihold feature");
+        ImGui::PopItemFlag();
+        ImGui::PopStyleVar();
+
+
+
+        if (config::gameplay::removesubtick)
+            config::gameplay::antihold = false;
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
@@ -272,6 +290,7 @@ namespace
             config::gameplay::disablesnipersensitivity = false;
             config::gameplay::bunnyhop = false;
             config::gameplay::subtickinputfix = true;
+            config::gameplay ::removesubtick = false;
             config::gameplay::customawpscope = false;
             config::gameplay::antihold = false;
             config::gameplay::awp3_1slot = false;
@@ -1430,25 +1449,6 @@ ImGui::InputTextWithHint(
         ImGui::PopItemWidth();
 
         SectionHeader(ICON_PH_PALETTE, "Weapon Skins");
-        ImGui::Text("Overwrite Weapon Model: ");
-        if (ImGui::BeginCombo("##WeaponModel", kWeapons[config::gameplay::selected_weaponmodel].name))
-        {
-            for (int i = 0; i < static_cast<int>(kWeapons.size()); ++i)
-            {
-                const bool is_selected = (config::gameplay::selected_weaponmodel == i);
-
-                if (ImGui::Selectable(kWeapons[i].name, is_selected))
-                {
-                    config::gameplay::selected_weaponmodel = i;
-                    config::save();
-                }
-
-                if (is_selected)
-                    ImGui::SetItemDefaultFocus();
-            }
-
-            ImGui::EndCombo();
-        }
 
         static char searchBuf[64] = "";
         ImGui::SetNextItemWidth(-1);
