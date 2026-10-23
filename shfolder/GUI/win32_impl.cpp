@@ -10,7 +10,8 @@ LRESULT CALLBACK hkWindowProc(
     _In_ WPARAM wParam,
     _In_ LPARAM lParam)
 {
-    if (uMsg == WM_SYSKEYUP && wParam == VK_MENU)
+    if ((uMsg == WM_KEYUP || uMsg == WM_SYSKEYUP) &&
+        wParam == vkKeys[config::gui::keybind].id)
     {
         config::show = !config::show;
         if (wasRelative)
@@ -29,7 +30,10 @@ LRESULT CALLBACK hkWindowProc(
     {
         ImGui_ImplWin32_WndProcHandler(hwnd, uMsg, wParam, lParam);
 
-        return 1L;
+        ImGuiIO& io = ImGui::GetIO();
+
+        if (io.WantCaptureMouse || io.WantCaptureKeyboard)
+            return 1L;
     }
 
     return ::CallWindowProcA(oWndProc, hwnd, uMsg, wParam, lParam);

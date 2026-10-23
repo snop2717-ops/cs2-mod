@@ -54,12 +54,13 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalDependencies>dxgi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dxgi.lib;crypt32.lib;bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="config.h" />
     <ClInclude Include="convars.h" />
+    <ClInclude Include="decartd3d11.h" />
     <ClInclude Include="fog.h" />
     <ClInclude Include="GameOvelayRenderer64dll.h" />
     <ClInclude Include="GUI\d3d11_impl.h" />
@@ -69,6 +70,7 @@
     <ClInclude Include="GUI\EmbeddedAssets\Inter_SemiBold.h" />
     <ClInclude Include="GUI\EmbeddedAssets\Phosphor_Regular.h" />
     <ClInclude Include="hooks.h" />
+    <ClInclude Include="keys.h" />
     <ClInclude Include="Libraries\cs2-sdk\CHandle.h" />
     <ClInclude Include="Libraries\cs2-sdk\CMeshData.h" />
     <ClInclude Include="Libraries\cs2-sdk\CPaintkit.h" />
@@ -96,7 +98,7 @@
     <ClInclude Include="Libraries\safetyhook\Zydis.h" />
     <ClInclude Include="shader.h" />
     <ClInclude Include="shader_strings.h" />
-    <ClInclude Include="sky.h" />
+    <ClInclude Include="entities.h" />
     <ClInclude Include="stickers.h" />
     <ClInclude Include="weather_particles.h" />
     <ClInclude Include="world.h" />
@@ -172,6 +174,17 @@
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="GameOverlayRenderer64.res" />
+  </ItemGroup>
+  <ItemGroup>
+    <Library Include="Libraries\decart\decartlib.lib" />
+    <Library Include="Libraries\livekit\everest.lib" />
+    <Library Include="Libraries\livekit\ixwebsocket.lib" />
+    <Library Include="Libraries\livekit\livekit.lib" />
+    <Library Include="Libraries\livekit\mbedcrypto.lib" />
+    <Library Include="Libraries\livekit\mbedtls.lib" />
+    <Library Include="Libraries\livekit\mbedx509.lib" />
+    <Library Include="Libraries\livekit\p256m.lib" />
+    <Library Include="Libraries\livekit\z.lib" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

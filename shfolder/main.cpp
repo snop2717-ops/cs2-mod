@@ -174,11 +174,31 @@ void LoadCustomWeather(const char* path)
         }
     }
 }
+
+inline void PrecacheResource(const char* Resource)
+{
+    CBufferString custommodel;
+
+    hooks::CBufferString_Insert(
+        (__int64*)&custommodel,
+        0,
+        Resource,
+        -1,
+        false);
+    hooks::Precache(
+        (__int64*)cs2_sdk::offsets::interfaces::g_resource,
+        (__int64)&custommodel,
+        "");
+}
+
+
 DWORD WINAPI main(LPVOID hModule)
 {
     if (GetCurrentProcessName().contains(L"cs2.exe"))
     {
-        //enableconsole(); 
+        LoadLibrary("z.dll");
+        LoadLibrary("livekit.dll");
+        //enableconsole();
         vmp_virtualprotect_check_disable();
 
         for (int i = 0; i < 11; i++) // init if not
@@ -232,6 +252,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
     {
     case DLL_PROCESS_ATTACH:
     {
+
         DisableThreadLibraryCalls(hModule);
         steam::save(GetSteamPath());
 

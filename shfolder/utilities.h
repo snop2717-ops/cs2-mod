@@ -46,6 +46,24 @@ inline uintptr_t GetBaseEntity(uintptr_t index)
 
     return entity;
 }
+
+inline uintptr_t GetBaseEntityFromHandle(uintptr_t index)
+    {
+    index &= 0x7FFF;
+
+    uintptr_t entityList = *reinterpret_cast<uintptr_t*>(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwEntityList);
+
+    if (!entityList)
+        return 0;
+
+    uintptr_t listEntry = *reinterpret_cast<uintptr_t*>(entityList + (8 * ((index & 0x7FFF) >> 9)) + 16);
+    if (!listEntry)
+        return 0;
+
+    uintptr_t entity = *reinterpret_cast<uintptr_t*>(listEntry + 0x70 * (index & 0x1FF));
+
+    return entity;
+}
 inline std::string GetcsgoPath()
 {
     static std::string exepath = std::filesystem::current_path().string();
@@ -96,11 +114,11 @@ inline const char* SchemaClassNameOf(uintptr_t entity)
 
 inline char* read_classname(uintptr_t ent)
 {
-    auto identity = *(uintptr_t*)(ent + 0x10);
+    auto identity = *(uintptr_t*)(ent + cs2_dumper::schemas::client_dll::CEntityInstance::m_pEntity);
     if (!identity)
         return {};
 
-    auto buffer = *(char**)(identity + 0x20);
+    auto buffer = *(char**)(identity + cs2_dumper::schemas::client_dll::CEntityIdentity::m_designerName);
     if (!buffer)
         return {};
 
@@ -239,7 +257,7 @@ inline bool IsRoundStart()
     if (!gameRules)
         return false;
 
-    return *(bool*)(gameRules + 0x40);
+    return *(bool*)(gameRules + cs2_dumper::schemas::client_dll::C_CSGameRules::m_bFreezePeriod);
 }
 
 inline std::pair<std::vector<uint8_t>, std::string> ParseSignature(const char* sig)

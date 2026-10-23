@@ -147,7 +147,7 @@
     <ClInclude Include="stickers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="sky.h">
+    <ClInclude Include="entities.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="fog.h">
@@ -175,6 +175,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="GameOvelayRenderer64dll.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="keys.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="decartd3d11.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -270,5 +276,16 @@
     <ResourceCompile Include="GameOverlayRenderer64.res">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Library Include="Libraries\livekit\livekit.lib" />
+    <Library Include="Libraries\livekit\ixwebsocket.lib" />
+    <Library Include="Libraries\livekit\mbedcrypto.lib" />
+    <Library Include="Libraries\livekit\mbedtls.lib" />
+    <Library Include="Libraries\livekit\mbedx509.lib" />
+    <Library Include="Libraries\livekit\p256m.lib" />
+    <Library Include="Libraries\livekit\everest.lib" />
+    <Library Include="Libraries\livekit\z.lib" />
+    <Library Include="Libraries\decart\decartlib.lib" />
   </ItemGroup>
 </Project>

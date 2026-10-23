@@ -41,6 +41,7 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
                     pCmd->nButtons.nValueChanged |= movement->nButton;
                 }
                 pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep->nAllocatedSize = 0;
+
             }
 
             for (int i = 0; i < pInput->SubticksCount; i++)

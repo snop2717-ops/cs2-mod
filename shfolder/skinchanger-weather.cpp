@@ -57,7 +57,7 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
 
         if (isRoundStart)
         {
-            UpdateWeather();
+            UpdateEntities();
         }
         wasRoundStart = isRoundStart;
 
@@ -115,7 +115,7 @@ inline WeaponID weaponID = (WeaponID)-1;
 CPaintKit* __fastcall hooks::hkConstructPaintKitInstance2(__int64 a1)
 {
     weaponID = *(WeaponID*)(a1 + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
-         
+
     return ConstructPaintKitInstance2(a1);
 }
 
@@ -228,12 +228,9 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
             *(int*)((uintptr_t)a1 + cs2_dumper::schemas::client_dll::C_BaseEntity::m_nSubclassID) = kKnives[config::gameplay::selectedknife].subclassID;
             *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex) = kKnives[config::gameplay::selectedknife].itemDef;
         }
-
     }
 
-   
     UpdateSubClass(a1);
-
 
     if (config::gameplay::skinchanger && !Demo)
     {
@@ -243,7 +240,6 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
         if (customskin.paintKit != 0)
         {
             WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
-
 
             *(int32_t*)(a1 + cs2_dumper::schemas::client_dll::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
             *(bool*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_bDisallowSOC) = false;
@@ -311,22 +307,21 @@ void ClearRain(__int64& ParticleManager)
 }
 
 void UpdateSkins(uintptr_t& player)
-{ 
-        for (auto it = pendingMeshWeapons.begin(); it != pendingMeshWeapons.end();)
-        {
-            uintptr_t mesh = *it;
+{
+    for (auto it = pendingMeshWeapons.begin(); it != pendingMeshWeapons.end();)
+    {
+        uintptr_t mesh = *it;
 
-            WeaponID& weaponID = *(WeaponID*)(mesh +
-                                              cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager +
-                                              cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item +
-                                              cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+        WeaponID& weaponID = *(WeaponID*)(mesh +
+                                          cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager +
+                                          cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item +
+                                          cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
 
-            SkinEntry& customskin = GetCustomPaintkit(weaponID);
+        SkinEntry& customskin = GetCustomPaintkit(weaponID);
 
-            it = pendingMeshWeapons.erase(it);
-            hooks::SetBodyGroup(mesh, 0, customskin.m_isUsingOldModel);
-        }
-    
+        it = pendingMeshWeapons.erase(it);
+        hooks::SetBodyGroup(mesh, 0, customskin.m_isUsingOldModel);
+    }
 }
 
 void UpdateGloves(uintptr_t& player)

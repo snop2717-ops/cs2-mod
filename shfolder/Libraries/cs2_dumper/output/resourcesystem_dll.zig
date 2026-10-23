@@ -1,10 +1,10 @@
 // Generated using https://github.com/a2x/cs2-dumper
-// 2026-10-12 16:44:00.491466700 UTC
+// 2026-10-23 00:26:33.897542 UTC
 
 pub const cs2_dumper = struct {
     pub const schemas = struct {
         // Module: resourcesystem.dll
-        // Class count: 62
+        // Class count: 61
         // Enum count: 5
         pub const resourcesystem_dll = struct {
             // Alignment: 4
@@ -354,13 +354,6 @@ pub const cs2_dumper = struct {
             // Metadata:
             // MResourceTypeForInfoType
             pub const InfoForResourceTypeCCompositeMaterialKit = struct {
-            };
-            // Parent: None
-            // Field count: 0
-            //
-            // Metadata:
-            // MResourceTypeForInfoType
-            pub const InfoForResourceTypeCVMixListResource = struct {
             };
             // Parent: None
             // Field count: 0

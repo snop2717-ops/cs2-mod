@@ -8,6 +8,7 @@ inline float y = 0;
 inline float z = 0;
 inline float x_rot = 0;
 inline float y_rot = 0;
+inline void PrecacheResource(const char*);
 
 namespace config
 {
@@ -21,6 +22,8 @@ namespace config
         inline bool shadow1_grayed = false;
         inline bool shadow2_grayed = false;
         inline bool indirect_grayed = false;
+
+        inline int keybind = 12; //vk alt
     }
 
     namespace graphics
@@ -499,6 +502,7 @@ namespace config
         write(j, "/shaders/lsd/distortion", shaders::lsdshader.distortion);
         write(j, "/shaders/lsd/intensity", shaders::lsdshader.intensity);
         write(j, "/shaders/lsd/speed", shaders::lsdshader.speed);
+        write(j, "/gui/keybind", gui::keybind);
 
         write_file(std::filesystem::path(GetSteamPath()) / File, j);
 
@@ -633,10 +637,13 @@ namespace config
         read(j, "/shaders/lsd/distortion", shaders::lsdshader.distortion);
         read(j, "/shaders/lsd/intensity", shaders::lsdshader.intensity);
         read(j, "/shaders/lsd/speed", shaders::lsdshader.speed);
+        read(j, "/gui/keybind", gui::keybind);
 
         refreshskinconfigs();
 
         // Load selected skin config
         loadskinconfig();
+
+
     }
 }

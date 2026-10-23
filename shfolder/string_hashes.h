@@ -41,6 +41,7 @@ namespace string_hashes
     inline uint64_t env_cubemap_fog = fnv1a_64("env_cubemap_fog");
     inline uint64_t env_fog_controller = fnv1a_64("env_fog_controller");
     inline uint64_t env_wind = fnv1a_64("env_wind");
+    inline uint64_t cs_player_controller = fnv1a_64("cs_player_controller");
     // bullets
     inline uint64_t weapon_tracers_assrifle = fnv1a_64("particles/weapons/cs_weapon_fx/weapon_tracers_assrifle.vpcf");
     inline uint64_t weapon_tracers_pistol = fnv1a_64("particles/weapons/cs_weapon_fx/weapon_tracers_pistol.vpcf");

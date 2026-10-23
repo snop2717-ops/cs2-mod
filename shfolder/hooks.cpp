@@ -14,6 +14,7 @@ void bobhookz(safetyhook::Context& ctx)
     ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_z;
 }
 
+
 void hooks::load()
 {
     static auto bobhook1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob1), bobhookx);
@@ -196,12 +197,12 @@ void hooks::load()
         (void*)FindSignature("worldrenderer.dll", signatures::LoadLightmap),
         (void*)hkLoadLightmap);
     LoadLightmap = LoadLightmapHook.original<__int64(__fastcall*)(void*, __int64, char)>();
-
+    
     static auto UpdateWorldHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::UpdateWorld),
         (void*)hkUpdateWorld);
     UpdateWorld = UpdateWorldHook.original<__int64(__fastcall*)(__int64, __int64)>();
-
+    
     static auto GetFogHook = safetyhook::create_inline(
         (void*)FindSignature("scenesystem.dll", signatures::GetFog),
         (void*)hkGetFog);
@@ -222,7 +223,7 @@ void hooks::load()
         int a9,
         void* a10,
         unsigned __int8* a11)>();
-
+        
         static auto SwitchToLeftHandHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::SwitchToLeftHand),
         (void*)hkSwitchToLeftHand);

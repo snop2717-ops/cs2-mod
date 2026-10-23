@@ -62,14 +62,19 @@ using namespace cs2_sdk;
 #include <DirectXMath.h>
 #include <imgui_internal.h>
 #include <wrl/client.h>
+#include <livekit/livekit.h>
+#include <decart/decart.h>
+#include <decart/realtime/realtime.h>
 
 #include "utilities.h"
 #include "convars.h"
 #include "hooks.h"
 #include "sounds.h"
-#include "sky.h"
+#include "entities.h"
 #include "string_hashes.h"
 #include "fog.h"
 #include "world.h"
+#include "keys.h"
+#include "decartd3d11.h"
 
 #endif // PCH_H

@@ -2,8 +2,9 @@
 #include "pch.h"
 
 
-inline void UpdateWeather()
+inline void UpdateEntities()
 {
+
     __try
     {
         for (int i = 1; i <= 10000; i++)
@@ -63,6 +64,8 @@ inline void UpdateWeather()
                 *(Color*)(ent + cs2_dumper::schemas::client_dll::C_GradientFog::m_fogColor) = { (uint8_t)((float)config::graphics::fog_color.x * 255.f), (uint8_t)((float)config::graphics::fog_color.y * 255.f), (uint8_t)((float)config::graphics::fog_color.z * 255.f), 255 };
                 hooks::PostDataUpdate(ent, 1);
             }
+            
+            
         }
     }
     __except (EXCEPTION_EXECUTE_HANDLER)

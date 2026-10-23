@@ -246,6 +246,22 @@ namespace
     {
         ImGui::Indent(15.0f);
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
+        SectionHeader(ICON_PH_TARGET, "Gui");
+        if (ImGui::BeginCombo("##VkKeyCombo", vkKeys[config::gui::keybind].name.c_str()))
+        {
+            for (int i = 0; i < (int)vkKeys.size(); ++i)
+            {
+                const bool is_selected = (config::gui::keybind == i);
+
+                if (ImGui::Selectable(vkKeys[i].name.c_str(), is_selected))
+                    config::gui::keybind = i;
+
+                if (is_selected)
+                    ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+
         SectionHeader(ICON_PH_TARGET, "Sniper");
 
         if (ImGui::Checkbox("Custom awp scope", &config::gameplay::customawpscope)) config::save();
@@ -258,8 +274,6 @@ namespace
         SectionHeader(ICON_PH_TERMINAL, "Scripts");
         if (ImGui::Checkbox("1_3 slot script", &config::gameplay::awp3_1slot)) config::save();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("After shooting with sniper it goes to knife and then sniper slot");
-        if (ImGui::Checkbox("Indirect lighting (must not use with shadow 1)", &config::graphics::enableindirectlighting)) config::save();
-
         ImGui::PushItemFlag(ImGuiItemFlags_Disabled, config::gameplay::removesubtick);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, config::gameplay::removesubtick ? ImGui::GetStyle().Alpha * 0.5f : ImGui::GetStyle().Alpha * 1.f);
         if (ImGui::Checkbox("antihold", &config::gameplay::antihold)) config::save();
@@ -282,6 +296,10 @@ namespace
 
         if (config::gameplay::removesubtick)
             config::gameplay::antihold = false;
+
+                if (config::gameplay::antihold)
+            config::gameplay::removesubtick = false;
+
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
@@ -324,6 +342,7 @@ namespace
         }
         if (ImGui::InputFloat("Voip Volume", &config::sound::voice))
         {
+            UpdateAllSounds();
             config::save();
         }
         if (ImGui::InputFloat("Footsteps volume", &config::sound::footsteps_volume))
@@ -628,13 +647,13 @@ if (currentshader == string_hashes::Retro)
         SectionHeader(ICON_PH_EYE, "Fog");
         if (ImGui::Checkbox("Enable Fog", &config::graphics::fog_enable))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
 
         }
         if (ImGui::Checkbox("Enable Cubemap Fog ", &config::graphics::fog_cubemap))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
         }
         if (ImGui::IsItemHovered())
@@ -645,61 +664,61 @@ if (currentshader == string_hashes::Retro)
         }
         if (ImGui::Checkbox("Enable Fog Player", &config::graphics::fog_player))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
         }
 
         if (ImGui::InputFloat("Fog Density", &config::graphics::fog_density))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
 
         }
         if (ImGui::InputFloat("Fog Start", &config::graphics::fog_start))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
 
         }
         if (ImGui::InputFloat("Fog End", &config::graphics::fog_end))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
 
         }
         if (ImGui::SliderFloat("Fog Color R", &config::graphics::fog_color.x, 0, 1))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
 
         }
         if (ImGui::SliderFloat("Fog Color G", &config::graphics::fog_color.y, 0, 1))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
 
         }
 
         if (ImGui::SliderFloat("Fog Color B", &config::graphics::fog_color.z, 0, 1))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
         }
 
         SectionHeader(ICON_PH_CLOUD_FOG, "Sky");
         if (ImGui::SliderFloat("Sky Color R", &config::graphics::skybox_color.x, 0, 1))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
         }
         if (ImGui::SliderFloat("Sky Color G", &config::graphics::skybox_color.y, 0, 1))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
         }
         if (ImGui::SliderFloat("Sky Color B", &config::graphics::skybox_color.z, 0, 1))
         {
-            UpdateWeather();
+            UpdateEntities();
             config::save();
         }
 
@@ -1018,7 +1037,7 @@ if (currentshader == string_hashes::Retro)
                 if (ImGui::Selectable(kAgents[i], selected))
                 {
                     config::gameplay::currentagent = i;
-
+      
                     config::save();
                 }
                 if (selected) ImGui::SetItemDefaultFocus();
@@ -1706,8 +1725,17 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         shaders::lumasharpen.Init(device, context, pSwapChain);
         shaders::asciishader.Init(device, context, pSwapChain);
         shaders::lsdshader.Init(device, context, pSwapChain);
+
+        decartd3d11.Init(device, context, pSwapChain, renderTargetView);
+        decartd3d11.Connect("lucy-restyle-2", "Heaven"); 
         init = true;
     }
+
+    decartd3d11.CaptureAndSend();
+    decartd3d11.UpdateOutputTexture();
+
+    if (renderTargetView)
+        decartd3d11.DrawOutputToBackbuffer(renderTargetView);
 
     for (auto& chosenshader : config::graphics::shadercount)
     {
