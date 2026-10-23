@@ -133,11 +133,6 @@ void hooks::load()
         (void*)hkPlaysound);
     Playsound = PlaysoundHook.original<void(__fastcall*)(const char*)>();
 
-    static auto GetLocalPlayerHook = safetyhook::create_inline(
-        (void*)FindSignature("client.dll", signatures::GetLocalPlayer),
-        (void*)hkGetLocalPlayer);
-    GetLocalPlayer = GetLocalPlayerHook.original<__int64 (*)()>();
-
     static auto CreateDecalHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::CreateDecal),
         (void*)hkCreateDecal);

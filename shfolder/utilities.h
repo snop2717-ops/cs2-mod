@@ -78,6 +78,15 @@ inline std::string GetcsgoPath()
 
     return result;
 }
+inline std::string GetcurrentPath()
+{
+    static std::string exepath = std::filesystem::current_path().string();
+
+    std::string path = exepath;
+    path = path.substr(0, path.find_last_of('\\'));
+
+    return path;
+}
 inline std::string GetVideoPath()
 {
     char path[MAX_PATH]{};

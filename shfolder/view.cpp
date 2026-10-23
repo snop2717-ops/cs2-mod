@@ -7,7 +7,7 @@ void __fastcall hooks::hkOverrideView(__int64 a1, __int64 a2)
 
     __try
     {
-        uintptr_t pawnHandle = hooks::GetLocalPlayer();
+        uintptr_t pawnHandle = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
 
         if (!pawnHandle)
             return;

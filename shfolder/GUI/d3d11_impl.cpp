@@ -476,6 +476,48 @@ namespace
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
         SectionHeader(ICON_PH_GRAPHICS_CARD, "Graphics");
 
+        SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "Ai in realtime (world)");
+        if (ImGui::Checkbox("Generative ai", &config::graphics::generative_ai))
+        {
+            config::save();
+        }
+
+        if (ImGui::InputText("Ai prompt", &config::graphics::ai_prompt))
+        {
+            config::save();
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit())
+        {
+            config::save();
+            decartd3d11.Connect(config::graphics::ai_model, config::graphics::ai_token, config::graphics::ai_prompt);
+        }
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("Type for example water to get ai to draw water styled for example");
+        }
+        if (ImGui::InputText("Ai token", &config::graphics::ai_token))
+        {
+            config::save();
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit())
+        {
+            config::save();
+            decartd3d11.Connect(config::graphics::ai_model, config::graphics::ai_token, config::graphics::ai_prompt);
+        }
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("Go to https://platform.decart.ai/api-keys to get ai token");
+        }
+        if (ImGui::InputText("Ai model", &config::graphics::ai_model))
+        {
+            config::save();
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit())
+        {
+            config::save();
+            decartd3d11.Connect(config::graphics::ai_model, config::graphics::ai_token, config::graphics::ai_prompt);
+        }
+
         SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "Shaders");
         static int guishader = 0;
 
@@ -767,7 +809,7 @@ if (currentshader == string_hashes::Retro)
         if (ImGui::Checkbox("Iron sight", &config::gameplay::viewmodel::ironsight)) config::save();
         if (ImGui::Checkbox("Left", &config::gameplay::viewmodel::left))
         {
-            uintptr_t localPawn = hooks::GetLocalPlayer();
+            uintptr_t localPawn = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
 
             if (localPawn)
             {
@@ -1136,7 +1178,7 @@ ImGui::InputTextWithHint(
                 if (ImGui::Selectable(kStickers[i].name, is_selected))
                 {
                     config::gameplay::StickerSelections[selectedStickerSlot].id = i;
-                    uintptr_t player = hooks::GetLocalPlayer();
+                    uintptr_t player = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
                     if (player)
                     {
                         uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
@@ -1185,7 +1227,7 @@ ImGui::InputTextWithHint(
                 if (ImGui::IsItemHovered() && ImGui::GetIO().NavActive && ImGui::GetIO().NavVisible && config::gameplay::StickerSelections[selectedStickerSlot].id != i)
                 {
                     config::gameplay::StickerSelections[selectedStickerSlot].id = i;
-                    uintptr_t player = hooks::GetLocalPlayer();
+                    uintptr_t player = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
                     if (player)
                     {
                         uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
@@ -1237,7 +1279,7 @@ ImGui::InputTextWithHint(
 
             if (ImGui::InputFloat(strwear.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].wear))
             {
-                uintptr_t player = hooks::GetLocalPlayer();
+                uintptr_t player = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
                 if (player)
                 {
                     uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
@@ -1280,7 +1322,7 @@ ImGui::InputTextWithHint(
             }
             if (ImGui::InputFloat(strscale.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].scale))
             {
-                uintptr_t player = hooks::GetLocalPlayer();
+                uintptr_t player = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
                 if (player)
                 {
                     uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
@@ -1324,7 +1366,7 @@ ImGui::InputTextWithHint(
 
             if (ImGui::InputFloat(stroffsetx.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].x))
             {
-                uintptr_t player = hooks::GetLocalPlayer();
+                uintptr_t player = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
                 if (player)
                 {
                     uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
@@ -1368,7 +1410,7 @@ ImGui::InputTextWithHint(
 
             if (ImGui::InputFloat(stroffsety.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].y))
             {
-                uintptr_t player = hooks::GetLocalPlayer();
+                uintptr_t player = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
                 if (player)
                 {
                     uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
@@ -1577,7 +1619,7 @@ ImGui::InputTextWithHint(
                 if (ImGui::InputInt("##seed", &ws.seed, 0, 0))
                 {
                     config::save();
-                    uintptr_t player = hooks::GetLocalPlayer();
+                    uintptr_t player = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
                     if (player)
                     {
                         uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
@@ -1727,16 +1769,21 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         shaders::lsdshader.Init(device, context, pSwapChain);
 
         decartd3d11.Init(device, context, pSwapChain, renderTargetView);
-        decartd3d11.Connect("lucy-restyle-2", "Heaven"); 
+        if (config::graphics::generative_ai)
+        {
+            decartd3d11.Connect(config::graphics::ai_model, config::graphics::ai_token, config::graphics::ai_prompt); 
+        }
+
         init = true;
     }
+    if (config::graphics::generative_ai)
+    {
+        decartd3d11.CaptureAndSend();
+        decartd3d11.UpdateOutputTexture();
 
-    decartd3d11.CaptureAndSend();
-    decartd3d11.UpdateOutputTexture();
-
-    if (renderTargetView)
-        decartd3d11.DrawOutputToBackbuffer(renderTargetView);
-
+        if (renderTargetView)
+            decartd3d11.DrawOutputToBackbuffer(renderTargetView);
+    }
     for (auto& chosenshader : config::graphics::shadercount)
     {
         uint64_t currentshader = fnv1a_64(chosenshader.second.shaders[chosenshader.second.currentshader]);

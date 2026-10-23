@@ -43,7 +43,7 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
 {
     __try
     {
-        uintptr_t localPawn = hooks::GetLocalPlayer();
+        uintptr_t localPawn = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
 
         bool isRoundStart = IsRoundStart();
         cs2_sdk::LifeState_t& lifestate = *(cs2_sdk::LifeState_t*)(localPawn + cs2_dumper::schemas::client_dll::C_BaseEntity::m_lifeState);
@@ -254,7 +254,7 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
             {
                 *(int*)((uintptr_t)a1 + cs2_dumper::schemas::client_dll::C_EconEntity::m_nFallbackStatTrak) = currentweapon.seed;
             }
-            uintptr_t localPawn = hooks::GetLocalPlayer();
+            uintptr_t& localPawn = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
             if (localPawn)
                 pendingMeshWeapons.push_back(a1);
         }

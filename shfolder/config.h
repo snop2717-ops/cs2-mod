@@ -58,7 +58,10 @@ namespace config
         inline bool rain_viewmodel_enable = false;
         inline bool removelocalplayerlegs = false;
         inline float m_tonemap = 1;
-
+        inline bool generative_ai = false;
+        inline std::string ai_model = "lucy-restyle-2";
+        inline std::string ai_prompt = "water";
+        inline std::string ai_token = "";
         inline bool enablehair = true;
         inline bool enableplayershadows = true;
         inline bool enableplayershadows2 = true;
@@ -503,7 +506,10 @@ namespace config
         write(j, "/shaders/lsd/intensity", shaders::lsdshader.intensity);
         write(j, "/shaders/lsd/speed", shaders::lsdshader.speed);
         write(j, "/gui/keybind", gui::keybind);
-
+        read(j, "/graphics/generative_ai", graphics::generative_ai);
+        read(j, "/graphics/ai_model", graphics::ai_model);
+        read(j, "/graphics/ai_prompt", graphics::ai_prompt);
+        read(j, "/graphics/ai_token", graphics::ai_token);
         write_file(std::filesystem::path(GetSteamPath()) / File, j);
 
         saveskinconfig();
@@ -638,6 +644,10 @@ namespace config
         read(j, "/shaders/lsd/intensity", shaders::lsdshader.intensity);
         read(j, "/shaders/lsd/speed", shaders::lsdshader.speed);
         read(j, "/gui/keybind", gui::keybind);
+        write(j, "/graphics/generative_ai", graphics::generative_ai);
+        write(j, "/graphics/ai_model", graphics::ai_model);
+        write(j, "/graphics/ai_prompt", graphics::ai_prompt);
+        write(j, "/graphics/ai_token", graphics::ai_token);
 
         refreshskinconfigs();
 

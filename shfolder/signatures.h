@@ -53,7 +53,6 @@ namespace signatures
     inline const char* GetModelPath = "48 89 5C 24 ? 57 48 83 EC ? 48 8B 41 ? 48 8B DA 33 FF ? ? ? 48 85 D2 74 ? 48 8B 40 ? 4C 63 05 ? ? ? ? 48 8B 88 ? ? ? ? ? ? ? ? ? B9 ? ? ? ? 66 3B C1 74 ? ? ? ? ? EB ? 48 8B CF 48 85 C9 74 ? 48 8B 49 ? ? ? ? FF 50 ? 48 85 C0 74 ? ? ? ? 48 8B B8";
     inline const char* CanViewModelRain = "40 53 48 83 EC ? 48 8B D9 E8 ? ? ? ? 48 8B 8B ? ? ? ? E8";
 
-    inline const char* GetLocalPlayer = "40 53 48 83 EC ? 33 C9 E8 ? ? ? ? 48 8B D8 48 85 C0 74 ? ? ? ? 48 8B CB FF 90 ? ? ? ? 84 C0 74 ? ? ? ? 48 8B CB FF 90 ? ? ? ? 84 C0 75";
     inline const char* CreateDecal = "48 8B C4 48 89 58 ? 48 89 48 ? 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 0F 29 70 ? 4C 8D 45";
     inline const char* GetItemLoadout = "40 55 48 83 EC ? 49 63 E8";
     inline const char* viewmodelshadow = "4C 89 44 24 ? 48 89 54 24 ? 48 89 4C 24 ? 55 41 55";

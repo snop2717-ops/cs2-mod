@@ -90,6 +90,7 @@
     <ClInclude Include="Libraries\kiero\imgui_impl_dx11.h" />
     <ClInclude Include="Libraries\kiero\imgui_impl_win32.h" />
     <ClInclude Include="Libraries\kiero\imgui_internal.h" />
+    <ClInclude Include="Libraries\kiero\imgui_stdlib.h" />
     <ClInclude Include="Libraries\kiero\imstb_rectpack.h" />
     <ClInclude Include="Libraries\kiero\imstb_textedit.h" />
     <ClInclude Include="Libraries\kiero\imstb_truetype.h" />
@@ -122,6 +123,9 @@
     <ClCompile Include="hooks.cpp" />
     <ClCompile Include="input.cpp" />
     <ClCompile Include="Libraries\cs2-sdk\CUserCMD.h">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Libraries\kiero\imgui_stdlib.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="Libraries\safetyhook\safetyhook.cpp">

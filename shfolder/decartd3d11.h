@@ -26,14 +26,15 @@ class DecartD3D11
         return true;
     }
 
-    bool Connect(const std::string& modelName = "lucy-restyle-2",
-                 const std::string& prompt = "A watercolor painting")
+    bool Connect(const std::string& modelName, const std::string& token,
+                 const std::string& prompt)
     {
         try
         {
             decart::ClientOptions options;
             // Prefer env var DECART_API_KEY; fallback to hardcoded if you must
-            options.apiKey = "dct_cs2_yojVzMSDIGukiANerCNBLWRUAhQPIwdRCARzKaTcWxwDJphoiPlcjckBxeaOLEJA";
+            options.apiKey = token;
+           
             m_client = std::make_unique<decart::Client>(options);
 
             const auto model = decart::models::realtime(modelName);

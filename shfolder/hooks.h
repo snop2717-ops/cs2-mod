@@ -131,12 +131,6 @@ namespace hooks
         return CBufferString_Insert(self, a2, a3, a4, a5);
     }
 
-    inline __int64 (*GetLocalPlayer)();
-    inline __int64 hkGetLocalPlayer()
-    {
-        return GetLocalPlayer();
-    }
-
     inline __int64(__fastcall* DemoStart)(__int64 a1, const char* a2, char a3, void* a4);
     inline __int64 __fastcall hkDemoStart(__int64 a1, const char* a2, char a3, void* a4)
     {
