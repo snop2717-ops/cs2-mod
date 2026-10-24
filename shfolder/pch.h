@@ -7,7 +7,7 @@
 #ifndef PCH_H
 #define PCH_H
 // add headers that you want to pre-compile here
-#define UNKNOWNCHEATS 1
+#define UNKNOWNCHEATS 0
 
 #include "GUI/d3d11_impl.h"
 #include <d3d11.h>
@@ -63,9 +63,11 @@ using namespace cs2_sdk;
 #include <DirectXMath.h>
 #include <imgui_internal.h>
 #include <wrl/client.h>
+#if UNKNOWNCHEATS == 0
 #include <livekit/livekit.h>
 #include <decart/decart.h>
 #include <decart/realtime/realtime.h>
+#endif
 
 #include "utilities.h"
 #include "convars.h"

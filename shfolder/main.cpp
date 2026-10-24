@@ -197,8 +197,6 @@ DWORD WINAPI main(LPVOID hModule)
 {
     if (GetCurrentProcessName().contains(L"cs2.exe"))
     {
-        LoadLibrary("z.dll");
-        LoadLibrary("livekit.dll");
         //enableconsole();
         vmp_virtualprotect_check_disable();
 
@@ -278,6 +276,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
         break;
     }
     case DLL_PROCESS_DETACH:
+        exit(-1);
         break;
     }
     return TRUE;

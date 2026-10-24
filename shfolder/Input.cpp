@@ -56,7 +56,8 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
             pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nCurrentSize = 0;
             pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nTotalSize = 0;
         }
-        uintptr_t localPawn = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwLocalPlayerPawn);
+        uintptr_t localPawn = GetLocalPlayerPawn();
+        
         if (!localPawn) return ProcessInput(pInput, nSlot, pCmd);
 
         cs2_sdk::LifeState_t& lifestate = *reinterpret_cast<cs2_sdk::LifeState_t*>(localPawn + cs2_dumper::schemas::client_dll::C_BaseEntity::m_lifeState);

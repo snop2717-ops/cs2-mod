@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "pch.h"
 
 inline std::string GetSteamPath()
@@ -31,39 +31,7 @@ inline std::string GetSteamPath()
 
     return {};
 }
-inline uintptr_t GetBaseEntity(uintptr_t index)
-{
-    uintptr_t entityList = *reinterpret_cast<uintptr_t*>(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwEntityList);
 
-        if (!entityList)
-        return 0;
-
-    uintptr_t listEntry = *reinterpret_cast<uintptr_t*>(entityList + (8 * ((index & 0x7FFF) >> 9)) + 16);
-    if (!listEntry)
-        return 0;
-
-    uintptr_t entity = *reinterpret_cast<uintptr_t*>(listEntry + 0x70 * (index & 0x1FF));
-
-    return entity;
-}
-
-inline uintptr_t GetBaseEntityFromHandle(uintptr_t index)
-    {
-    index &= 0x7FFF;
-
-    uintptr_t entityList = *reinterpret_cast<uintptr_t*>(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwEntityList);
-
-    if (!entityList)
-        return 0;
-
-    uintptr_t listEntry = *reinterpret_cast<uintptr_t*>(entityList + (8 * ((index & 0x7FFF) >> 9)) + 16);
-    if (!listEntry)
-        return 0;
-
-    uintptr_t entity = *reinterpret_cast<uintptr_t*>(listEntry + 0x70 * (index & 0x1FF));
-
-    return entity;
-}
 inline std::string GetcsgoPath()
 {
     static std::string exepath = std::filesystem::current_path().string();
@@ -78,6 +46,8 @@ inline std::string GetcsgoPath()
 
     return result;
 }
+
+
 inline std::string GetcurrentPath()
 {
     static std::string exepath = std::filesystem::current_path().string();
@@ -297,37 +267,67 @@ inline std::pair<std::vector<uint8_t>, std::string> ParseSignature(const char* s
     }
     return { bytes, mask };
 }
-
 inline uintptr_t FindSignature(const char* moduleName, const char* signature)
 {
     HMODULE hModule = GetModuleHandleA(moduleName);
-    if (!hModule) return 0;
+    if (!hModule)
+        return 0;
 
-    MODULEINFO modInfo;
-    GetModuleInformation(GetCurrentProcess(), hModule, &modInfo, sizeof(modInfo));
+    MODULEINFO modInfo{};
+    if (!GetModuleInformation(
+            GetCurrentProcess(), hModule, &modInfo, sizeof(modInfo)))
+        return 0;
 
     auto [pattern, mask] = ParseSignature(signature);
-    size_t patternLen = pattern.size();
 
-    uint8_t* start = (uint8_t*)hModule;
-    uint8_t* end = start + modInfo.SizeOfImage - patternLen;
+    const size_t patternLen = pattern.size();
 
-    for (uint8_t* addr = start; addr < end; ++addr)
+    if (patternLen == 0 || mask.size() != patternLen ||
+        patternLen > modInfo.SizeOfImage)
+        return 0;
+
+    const auto* start =
+        reinterpret_cast<const uint8_t*>(hModule);
+
+    const size_t imageSize = modInfo.SizeOfImage;
+    const size_t lastOffset = imageSize - patternLen;
+
+    // Find the last fixed byte in the pattern.
+    size_t anchor = patternLen;
+    for (size_t i = patternLen; i-- > 0;)
     {
-        bool found = true;
-        for (size_t i = 0; i < patternLen; ++i)
+        if (mask[i] == 'x')
         {
-            if (mask[i] == 'x' && addr[i] != pattern[i])
-            {
-                found = false;
-                break;
-            }
+            anchor = i;
+            break;
         }
-        if (found)
-            return (uintptr_t)addr;
     }
+
+    // An all-wildcard signature matches the first position.
+    if (anchor == patternLen)
+        return reinterpret_cast<uintptr_t>(start);
+
+    const uint8_t anchorByte = pattern[anchor];
+
+    for (size_t offset = 0; offset <= lastOffset; ++offset)
+    {
+        if (start[offset + anchor] != anchorByte)
+            continue;
+
+        size_t i = 0;
+        for (; i < patternLen; ++i)
+        {
+            if (mask[i] == 'x' && start[offset + i] != pattern[i])
+                break;
+        }
+
+        if (i == patternLen)
+            return reinterpret_cast<uintptr_t>(start + offset);
+    }
+
     return 0;
 }
+
 inline void* GetVFunc(void* thisptr, size_t index)
 {
     return (*static_cast<void***>(thisptr))[index];
@@ -385,3 +385,71 @@ inline void ClientCmd_Unrestricted(const char* szCmd)
             func(engine, 0, szCmd, 1, 0x7FFEF001, 0);
 }
 
+inline uintptr_t GetLocalPlayerPawn()
+{
+    // Primary signature → dwPrediction
+    static auto pred = FindSignature("client.dll",
+                                     "48 8D 05 ? ? ? ? C3 CC CC CC CC CC CC CC CC 40 53 56 41 54");
+    if (!pred)
+        return 0;
+
+    // Resolve RIP-relative LEA
+    uintptr_t dwPrediction = pred + 7 + *reinterpret_cast<int32_t*>(pred + 3);
+
+    static auto secondary = FindSignature("client.dll",
+                                          "4C 39 B6 ? ? ? ? 74 ? 44 88 BE");
+    if (!secondary)
+        return 0;
+
+    int32_t rel = *reinterpret_cast<int32_t*>(secondary + 3);
+
+    // Final offset (RVA)
+    return *(uintptr_t*)(dwPrediction + rel);
+}
+
+inline uintptr_t GetEntityList()
+{
+    static auto instr = FindSignature("client.dll",
+                               "48 89 0D ? ? ? ? E9 ? ? ? ? CC");
+
+    if (!instr)
+        return 0;
+
+    uintptr_t dwEntityList = instr + 7 + *reinterpret_cast<int32_t*>(instr + 3);
+
+    return *(uintptr_t*)dwEntityList;
+}
+
+inline uintptr_t GetBaseEntity(uintptr_t index)
+{
+    uintptr_t entityList = GetEntityList();
+
+    if (!entityList)
+        return 0;
+
+    uintptr_t listEntry = *reinterpret_cast<uintptr_t*>(entityList + (8 * ((index & 0x7FFF) >> 9)) + 16);
+    if (!listEntry)
+        return 0;
+
+    uintptr_t entity = *reinterpret_cast<uintptr_t*>(listEntry + 0x70 * (index & 0x1FF));
+
+    return entity;
+}
+
+inline uintptr_t GetBaseEntityFromHandle(uintptr_t index)
+{
+    index &= 0x7FFF;
+
+    uintptr_t entityList = GetEntityList();
+
+    if (!entityList)
+        return 0;
+
+    uintptr_t listEntry = *reinterpret_cast<uintptr_t*>(entityList + (8 * ((index & 0x7FFF) >> 9)) + 16);
+    if (!listEntry)
+        return 0;
+
+    uintptr_t entity = *reinterpret_cast<uintptr_t*>(listEntry + 0x70 * (index & 0x1FF));
+
+    return entity;
+}

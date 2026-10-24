@@ -186,6 +186,15 @@
     <ClInclude Include="Libraries\kiero\imgui_stdlib.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Libraries\decart\realtime\realtime.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Libraries\decart\realtime\session.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Libraries\decart\realtime\types.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -292,6 +301,11 @@
     <Library Include="Libraries\livekit\p256m.lib" />
     <Library Include="Libraries\livekit\everest.lib" />
     <Library Include="Libraries\livekit\z.lib" />
-    <Library Include="Libraries\decart\decartlib.lib" />
+    <Library Include="Libraries\decart\decart.lib" />
+    <Library Include="Libraries\decart\boost_date_time-vc143-mt-x64-1_92.lib" />
+    <Library Include="Libraries\decart\boost_context-vc143-mt-x64-1_92.lib" />
+    <Library Include="Libraries\decart\boost_container-vc143-mt-x64-1_92.lib" />
+    <Library Include="Libraries\decart\libcrypto.lib" />
+    <Library Include="Libraries\decart\libssl.lib" />
   </ItemGroup>
 </Project>

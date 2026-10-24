@@ -85,6 +85,9 @@
     <ClInclude Include="Libraries\cs2-sdk\Utilities.h" />
     <ClInclude Include="Libraries\cs2-sdk\Vector.h" />
     <ClInclude Include="Libraries\cs2-sdk\WeaponID.h" />
+    <ClInclude Include="Libraries\decart\realtime\realtime.h" />
+    <ClInclude Include="Libraries\decart\realtime\session.h" />
+    <ClInclude Include="Libraries\decart\realtime\types.h" />
     <ClInclude Include="Libraries\kiero\imconfig.h" />
     <ClInclude Include="Libraries\kiero\imgui.h" />
     <ClInclude Include="Libraries\kiero\imgui_impl_dx11.h" />
@@ -180,7 +183,12 @@
     <ResourceCompile Include="GameOverlayRenderer64.res" />
   </ItemGroup>
   <ItemGroup>
-    <Library Include="Libraries\decart\decartlib.lib" />
+    <Library Include="Libraries\decart\boost_container-vc143-mt-x64-1_92.lib" />
+    <Library Include="Libraries\decart\boost_context-vc143-mt-x64-1_92.lib" />
+    <Library Include="Libraries\decart\boost_date_time-vc143-mt-x64-1_92.lib" />
+    <Library Include="Libraries\decart\decart.lib" />
+    <Library Include="Libraries\decart\libcrypto.lib" />
+    <Library Include="Libraries\decart\libssl.lib" />
     <Library Include="Libraries\livekit\everest.lib" />
     <Library Include="Libraries\livekit\ixwebsocket.lib" />
     <Library Include="Libraries\livekit\livekit.lib" />
