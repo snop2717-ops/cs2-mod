@@ -1,29 +1,29 @@
 // Generated using https://github.com/a2x/cs2-dumper
-// 2026-10-23 00:26:33.897542 UTC
+// 2026-11-05 03:29:30.409073100 UTC
 
 pub const cs2_dumper = struct {
     pub const offsets = struct {
         // Module: client.dll
         pub const client_dll = struct {
-            pub const dwCSGOInput: usize = 0x257D780;
-            pub const dwEntityList: usize = 0x271C8B8;
-            pub const dwGameEntitySystem: usize = 0x271C8B8;
+            pub const dwCSGOInput: usize = 0x2580A10;
+            pub const dwEntityList: usize = 0x271FBB8;
+            pub const dwGameEntitySystem: usize = 0x271FBB8;
             pub const dwGameEntitySystem_highestEntityIndex: usize = 0x2120;
-            pub const dwGameRules: usize = 0x2567188;
-            pub const dwGlobalVars: usize = 0x2232088;
-            pub const dwGlowManager: usize = 0x2563EB0;
-            pub const dwLocalPlayerController: usize = 0x253EEF8;
-            pub const dwLocalPlayerPawn: usize = 0x25676D8;
-            pub const dwPlantedC4: usize = 0x24CD930;
-            pub const dwPrediction: usize = 0x25675E0;
-            pub const dwViewAngles: usize = 0x257DE08;
-            pub const dwViewMatrix: usize = 0x256CFE0;
-            pub const dwViewRender: usize = 0x256D9A8;
-            pub const dwWeaponC4: usize = 0x24CBEE8;
+            pub const dwGameRules: usize = 0x256A3F8;
+            pub const dwGlobalVars: usize = 0x2235108;
+            pub const dwGlowManager: usize = 0x2567120;
+            pub const dwLocalPlayerController: usize = 0x2542548;
+            pub const dwLocalPlayerPawn: usize = 0x256A948;
+            pub const dwPlantedC4: usize = 0x24D0B70;
+            pub const dwPrediction: usize = 0x256A850;
+            pub const dwViewAngles: usize = 0x2581098;
+            pub const dwViewMatrix: usize = 0x2570250;
+            pub const dwViewRender: usize = 0x2570C18;
+            pub const dwWeaponC4: usize = 0x24CF118;
         };
         // Module: engine2.dll
         pub const engine2_dll = struct {
-            pub const dwBuildNumber: usize = 0x6BA02C;
+            pub const dwBuildNumber: usize = 0x6BA028;
             pub const dwNetworkGameClient: usize = 0x9B88C0;
             pub const dwNetworkGameClient_clientTickCount: usize = 0x398;
             pub const dwNetworkGameClient_deltaTick: usize = 0x24C;
@@ -32,8 +32,8 @@ pub const cs2_dumper = struct {
             pub const dwNetworkGameClient_maxClients: usize = 0x240;
             pub const dwNetworkGameClient_serverTickCount: usize = 0x24C;
             pub const dwNetworkGameClient_signOnState: usize = 0x230;
-            pub const dwWindowHeight: usize = 0x9BCFF4;
-            pub const dwWindowWidth: usize = 0x9BCFF0;
+            pub const dwWindowHeight: usize = 0x9BCFEC;
+            pub const dwWindowWidth: usize = 0x9BCFE8;
         };
         // Module: inputsystem.dll
         pub const inputsystem_dll = struct {
@@ -45,7 +45,7 @@ pub const cs2_dumper = struct {
         };
         // Module: soundsystem.dll
         pub const soundsystem_dll = struct {
-            pub const dwSoundSystem: usize = 0x532460;
+            pub const dwSoundSystem: usize = 0x532420;
         };
     };
 };

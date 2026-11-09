@@ -207,26 +207,26 @@ public:
 class CCSGOUserCmdPB
 {
 public:
-    std::uint32_t nHasBits;                                   // 0x00
-    std::uint64_t nCachedSize;                                // 0x04
+    std::uint32_t nHasBits = 0;                                   // 0x00
+  std::uint64_t nCachedSize = 0;                                  // 0x04
     RepeatedPtrField_t<CCSGOInputHistoryEntryPB> inputHistoryField; // 0x08
-    CBaseUserCmdPB* pBaseCmd;                                 // 0x20
-    bool bLeftHandDesired;                                    // 0x28
-    bool bIsPredictingBodyShotFX;                             // 0x29
-    bool bIsPredictingHeadShotFX;                             // 0x2A
-    bool bIsPredictingKillRagdolls;                           // 0x2B
-    std::int32_t nAttack3StartHistoryIndex;                   // 0x2C
-    std::int32_t nAttack1StartHistoryIndex;                   // 0x30
-    std::int32_t nAttack2StartHistoryIndex;                   // 0x34
+  CBaseUserCmdPB* pBaseCmd = 0;                                   // 0x20
+    bool bLeftHandDesired = 0;                                      // 0x28
+  bool bIsPredictingBodyShotFX = 0;                               // 0x29
+    bool bIsPredictingHeadShotFX = 0;                               // 0x2A
+  bool bIsPredictingKillRagdolls = 0;                             // 0x2B
+    std::int32_t nAttack3StartHistoryIndex = 0;                     // 0x2C
+  std::int32_t nAttack1StartHistoryIndex = 0;                     // 0x30
+    std::int32_t nAttack2StartHistoryIndex = 0;                     // 0x34
 }; // Size: 0x40
 
 struct CInButtonState
 {
 public:
     char pad_0000[0x8];          // 0x0 VTABLE
-    std::uint64_t nValue;        // 0x08
-    std::uint64_t nValueChanged; // 0x10
-    std::uint64_t nValueScroll;  // 0x18
+  std::uint64_t nValue = 0;    // 0x08
+    std::uint64_t nValueChanged = 0; // 0x10
+  std::uint64_t nValueScroll = 0;  // 0x18
 }; // Size: 0x20
 
 class CUserCmd
@@ -237,6 +237,6 @@ public:
     CCSGOUserCmdPB csgoUserCmd;  // 0x18
     CInButtonState nButtons;     // 0x58
     char pad_0078[0x10];         // 0x78
-    bool bHasBeenPredicted;      // 0x88
+    bool bHasBeenPredicted = 0;  // 0x88
     char pad_0089[0xF];          // 0x89
 }; // Size: 0x98

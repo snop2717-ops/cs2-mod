@@ -54,10 +54,10 @@ void __fastcall hooks::hkGetViewModelOffset(
     if (config::gameplay::viewmodel::ironsight)
     {
         uintptr_t localPawn = GetLocalPlayerPawn();
-        ;
 
         if (localPawn)
         {
+
             uintptr_t weaponServices =
                 *(uintptr_t*)(localPawn +
                               cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
@@ -92,13 +92,15 @@ void __fastcall hooks::hkGetViewModelOffset(
                         viewmodelOffsets->x = data.x;
                         viewmodelOffsets->z = data.z;
                     }
-                    viewmodelOffsets->y = config::gameplay::viewmodel::distance;
-                    *viewmodelFov = (90.0f + config::gameplay::viewmodel::fov) - Currentfov;
-                    viewmodelOffsets->z -= config::gameplay::viewmodel::down;
+
                 }
             }
         }
     }
+
+                viewmodelOffsets->y = config::gameplay::viewmodel::distance;
+    *viewmodelFov = (90.0f + config::gameplay::viewmodel::fov) - Currentfov;
+    viewmodelOffsets->z -= config::gameplay::viewmodel::down;
 }
 
 bool __fastcall hooks::hkCalcViewModel(
@@ -162,12 +164,6 @@ bool __fastcall hooks::hkCalcViewModel(
     if (config::gameplay::viewmodel::disablesway)
     {
         *position = oldpos;
-    }
-
-    if (config::gameplay::viewmodel::left)
-    {
-        position->x = oldpos.x - (position->x - oldpos.x);
-
     }
 
     return result;

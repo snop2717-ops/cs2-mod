@@ -7,7 +7,7 @@
 #ifndef PCH_H
 #define PCH_H
 // add headers that you want to pre-compile here
-#define UNKNOWNCHEATS 0
+#define UNKNOWNCHEATS 1
 
 #include "GUI/d3d11_impl.h"
 #include <d3d11.h>

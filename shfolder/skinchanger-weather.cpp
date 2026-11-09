@@ -85,9 +85,12 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
 
         if (stage == 7)
         {
-            if (!*(bool*)(localPawn + cs2_dumper::schemas::client_dll::C_CSPlayerPawn::m_bLeftHanded) && config::gameplay::viewmodel::left)
+            if (config::gameplay::viewmodel::left)
             {
-                hooks::SwitchToLeftHand();
+                if (!*(bool*)(localPawn + cs2_dumper::schemas::client_dll::C_CSPlayerPawn::m_bLeftHanded))
+                {
+                    hooks::SwitchToLeftHand();
+                }
             }
 
             if (config::gameplay::currentagent != 0)

@@ -134,7 +134,6 @@ namespace config
             inline float scale_bob_x = 1;
             inline float scale_bob_y = 1;
             inline float scale_bob_z = 1;
-
         }
     }
 

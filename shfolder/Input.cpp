@@ -55,7 +55,8 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
             pInput->SubticksCount = 0;
             pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nCurrentSize = 0;
             pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nTotalSize = 0;
-        }
+        } 
+
         uintptr_t localPawn = GetLocalPlayerPawn();
         
         if (!localPawn) return ProcessInput(pInput, nSlot, pCmd);
@@ -89,57 +90,10 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
                 }
             }
         }
-        uintptr_t& weaponServices =
-            *reinterpret_cast<uintptr_t*>(localPawn + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
-        if (!weaponServices)
-            return ProcessInput(pInput, nSlot, pCmd);
-
-        uint32_t& activeWeaponHandle =
-            *reinterpret_cast<uint32_t*>(weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hActiveWeapon);
-        uint32_t index = activeWeaponHandle & 0x7FFF;
-
-        uintptr_t weapon = GetBaseEntity(index);
-        if (!weapon)
-            return ProcessInput(pInput, nSlot, pCmd);
-        uintptr_t econ = (uintptr_t)weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
-        WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
-
-        if (config::gameplay::awp3_1slot)
-        {
-
-                if (IsSniper(weaponID, false))
-                {
-                    bool isAttacked = (pCmd->nButtons.nValue & (int)InputBitMask_t::IN_ATTACK);
-
-                    if (isAttacked)
-                    {
-                        startSniper = true;
-                    }
-                    else
-                    {
-                        startSniper = false;
-                        attackFrames = 0;
-                    }
-                }
-
-                if (startSniper && attackFrames < 2)
-                {
-                    if (attackFrames < 2)
-                    {
-                        if (!switchslot)
-                            ClientCmd_Unrestricted("slot3");
-                        else
-                            ClientCmd_Unrestricted("slot1");
-
-                        switchslot = !switchslot;
-                        attackFrames++;
-                    }
-                }
-        }
-
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
     }
+
     return ProcessInput(pInput, nSlot, pCmd);
 }

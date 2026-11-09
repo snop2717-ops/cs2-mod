@@ -14,7 +14,6 @@ void bobhookz(safetyhook::Context& ctx)
     ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_z;
 }
 
-
 void hooks::load()
 {
     static auto bobhook1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob1), bobhookx);

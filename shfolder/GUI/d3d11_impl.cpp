@@ -832,7 +832,6 @@ if (currentshader == string_hashes::Retro)
         if (ImGui::InputFloat("Scale bob y", &config::gameplay::viewmodel::scale_bob_y)) config::save();
         if (ImGui::InputFloat("Scale bob z", &config::gameplay::viewmodel::scale_bob_z)) config::save();
 
-
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
         {

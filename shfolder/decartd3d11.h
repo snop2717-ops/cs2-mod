@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #include "pch.h"
-
+#if UNKNOWNCHEATS == 0
 class DecartD3D11
 {
   public:
@@ -57,16 +57,6 @@ class DecartD3D11
 
             if (!initialPrompt.empty())
                 opt.initialState.prompt = decart::Prompt{ initialPrompt, true };
-
-            opt.onConnectionState = [](decart::ConnectionState s)
-            {
-                MessageBoxA(NULL, decart::toString(s), "Connection Error", MB_OK | MB_ICONERROR);
-            };
-
-            opt.onError = [](const decart::Error& e)
-            {
-                MessageBoxA(NULL, e.message.c_str(), "Connection Error", MB_OK | MB_ICONERROR);
-            };
 
             opt.onRemoteFrame = [this](const livekit::VideoFrame& frame, int64_t)
             {
@@ -425,3 +415,4 @@ class DecartD3D11
     std::atomic<bool> m_hasNewFrame{ false };
 };
 inline DecartD3D11 decartd3d11;
+#endif

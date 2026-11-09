@@ -1,4 +1,4 @@
-Questions: https://discord.gg/JEm6MzjJyE
+IF YOU SET UNKNOWNCHEATS 0 in pch.h put all BINARIES dlls into Counter-Strike Global Offensive\game\bin\win64 folder or else the GameOverlayRenderer64.dll won't lod
 
 How to build:
 1. (If you haven't created cfg file and renamed) Follow how to install steps first
@@ -16,6 +16,6 @@ Run cs2, steam will give you warning "corrupt file signature" but just press ok 
 How to uninstall:
 1. Close steam
 2. Delete modded GameOverlayRenderer64.dll in the steam folder
-3. Rename GameOverlayRenderer64_original.dll to GameOverlayRenderer64.dll in the steam folder
+3. Replace GameOverlayRenderer64.dll with the modded in the steam folder
 
 Enable show all files for clearer files in visual studio<img width="209" height="126" alt="{1C9AD93F-0C1C-494C-A61F-1DBA5F01943B}" src="https://github.com/user-attachments/assets/2967c62a-da49-4b28-ae22-b28dae4495cc" />
