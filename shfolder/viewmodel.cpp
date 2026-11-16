@@ -58,6 +58,10 @@ void __fastcall hooks::hkGetViewModelOffset(
     if (!localPawn)
         return;
 
+    cs2_sdk::LifeState_t& lifestate = *(cs2_sdk::LifeState_t*)(localPawn + cs2_dumper::schemas::client_dll::C_BaseEntity::m_lifeState);
+    if (lifestate != cs2_sdk::LifeState_t::LIFE_ALIVE)
+        return;
+
     if (config::gameplay::viewmodel::ironsight)
     {
         uintptr_t weaponServices =
