@@ -34,7 +34,7 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>$(ProjectDir)Libraries;$(ProjectDir)Libraries\minhook\include;$(ProjectDir)Libraries\kiero;$(ProjectDir)Libraries\cs2_dumper\output;$(ProjectDir);$(IncludePath)</IncludePath>
-    <OutDir>..\..\..\..\..\..\Program Files %28x86%29\Steam</OutDir>
+    <OutDir>..\..\..\..\..\Program Files %28x86%29\Steam</OutDir>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
