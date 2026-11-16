@@ -45,63 +45,64 @@ std::unordered_map<WeaponID, IronSightData> ironsightweapons = {
     { WeaponID::WEAPON_MAG7, { -6.370, 0, -5.575 } }
 };
 
+
 void __fastcall hooks::hkGetViewModelOffset(
     __int64 a1,
     Vector* viewmodelOffsets,
     float* viewmodelFov)
 {
     GetViewModelOffset(a1, viewmodelOffsets, viewmodelFov);
+
+    uintptr_t localPawn = GetLocalPlayerPawn();
+
+    if (!localPawn)
+        return;
+
     if (config::gameplay::viewmodel::ironsight)
     {
-        uintptr_t localPawn = GetLocalPlayerPawn();
+        uintptr_t weaponServices =
+            *(uintptr_t*)(localPawn +
+                          cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
 
-        if (localPawn)
+        if (weaponServices)
         {
+            uintptr_t hActiveWeapon =
+                *(uintptr_t*)(weaponServices +
+                              cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hActiveWeapon);
 
-            uintptr_t weaponServices =
-                *(uintptr_t*)(localPawn +
-                              cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+            uint32_t index = hActiveWeapon & 0x7FFF;
 
-            if (weaponServices)
+            uintptr_t weapon = GetBaseEntity(index);
+
+            if (weapon)
             {
-                uintptr_t hActiveWeapon =
-                    *(uintptr_t*)(weaponServices +
-                                  cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hActiveWeapon);
+                uintptr_t econ =
+                    weapon +
+                    cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager +
+                    cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
 
-                uint32_t index = hActiveWeapon & 0x7FFF;
+                WeaponID weaponID =
+                    *(WeaponID*)(econ +
+                                 cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
 
-                uintptr_t weapon = GetBaseEntity(index);
+                auto it = ironsightweapons.find(weaponID);
 
-                if (weapon)
+                if (it != ironsightweapons.end())
                 {
-                    uintptr_t econ =
-                        weapon +
-                        cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager +
-                        cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+                    const auto& data = it->second;
 
-                    WeaponID weaponID =
-                        *(WeaponID*)(econ +
-                                     cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
-
-                    auto it = ironsightweapons.find(weaponID);
-
-                    if (it != ironsightweapons.end())
-                    {
-                        const auto& data = it->second;
-
-                        viewmodelOffsets->x = data.x;
-                        viewmodelOffsets->z = data.z;
-                    }
-
+                    viewmodelOffsets->x = data.x;
+                    viewmodelOffsets->z = data.z;
                 }
             }
         }
     }
 
-                viewmodelOffsets->y = config::gameplay::viewmodel::distance;
+    viewmodelOffsets->y = config::gameplay::viewmodel::distance;
     *viewmodelFov = (90.0f + config::gameplay::viewmodel::fov) - Currentfov;
     viewmodelOffsets->z -= config::gameplay::viewmodel::down;
 }
+
 
 bool __fastcall hooks::hkCalcViewModel(
     __int64 a1,
