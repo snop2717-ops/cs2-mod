@@ -368,6 +368,7 @@ namespace hooks
         return SetWindowRelativeMouseMode(thisPtr, enabled);
     }
 
+
     inline __int64(__fastcall* viewmodelshadow)(int* a1, int* a2, __int64 a3);
     inline __int64 __fastcall hkviewmodelshadow(int* a1, int* a2, __int64 a3)
     {

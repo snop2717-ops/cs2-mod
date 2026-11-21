@@ -1,5 +1,5 @@
 // Generated using https://github.com/a2x/cs2-dumper
-// 2026-11-15 17:02:45.916852600 UTC
+// 2026-11-21 18:39:11.295583400 UTC
 
 pub const cs2_dumper = struct {
     pub const schemas = struct {

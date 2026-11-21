@@ -141,41 +141,58 @@ void LoadCustomModels(const char* path)
         }
     }
 }
-
 std::vector<std::string> strCustomWeather;
+
 void LoadCustomWeather(const char* path)
 {
-    std::error_code ec;
+    strCustomWeather.clear();
+    config::graphics::weathers.clear();
 
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(path, std::filesystem::directory_options::skip_permission_denied, ec))
+    std::error_code ec;
+    const std::string target = "particles/";
+
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(
+             path, std::filesystem::directory_options::skip_permission_denied, ec))
     {
+        if (!entry.is_regular_file(ec))
+            continue;
+
         std::string modelPath = entry.path().generic_string();
 
-        // Find "game/csgo/"
-        const std::string csgoPath = "game/csgo/";
-        const size_t pos = modelPath.find(csgoPath);
+        // Case-insensitive search for "particles/"
+        auto it = std::search(
+            modelPath.begin(), modelPath.end(),
+            target.begin(), target.end(),
+            [](char ch1, char ch2)
+            {
+                return std::tolower(static_cast<unsigned char>(ch1)) == std::tolower(static_cast<unsigned char>(ch2));
+            });
 
-        if (pos != std::string::npos)
+        // Erase everything BEFORE "particles/", keeping "particles/..."
+        if (it != modelPath.end())
         {
-            modelPath.erase(0, pos + csgoPath.length());
+            modelPath.erase(modelPath.begin(), it);
         }
 
         // Remove "_c" from the end
         if (modelPath.ends_with("_c"))
+        {
             modelPath.erase(modelPath.size() - 2);
+        }
 
-        if (modelPath.ends_with(".vpcf")
-            )
+        if (modelPath.ends_with(".vpcf"))
         {
             std::replace(modelPath.begin(), modelPath.end(), '\\', '/');
-
             strCustomWeather.push_back(std::move(modelPath));
-
-            config::graphics::weathers.push_back(strCustomWeather[strCustomWeather.size() - 1].c_str());
         }
     }
-}
 
+    config::graphics::weathers.reserve(strCustomWeather.size() + 1);
+    for (const auto& weather : strCustomWeather)
+    {
+        config::graphics::weathers.push_back(weather.c_str());
+    }
+}
 inline void PrecacheResource(const char* Resource)
 {
     CBufferString custommodel;
@@ -218,7 +235,7 @@ DWORD WINAPI main(LPVOID hModule)
         LoadCustomModels(hm_ag2.c_str());
         LoadCustomWeather(weather_particles.c_str());
 
-        config::graphics::weathers.push_back("particles/rain_fx/rain_volume.vpcf");
+        config::graphics::weathers.push_back("particles/rain_fx/rain_volume_vanity.vpcf");
 
         for (auto& realagent : kRealAgents)
         {

@@ -1,7 +1,6 @@
 #pragma once
 #include "pch.h"
 
-
 inline void UpdateEntities()
 {
 
