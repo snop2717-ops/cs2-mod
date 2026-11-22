@@ -96,6 +96,11 @@ namespace string_hashes
         fnv1a_64("weapons/models/xm1014/weapon_shotgun_xm1014.vmdl")
     };
 
+    inline uint64_t Galaxy1 = fnv1a_64("Galaxy 1");
+    inline uint64_t Galaxy2 = fnv1a_64("Galaxy 2");
+    inline uint64_t Galaxy3 = fnv1a_64("Galaxy 3");
+    inline uint64_t Hell = fnv1a_64("Hell");
+
     inline uint64_t particles_snow = fnv1a_64("particles/snow.vpcf");
 
     inline uint64_t Retro = fnv1a_64("Retro");

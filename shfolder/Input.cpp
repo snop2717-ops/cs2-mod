@@ -15,46 +15,26 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
         {
             if (pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep)
             {
+                float starting_time = 0;
                 for (int i = 0; i < pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nCurrentSize; i++)
                 {
                     CSubtickMoveStep* movement = pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep->tElements[i];
-                    movement->flWhen = 0;
+                    if (i == 0)
+                        starting_time = movement->flWhen;
+              
+                    movement->flWhen -= starting_time;
                 }
             }
 
+            float starting_time = 0;
             for (int i = 0; i < pInput->SubticksCount; i++)
             {
                 CSubtickInput& movement = pInput->Subticks[i];
-                movement.flWhen = 0;
+                if (i == 0)
+                    starting_time = movement.flWhen;
+
+                 movement.flWhen -= starting_time;
             }
-
-        }
-        if (config::gameplay::removesubtick)
-        {
-            if (pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep)
-            {
-                for (int i = 0; i < pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nCurrentSize; i++)
-                {
-                    CSubtickMoveStep* movement = pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep->tElements[i];
-                    pCmd->nButtons.nValue |= movement->nButton;
-                    pCmd->nButtons.nValueScroll |= movement->nButton;
-                    pCmd->nButtons.nValueChanged |= movement->nButton;
-                }
-                pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.pRep->nAllocatedSize = 0;
-
-            }
-
-            for (int i = 0; i < pInput->SubticksCount; i++)
-            {
-                CSubtickInput& movement = pInput->Subticks[i];
-                pCmd->nButtons.nValue |= movement.nButton;
-                pCmd->nButtons.nValueScroll |= movement.nButton;
-                pCmd->nButtons.nValueChanged |= movement.nButton;
-            }
-
-            pInput->SubticksCount = 0;
-            pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nCurrentSize = 0;
-            pCmd->csgoUserCmd.pBaseCmd->subtickMovesField.nTotalSize = 0;
         } 
 
         uintptr_t localPawn = GetLocalPlayerPawn();

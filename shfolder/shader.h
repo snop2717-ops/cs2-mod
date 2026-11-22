@@ -1960,6 +1960,202 @@ namespace shaders
 
         Shader m_shader;
     };
+    namespace sky
+    {
+        class Galaxy1
+        {
+          public:
+            struct PPConstants
+            {
+                float time;
+                float pad[3];
+            };
+
+            void Init(ID3D11Device* dev,
+                      ID3D11DeviceContext* ctx,
+                      IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::g_customskysnow,
+                    g_FullscreenVS,
+                    dev,
+                    ctx,
+                    swap);
+            }
+
+            void bind_constants(
+                ID3D11DeviceContext* ctx)
+            {
+                for (auto& shader : m_shader.g_Shaders)
+                {
+                    if (!shader.SHADERCB ||
+                        !shader.SHADERPS)
+                        continue;
+
+                    D3D11_MAPPED_SUBRESOURCE m{};
+                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
+                        continue;
+
+                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
+
+                    uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
+                    float& currentTime = *(float*)(globalvars + 0x30);
+
+                    cb->time = currentTime;
+
+                    ctx->Unmap(shader.SHADERCB, 0);
+                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
+                }
+            }
+
+            Shader m_shader;
+        };
+
+         class Galaxy2
+        {
+          public:
+            struct PPConstants
+            {
+                float time;
+                float pad[3];
+            };
+
+            void Init(ID3D11Device* dev,
+                      ID3D11DeviceContext* ctx,
+                      IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::g_customskygalaxy,
+                    g_FullscreenVS,
+                    dev,
+                    ctx,
+                    swap);
+            }
+
+            void bind_constants(
+                ID3D11DeviceContext* ctx)
+            {
+                for (auto& shader : m_shader.g_Shaders)
+                {
+                    if (!shader.SHADERCB ||
+                        !shader.SHADERPS)
+                        continue;
+
+                    D3D11_MAPPED_SUBRESOURCE m{};
+                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
+                        continue;
+
+                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
+
+                    uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
+                    float& currentTime = *(float*)(globalvars + 0x30);
+
+                    cb->time = currentTime;
+
+                    ctx->Unmap(shader.SHADERCB, 0);
+                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
+                }
+            }
+
+            Shader m_shader;
+        };
+        class Galaxy3
+        {
+          public:
+            struct PPConstants
+            {
+                float time;
+                float pad[3];
+            };
+
+            void Init(ID3D11Device* dev,
+                      ID3D11DeviceContext* ctx,
+                      IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::g_customskyrelax,
+                    g_FullscreenVS,
+                    dev,
+                    ctx,
+                    swap);
+            }
+
+            void bind_constants(
+                ID3D11DeviceContext* ctx)
+            {
+                for (auto& shader : m_shader.g_Shaders)
+                {
+                    if (!shader.SHADERCB ||
+                        !shader.SHADERPS)
+                        continue;
+
+                    D3D11_MAPPED_SUBRESOURCE m{};
+                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
+                        continue;
+
+                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
+
+                    uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
+                    float& currentTime = *(float*)(globalvars + 0x30);
+
+                    cb->time = currentTime;
+
+                    ctx->Unmap(shader.SHADERCB, 0);
+                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
+                }
+            }
+
+            Shader m_shader;
+        };
+        class Hell
+        {
+          public:
+            struct PPConstants
+            {
+                float time;
+                float pad[3];
+            };
+
+            void Init(ID3D11Device* dev,
+                      ID3D11DeviceContext* ctx,
+                      IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::g_customskyhell,
+                    g_FullscreenVS,
+                    dev,
+                    ctx,
+                    swap);
+            }
+
+            void bind_constants(
+                ID3D11DeviceContext* ctx)
+            {
+                for (auto& shader : m_shader.g_Shaders)
+                {
+                    if (!shader.SHADERCB ||
+                        !shader.SHADERPS)
+                        continue;
+
+                    D3D11_MAPPED_SUBRESOURCE m{};
+                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
+                        continue;
+
+                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
+
+                    uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
+                    float& currentTime = *(float*)(globalvars + 0x30);
+
+                    cb->time = currentTime;
+
+                    ctx->Unmap(shader.SHADERCB, 0);
+                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
+                }
+            }
+
+            Shader m_shader;
+        };
+    }
 
     inline shaders::Retro retroshader;
     inline shaders::Bloom bloomshader;
@@ -1972,4 +2168,8 @@ namespace shaders
     inline shaders::Ascii asciishader;
     inline shaders::AmbientLight ambientlightshader;
     inline shaders::LSD lsdshader;
+    inline shaders::sky::Galaxy1 galaxy1;
+    inline shaders::sky::Galaxy2 galaxy2;
+    inline shaders::sky::Galaxy3 galaxy3;
+    inline shaders::sky::Hell hell;
 }

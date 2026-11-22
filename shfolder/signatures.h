@@ -79,6 +79,7 @@ namespace signatures
 
     // RENDERSYSTEMDX11.DLL
     inline const char* LoadTexture = "48 89 5C 24 ? 4C 89 4C 24 ? 48 89 4C 24";
+    inline const char* create_ps = "48 8B C4 55 56 48 8D 6C 24 88 48 81 EC 78 01 00 00 48 89 78 E8 45 32 DB 4C 89 60 E0 4C 8B E2 4C 89 68 D8 4C 8B E9 4C 89 70 D0 45 33 F6 4C 89 78 C8 8B 05 ?? ?? ?? ?? 49 63 F0 44 89 74 24 30 44 88 5C 24 34 83 F8 05";
 
     // MATERIALSYSTEM2.DLL
     inline const char* RenderQuad = "4C 89 4C 24 ? 4C 89 44 24 ? 48 89 54 24 ? 55 41 55";

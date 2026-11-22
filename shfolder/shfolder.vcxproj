@@ -60,6 +60,7 @@
   <ItemGroup>
     <ClInclude Include="config.h" />
     <ClInclude Include="convars.h" />
+    <ClInclude Include="custom_shader.h" />
     <ClInclude Include="decartd3d11.h" />
     <ClInclude Include="fog.h" />
     <ClInclude Include="GameOvelayRenderer64dll.h" />

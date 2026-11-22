@@ -195,6 +195,9 @@
     <ClInclude Include="Libraries\decart\realtime\types.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="custom_shader.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">

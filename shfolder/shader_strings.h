@@ -1467,6 +1467,613 @@ float4 main(PSInput input) : SV_TARGET
     );
 }
 )";
+    inline const char* g_customskysnow = R"(
+cbuffer Custom : register(b6) { float4 c_params; };
+
+struct ps_in {
+    float3 dir : TEXCOORD0;
+    float4 position : SV_Position;
+};
+
+// 3D Hash for stars and noise
+float hash13(float3 p3) {
+    p3 = frac(p3 * 0.1031);
+    p3 += dot(p3, p3.zyx + 31.32);
+    return frac((p3.x + p3.y) * p3.z);
+}
+
+// 3D Value Noise
+float noise3D(float3 p) {
+    float3 i = floor(p);
+    float3 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash13(i + float3(0, 0, 0));
+    float n100 = hash13(i + float3(1, 0, 0));
+    float n010 = hash13(i + float3(0, 1, 0));
+    float n110 = hash13(i + float3(1, 1, 0));
+    float n001 = hash13(i + float3(0, 0, 1));
+    float n101 = hash13(i + float3(1, 0, 1));
+    float n011 = hash13(i + float3(0, 1, 1));
+    float n111 = hash13(i + float3(1, 1, 1));
+
+    float nx00 = lerp(n000, n100, f.x);
+    float nx10 = lerp(n010, n110, f.x);
+    float nx01 = lerp(n001, n101, f.x);
+    float nx11 = lerp(n011, n111, f.x);
+
+    float nxy0 = lerp(nx00, nx10, f.y);
+    float nxy1 = lerp(nx01, nx11, f.y);
+
+    return lerp(nxy0, nxy1, f.z);
+}
+
+// Fractal Brownian Motion
+float fbm(float3 p) {
+    float v = 0.0;
+    float amp = 0.5;
+    for (int j = 0; j < 5; j++) {
+        v += amp * noise3D(p);
+        p = p * 2.04 + float3(13.1, 7.7, 5.3);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+// Cold star layer
+float3 starLayer(float3 d, float scale, float threshold, float time) {
+    float3 p = d * scale;
+    float3 id = floor(p);
+    float3 f = frac(p) - 0.5;
+
+    float rnd = hash13(id);
+    if (rnd < threshold) return float3(0.0, 0.0, 0.0);
+
+    float3 offset = float3(
+        frac(rnd * 17.3),
+        frac(rnd * 31.7),
+        frac(rnd * 47.1)
+    ) - 0.5;
+
+    float dist = length(f - offset * 0.65);
+    float brightness = smoothstep(0.36, 0.018, dist);
+
+    float twinkle = 0.78 + 0.22 * sin(time * 2.6 + rnd * 62.83);
+    
+    // Icy star colors: pure white → pale blue → soft cyan
+    float3 starCol = lerp(float3(0.85, 0.92, 1.0), float3(0.55, 0.78, 1.0), frac(rnd * 91.7));
+    starCol = lerp(starCol, float3(0.7, 0.95, 1.0), pow(frac(rnd * 53.3), 2.5));
+    
+    return starCol * pow(brightness, 2.4) * twinkle * ((rnd - threshold) / (1.0 - threshold)) * 2.3;
+}
+
+float4 main(ps_in i) : SV_Target0 {
+    float3 d = normalize(i.dir);
+    float time = c_params.x;
+
+    // Gentle slow rotation
+    float angle = time * 0.015;
+    float s = sin(angle), c = cos(angle);
+    d.xy = mul(float2x2(c, -s, s, c), d.xy);
+
+    // Slightly flatter icy plane
+    float3 galDir = normalize(float3(d.x, d.y * 0.85 - d.z * 0.52, d.y * 0.52 + d.z * 0.85));
+
+    float band = exp(-abs(galDir.z) * 5.2);
+    float3 warp = float3(fbm(galDir * 2.6), fbm(galDir * 2.6 + 3.8), fbm(galDir * 2.6 + 7.9));
+    float neb1 = fbm(galDir * 3.8 + warp * 1.25);
+    float neb2 = fbm(galDir * 7.5 - warp * 0.95);
+
+    // Soft icy dust lanes (lighter than hell)
+    float dustLane = smoothstep(0.42, 0.72, neb2) * exp(-abs(galDir.z) * 9.0);
+
+    // Snow / ice palette
+    float3 deepSpace   = float3(0.012, 0.018, 0.035);                     // cold deep blue
+    float3 outerGlow   = float3(0.18, 0.35, 0.65) * smoothstep(0.22, 0.72, neb1) * band;  // frosty blue
+    float3 iceCloud    = float3(0.55, 0.82, 0.95) * smoothstep(0.48, 0.88, neb2) * band;  // cyan-white
+    float3 coreSnow    = float3(0.92, 0.97, 1.0) * pow(band, 2.4) * smoothstep(0.28, 0.78, neb1); // pure snow core
+
+    float3 color = deepSpace + outerGlow + iceCloud + coreSnow;
+    color *= (1.0 - dustLane * 0.65);   // soft grey-blue rifts
+
+    // Multi-scale cold starfield
+    color += starLayer(d, 100.0, 0.91, time) * (0.55 + 1.1 * band);
+    color += starLayer(d, 52.0, 0.945, time) * 1.35;
+    color += starLayer(d, 24.0, 0.975, time) * 2.1;
+
+    // Soft tone mapping (keeps the ice bright but clean)
+    color = color / (1.0 + color * 0.32);
+    color = pow(saturate(color), 0.97);
+
+    return float4(color, 1.0);
+}
+)";
+    inline const char* g_customskygalaxy = R"(
+cbuffer Custom : register(b6) { float4 c_params; };
+
+struct ps_in {
+    float3 dir : TEXCOORD0;
+    float4 position : SV_Position;
+};
+
+// 3D Hash for stars and noise
+float hash13(float3 p3) {
+    p3 = frac(p3 * 0.1031);
+    p3 += dot(p3, p3.zyx + 31.32);
+    return frac((p3.x + p3.y) * p3.z);
+}
+
+// 3D Value Noise for seamless skybox nebulae (no polar pinching)
+float noise3D(float3 p) {
+    float3 i = floor(p);
+    float3 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash13(i + float3(0, 0, 0));
+    float n100 = hash13(i + float3(1, 0, 0));
+    float n010 = hash13(i + float3(0, 1, 0));
+    float n110 = hash13(i + float3(1, 1, 0));
+    float n001 = hash13(i + float3(0, 0, 1));
+    float n101 = hash13(i + float3(1, 0, 1));
+    float n011 = hash13(i + float3(0, 1, 1));
+    float n111 = hash13(i + float3(1, 1, 1));
+
+    float nx00 = lerp(n000, n100, f.x);
+    float nx10 = lerp(n010, n110, f.x);
+    float nx01 = lerp(n001, n101, f.x);
+    float nx11 = lerp(n011, n111, f.x);
+
+    float nxy0 = lerp(nx00, nx10, f.y);
+    float nxy1 = lerp(nx01, nx11, f.y);
+
+    return lerp(nxy0, nxy1, f.z);
+}
+
+// Fractal Brownian Motion for cosmic dust & gas clouds
+float fbm(float3 p) {
+    float v = 0.0;
+    float amp = 0.5;
+    for (int j = 0; j < 5; j++) {
+        v += amp * noise3D(p);
+        p = p * 2.04 + float3(13.1, 7.7, 5.3);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+// Procedural 3D Starfield Layer
+float3 starLayer(float3 d, float scale, float threshold, float time) {
+    float3 p = d * scale;
+    float3 id = floor(p);
+    float3 f = frac(p) - 0.5;
+
+    float rnd = hash13(id);
+    if (rnd < threshold) return float3(0.0, 0.0, 0.0);
+
+    // Random offset inside cell so stars don't look like a grid
+    float3 offset = float3(
+        frac(rnd * 17.3),
+        frac(rnd * 31.7),
+        frac(rnd * 47.1)
+    ) - 0.5;
+
+    float dist = length(f - offset * 0.65);
+    float brightness = smoothstep(0.35, 0.02, dist);
+
+    // Subtle twinkle using c_params.x (time)
+    float twinkle = 0.75 + 0.25 * sin(time * 3.0 + rnd * 62.83);
+    
+    // Star color variation (blue-white to warm gold)
+    float3 starCol = lerp(float3(0.65, 0.8, 1.0), float3(1.0, 0.85, 0.65), frac(rnd * 91.7));
+    return starCol * pow(brightness, 2.5) * twinkle * ((rnd - threshold) / (1.0 - threshold)) * 2.5;
+}
+
+float4 main(ps_in i) : SV_Target0 {
+    float3 d = normalize(i.dir);
+    float time = c_params.x;
+
+    // 1. Slow sky rotation around Z axis
+    float angle = time * 0.02;
+    float s = sin(angle), c = cos(angle);
+    d.xy = mul(float2x2(c, -s, s, c), d.xy);
+
+    // 2. Tilt the galactic plane (~35 degrees)
+    float3 galDir = normalize(float3(d.x, d.y * 0.82 - d.z * 0.57, d.y * 0.57 + d.z * 0.82));
+
+    // 3. Galactic band mask & warped nebula noise
+    float band = exp(-abs(galDir.z) * 4.5);
+    float3 warp = float3(fbm(galDir * 2.5), fbm(galDir * 2.5 + 4.2), fbm(galDir * 2.5 + 8.4));
+    float neb1 = fbm(galDir * 3.5 + warp * 1.4);
+    float neb2 = fbm(galDir * 7.0 - warp * 1.1);
+
+    // Dark dust lanes cutting through the bright Milky Way core
+    float dustLane = smoothstep(0.38, 0.68, neb2) * exp(-abs(galDir.z) * 8.0);
+
+    // 4. Deep space background & nebula colors
+    float3 deepSpace = float3(0.008, 0.01, 0.025);
+    float3 outerGlow = float3(0.12, 0.22, 0.55) * smoothstep(0.25, 0.75, neb1) * band;
+    float3 magentaCloud = float3(0.55, 0.14, 0.42) * smoothstep(0.45, 0.85, neb2) * band;
+    float3 coreGold = float3(1.0, 0.72, 0.42) * pow(band, 2.2) * smoothstep(0.3, 0.8, neb1);
+
+    float3 color = deepSpace + outerGlow + magentaCloud + coreGold;
+    color *= (1.0 - dustLane * 0.78); // Carve dark rifts into the galaxy
+
+    // 5. Multi-scale starfields (dense faint stars + sparse bright stars)
+    color += starLayer(d, 95.0, 0.90, time) * (0.6 + 1.2 * band);
+    color += starLayer(d, 48.0, 0.94, time) * 1.4;
+    color += starLayer(d, 22.0, 0.97, time) * 2.2;
+
+    // 6. Subtle tone mapping so bright core doesn't clip harshly
+    color = color / (1.0 + color * 0.35);
+    color = pow(saturate(color), 0.95);
+
+    return float4(color, 1.0);
+}
+)";
+    inline const char* g_customsky_snow = R"(
+cbuffer Custom : register(b6) { float4 c_params; };
+
+struct ps_in {
+    float3 dir : TEXCOORD0;
+    float4 position : SV_Position;
+};
+
+// 3D Hash for stars and noise
+float hash13(float3 p3) {
+    p3 = frac(p3 * 0.1031);
+    p3 += dot(p3, p3.zyx + 31.32);
+    return frac((p3.x + p3.y) * p3.z);
+}
+
+// 3D Value Noise
+float noise3D(float3 p) {
+    float3 i = floor(p);
+    float3 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash13(i + float3(0, 0, 0));
+    float n100 = hash13(i + float3(1, 0, 0));
+    float n010 = hash13(i + float3(0, 1, 0));
+    float n110 = hash13(i + float3(1, 1, 0));
+    float n001 = hash13(i + float3(0, 0, 1));
+    float n101 = hash13(i + float3(1, 0, 1));
+    float n011 = hash13(i + float3(0, 1, 1));
+    float n111 = hash13(i + float3(1, 1, 1));
+
+    float nx00 = lerp(n000, n100, f.x);
+    float nx10 = lerp(n010, n110, f.x);
+    float nx01 = lerp(n001, n101, f.x);
+    float nx11 = lerp(n011, n111, f.x);
+
+    float nxy0 = lerp(nx00, nx10, f.y);
+    float nxy1 = lerp(nx01, nx11, f.y);
+
+    return lerp(nxy0, nxy1, f.z);
+}
+
+// Fractal Brownian Motion
+float fbm(float3 p) {
+    float v = 0.0;
+    float amp = 0.5;
+    for (int j = 0; j < 5; j++) {
+        v += amp * noise3D(p);
+        p = p * 2.04 + float3(13.1, 7.7, 5.3);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+// Cold star layer
+float3 starLayer(float3 d, float scale, float threshold, float time) {
+    float3 p = d * scale;
+    float3 id = floor(p);
+    float3 f = frac(p) - 0.5;
+
+    float rnd = hash13(id);
+    if (rnd < threshold) return float3(0.0, 0.0, 0.0);
+
+    float3 offset = float3(
+        frac(rnd * 17.3),
+        frac(rnd * 31.7),
+        frac(rnd * 47.1)
+    ) - 0.5;
+
+    float dist = length(f - offset * 0.65);
+    float brightness = smoothstep(0.36, 0.018, dist);
+
+    float twinkle = 0.78 + 0.22 * sin(time * 2.6 + rnd * 62.83);
+    
+    // Icy star colors: pure white → pale blue → soft cyan
+    float3 starCol = lerp(float3(0.85, 0.92, 1.0), float3(0.55, 0.78, 1.0), frac(rnd * 91.7));
+    starCol = lerp(starCol, float3(0.7, 0.95, 1.0), pow(frac(rnd * 53.3), 2.5));
+    
+    return starCol * pow(brightness, 2.4) * twinkle * ((rnd - threshold) / (1.0 - threshold)) * 2.3;
+}
+
+float4 main(ps_in i) : SV_Target0 {
+    float3 d = normalize(i.dir);
+    float time = c_params.x;
+
+    // Gentle slow rotation
+    float angle = time * 0.015;
+    float s = sin(angle), c = cos(angle);
+    d.xy = mul(float2x2(c, -s, s, c), d.xy);
+
+    // Slightly flatter icy plane
+    float3 galDir = normalize(float3(d.x, d.y * 0.85 - d.z * 0.52, d.y * 0.52 + d.z * 0.85));
+
+    float band = exp(-abs(galDir.z) * 5.2);
+    float3 warp = float3(fbm(galDir * 2.6), fbm(galDir * 2.6 + 3.8), fbm(galDir * 2.6 + 7.9));
+    float neb1 = fbm(galDir * 3.8 + warp * 1.25);
+    float neb2 = fbm(galDir * 7.5 - warp * 0.95);
+
+    // Soft icy dust lanes (lighter than hell)
+    float dustLane = smoothstep(0.42, 0.72, neb2) * exp(-abs(galDir.z) * 9.0);
+
+    // Snow / ice palette
+    float3 deepSpace   = float3(0.012, 0.018, 0.035);                     // cold deep blue
+    float3 outerGlow   = float3(0.18, 0.35, 0.65) * smoothstep(0.22, 0.72, neb1) * band;  // frosty blue
+    float3 iceCloud    = float3(0.55, 0.82, 0.95) * smoothstep(0.48, 0.88, neb2) * band;  // cyan-white
+    float3 coreSnow    = float3(0.92, 0.97, 1.0) * pow(band, 2.4) * smoothstep(0.28, 0.78, neb1); // pure snow core
+
+    float3 color = deepSpace + outerGlow + iceCloud + coreSnow;
+    color *= (1.0 - dustLane * 0.65);   // soft grey-blue rifts
+
+    // Multi-scale cold starfield
+    color += starLayer(d, 100.0, 0.91, time) * (0.55 + 1.1 * band);
+    color += starLayer(d, 52.0, 0.945, time) * 1.35;
+    color += starLayer(d, 24.0, 0.975, time) * 2.1;
+
+    // Soft tone mapping (keeps the ice bright but clean)
+    color = color / (1.0 + color * 0.32);
+    color = pow(saturate(color), 0.97);
+
+    return float4(color, 1.0);
+}
+)";
+    inline const char* g_customskyrelax = R"(
+cbuffer Custom : register(b6) { float4 c_params; };
+
+struct ps_in {
+    float3 dir : TEXCOORD0;
+    float4 position : SV_Position;
+};
+
+// 3D Hash for stars and noise
+float hash13(float3 p3) {
+    p3 = frac(p3 * 0.1031);
+    p3 += dot(p3, p3.zyx + 31.32);
+    return frac((p3.x + p3.y) * p3.z);
+}
+
+// 3D Value Noise
+float noise3D(float3 p) {
+    float3 i = floor(p);
+    float3 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash13(i + float3(0, 0, 0));
+    float n100 = hash13(i + float3(1, 0, 0));
+    float n010 = hash13(i + float3(0, 1, 0));
+    float n110 = hash13(i + float3(1, 1, 0));
+    float n001 = hash13(i + float3(0, 0, 1));
+    float n101 = hash13(i + float3(1, 0, 1));
+    float n011 = hash13(i + float3(0, 1, 1));
+    float n111 = hash13(i + float3(1, 1, 1));
+
+    float nx00 = lerp(n000, n100, f.x);
+    float nx10 = lerp(n010, n110, f.x);
+    float nx01 = lerp(n001, n101, f.x);
+    float nx11 = lerp(n011, n111, f.x);
+
+    float nxy0 = lerp(nx00, nx10, f.y);
+    float nxy1 = lerp(nx01, nx11, f.y);
+
+    return lerp(nxy0, nxy1, f.z);
+}
+
+// Soft Fractal Brownian Motion
+float fbm(float3 p) {
+    float v = 0.0;
+    float amp = 0.5;
+    for (int j = 0; j < 5; j++) {
+        v += amp * noise3D(p);
+        p = p * 2.02 + float3(11.3, 6.9, 4.7);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+// Soft dreamy star layer
+float3 starLayer(float3 d, float scale, float threshold, float time) {
+    float3 p = d * scale;
+    float3 id = floor(p);
+    float3 f = frac(p) - 0.5;
+
+    float rnd = hash13(id);
+    if (rnd < threshold) return float3(0.0, 0.0, 0.0);
+
+    float3 offset = float3(
+        frac(rnd * 17.3),
+        frac(rnd * 31.7),
+        frac(rnd * 47.1)
+    ) - 0.5;
+
+    float dist = length(f - offset * 0.6);
+    float brightness = smoothstep(0.4, 0.025, dist);
+
+    // Very gentle, slow twinkle
+    float twinkle = 0.82 + 0.18 * sin(time * 1.8 + rnd * 48.0);
+    
+    // Soft pastel star colors (pale blue → soft lavender → warm cream)
+    float3 starCol = lerp(float3(0.75, 0.85, 1.0), float3(0.92, 0.82, 0.95), frac(rnd * 71.3));
+    starCol = lerp(starCol, float3(1.0, 0.94, 0.88), pow(frac(rnd * 39.7), 2.8));
+    
+    return starCol * pow(brightness, 2.6) * twinkle * ((rnd - threshold) / (1.0 - threshold)) * 1.9;
+}
+
+float4 main(ps_in i) : SV_Target0 {
+    float3 d = normalize(i.dir);
+    float time = c_params.x;
+
+    // Very slow, calming rotation
+    float angle = time * 0.011;
+    float s = sin(angle), c = cos(angle);
+    d.xy = mul(float2x2(c, -s, s, c), d.xy);
+
+    // Soft tilted plane
+    float3 galDir = normalize(float3(d.x, d.y * 0.86 - d.z * 0.51, d.y * 0.51 + d.z * 0.86));
+
+    float band = exp(-abs(galDir.z) * 4.2);
+    float3 warp = float3(fbm(galDir * 2.1), fbm(galDir * 2.1 + 3.6), fbm(galDir * 2.1 + 7.2));
+    float neb1 = fbm(galDir * 3.1 + warp * 1.15);
+    float neb2 = fbm(galDir * 6.2 - warp * 0.9);
+
+    // Very soft, almost transparent dust lanes
+    float dustLane = smoothstep(0.45, 0.75, neb2) * exp(-abs(galDir.z) * 7.5) * 0.45;
+
+    // Relaxing pastel palette
+    float3 deepSpace   = float3(0.025, 0.028, 0.045);                          // soft deep twilight
+    float3 softBlue    = float3(0.28, 0.42, 0.72) * smoothstep(0.18, 0.68, neb1) * band;   // gentle blue
+    float3 lavender    = float3(0.58, 0.38, 0.68) * smoothstep(0.38, 0.82, neb2) * band;   // soft lavender
+    float3 peachCore   = float3(0.95, 0.72, 0.62) * pow(band, 2.0) * smoothstep(0.22, 0.72, neb1); // warm peach
+
+    float3 color = deepSpace + softBlue + lavender + peachCore;
+    color *= (1.0 - dustLane);   // very soft rifts
+
+    // Soft multi-scale starfield
+    color += starLayer(d, 88.0, 0.915, time) * (0.5 + 0.9 * band);
+    color += starLayer(d, 46.0, 0.95, time) * 1.15;
+    color += starLayer(d, 21.0, 0.978, time) * 1.7;
+
+    // Gentle tone mapping – keeps everything soft and luminous
+    color = color / (1.0 + color * 0.38);
+    color = pow(saturate(color), 0.98);
+
+    return float4(color, 1.0);
+}
+)";
+    inline const char* g_customskyhell = R"(
+cbuffer Custom : register(b6) { float4 c_params; };
+
+struct ps_in {
+    float3 dir : TEXCOORD0;
+    float4 position : SV_Position;
+};
+
+// 3D Hash for stars and noise
+float hash13(float3 p3) {
+    p3 = frac(p3 * 0.1031);
+    p3 += dot(p3, p3.zyx + 31.32);
+    return frac((p3.x + p3.y) * p3.z);
+}
+
+// 3D Value Noise
+float noise3D(float3 p) {
+    float3 i = floor(p);
+    float3 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash13(i + float3(0, 0, 0));
+    float n100 = hash13(i + float3(1, 0, 0));
+    float n010 = hash13(i + float3(0, 1, 0));
+    float n110 = hash13(i + float3(1, 1, 0));
+    float n001 = hash13(i + float3(0, 0, 1));
+    float n101 = hash13(i + float3(1, 0, 1));
+    float n011 = hash13(i + float3(0, 1, 1));
+    float n111 = hash13(i + float3(1, 1, 1));
+
+    float nx00 = lerp(n000, n100, f.x);
+    float nx10 = lerp(n010, n110, f.x);
+    float nx01 = lerp(n001, n101, f.x);
+    float nx11 = lerp(n011, n111, f.x);
+
+    float nxy0 = lerp(nx00, nx10, f.y);
+    float nxy1 = lerp(nx01, nx11, f.y);
+
+    return lerp(nxy0, nxy1, f.z);
+}
+
+// Fractal Brownian Motion
+float fbm(float3 p) {
+    float v = 0.0;
+    float amp = 0.5;
+    for (int j = 0; j < 5; j++) {
+        v += amp * noise3D(p);
+        p = p * 2.04 + float3(13.1, 7.7, 5.3);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+// Ember / hellish star layer
+float3 starLayer(float3 d, float scale, float threshold, float time) {
+    float3 p = d * scale;
+    float3 id = floor(p);
+    float3 f = frac(p) - 0.5;
+
+    float rnd = hash13(id);
+    if (rnd < threshold) return float3(0.0, 0.0, 0.0);
+
+    float3 offset = float3(
+        frac(rnd * 17.3),
+        frac(rnd * 31.7),
+        frac(rnd * 47.1)
+    ) - 0.5;
+
+    float dist = length(f - offset * 0.65);
+    float brightness = smoothstep(0.38, 0.015, dist);
+
+    float twinkle = 0.7 + 0.3 * sin(time * 4.2 + rnd * 62.83);
+    
+    // Hell star colors: deep red → molten orange → sickly yellow
+    float3 starCol = lerp(float3(1.0, 0.18, 0.05), float3(1.0, 0.55, 0.12), frac(rnd * 91.7));
+    starCol = lerp(starCol, float3(1.0, 0.85, 0.35), pow(frac(rnd * 43.1), 3.0));
+    
+    return starCol * pow(brightness, 2.2) * twinkle * ((rnd - threshold) / (1.0 - threshold)) * 2.8;
+}
+
+float4 main(ps_in i) : SV_Target0 {
+    float3 d = normalize(i.dir);
+    float time = c_params.x;
+
+    // Slow ominous rotation
+    float angle = time * 0.018;
+    float s = sin(angle), c = cos(angle);
+    d.xy = mul(float2x2(c, -s, s, c), d.xy);
+
+    // Tilted hell plane
+    float3 galDir = normalize(float3(d.x, d.y * 0.82 - d.z * 0.57, d.y * 0.57 + d.z * 0.82));
+
+    float band = exp(-abs(galDir.z) * 3.8);
+    float3 warp = float3(fbm(galDir * 2.3), fbm(galDir * 2.3 + 5.1), fbm(galDir * 2.3 + 9.7));
+    float neb1 = fbm(galDir * 3.2 + warp * 1.6);
+    float neb2 = fbm(galDir * 6.8 - warp * 1.3);
+
+    // Thick black ash / sulfur rifts
+    float dustLane = smoothstep(0.32, 0.62, neb2) * exp(-abs(galDir.z) * 7.5);
+
+    // Hell palette
+    float3 deepSpace   = float3(0.025, 0.004, 0.008);                    // almost black-red
+    float3 outerGlow   = float3(0.55, 0.06, 0.02) * smoothstep(0.2, 0.7, neb1) * band;   // deep blood
+    float3 magmaCloud  = float3(0.95, 0.22, 0.04) * smoothstep(0.4, 0.85, neb2) * band;  // lava
+    float3 coreHell    = float3(1.0, 0.45, 0.08) * pow(band, 1.9) * smoothstep(0.25, 0.75, neb1); // molten core
+
+    float3 color = deepSpace + outerGlow + magmaCloud + coreHell;
+    color *= (1.0 - dustLane * 0.85);   // deep black rifts
+
+    // Ember stars (more intense near the band)
+    color += starLayer(d, 90.0, 0.88, time) * (0.7 + 1.4 * band);
+    color += starLayer(d, 42.0, 0.93, time) * 1.6;
+    color += starLayer(d, 18.0, 0.965, time) * 2.6;
+
+    // Slightly harsher tone map for that scorched feel
+    color = color / (1.0 + color * 0.28);
+    color = pow(saturate(color), 0.92);
+
+    return float4(color, 1.0);
+}
+)";
     inline const char* g_EdgeDetectionPS = R"(
 Texture2D SceneTexture : register(t0);
 SamplerState SceneSampler : register(s0);

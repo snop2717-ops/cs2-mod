@@ -9,6 +9,15 @@ inline bool ChangedGloves = false;
 inline bool Demo = false;
 void ApplyStickers(uintptr_t& econ);
 
+class shader_object
+{
+  public:
+    std::byte pad_00[0x38];
+    char name; // 0x38
+    std::byte pad_39[0x10F];
+    ID3D11PixelShader* object; // 0x148
+};
+
 namespace hooks
 {
     inline bool Scoped = false;
@@ -65,6 +74,11 @@ namespace hooks
 
         return result;
     }
+   
+
+
+    inline uint32_t(__fastcall* create_ps)(shader_object* shader, const uint8_t* code, int32_t size);
+    static uint32_t hk_create_ps(shader_object* shader, const uint8_t* code, int32_t size);
 
     inline __int64(__fastcall* GetSkyBoxFog)(
         __int64 a1,
@@ -181,12 +195,6 @@ namespace hooks
         return config::graphics::enableplayershadows2 ? LoadLightmap(a1, a2, a3) : 0;
     }
 
-    inline void(__fastcall* RenderStencil)(double a1, __int64 a2, __int64 a3, int a4);
-    inline void __fastcall hkRenderStencil(double a1, __int64 a2, __int64 a3, int a4)
-    {
-        if (config::graphics::enablehair)
-            RenderStencil(a1, a2, a3, a4);
-    }
     inline void(__fastcall* SceneNodes)(int** a1, __int64 a2, __int64 a3);
     void __fastcall hkSceneNodes(int** a1, __int64 a2, __int64 a3);
 

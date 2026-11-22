@@ -72,6 +72,7 @@ using namespace cs2_sdk;
 #include "utilities.h"
 #include "convars.h"
 #include "hooks.h"
+#include "custom_shader.h"
 #include "sounds.h"
 #include "entities.h"
 #include "string_hashes.h"
@@ -79,5 +80,6 @@ using namespace cs2_sdk;
 #include "world.h"
 #include "keys.h"
 #include "decartd3d11.h"
+
 
 #endif // PCH_H

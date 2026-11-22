@@ -49,6 +49,15 @@ namespace config
             "Slot 10",
             "Slot 11"
         };
+        inline const char* skyboxes[] = {
+            "None",
+            "Galaxy 1",
+            "Galaxy 2",
+            "Galaxy 3",
+            "Hell"
+        };
+        inline int skybox_slot = 0;
+
         inline std::unordered_map<int, shaderconfig> shadercount;
 
         inline int currentshader = 0;
@@ -62,7 +71,6 @@ namespace config
         inline std::string ai_model = "lucy-restyle-2";
         inline std::string ai_prompt = "water";
         inline std::string ai_token = "";
-        inline bool enablehair = true;
         inline bool enableplayershadows = true;
         inline bool enableplayershadows2 = true;
         inline bool enablepostprocessing = true;
@@ -74,7 +82,6 @@ namespace config
         inline bool enablemapoptimization = false;
         inline bool enableindirectlighting = true;
         inline bool enableskybox = true;
-        inline bool enablesun = true;
 
         inline bool fog_enable = false;
         inline bool fog_cubemap = true;
@@ -98,7 +105,6 @@ namespace config
         inline bool bunnyhop = false;
 
         inline bool subtickinputfix = true;
-        inline bool removesubtick = true;
 
         inline bool awp3_1slot = false;
         inline bool antihold = false;
@@ -397,7 +403,6 @@ namespace config
         write(j, "/gameplay/fov", gameplay::fov);
         write(j, "/gameplay/bunnyhop", gameplay::bunnyhop);
         write(j, "/gameplay/subtickinputfix", gameplay::subtickinputfix);
-        write(j, "/gameplay/removesubtick", gameplay::removesubtick);
         write(j, "/gameplay/disablesniperfov", gameplay::disablesniperfov);
         write(j, "/gameplay/disablesnipersensitivity", gameplay::disablesnipersensitivity);
         write(j, "/gameplay/SniperSensitivity_zoom1", gameplay::SniperSensitivity_zoom1);
@@ -449,9 +454,7 @@ namespace config
         write(j, "/graphics/enableanimgraph2", graphics::enableanimgraph2);
         write(j, "/graphics/enablemapoptimization", graphics::enablemapoptimization);
         write(j, "/graphics/removelocalplayerlegs", graphics::removelocalplayerlegs);
-        write(j, "/graphics/enablehair", graphics::enablehair);
         write(j, "/graphics/enableindirectlighting", graphics::enableindirectlighting);
-        write(j, "/graphics/enablesun", graphics::enablesun);
         write(j, "/graphics/enableskybox", graphics::enableskybox);
 
         // Sound
@@ -528,7 +531,6 @@ namespace config
         read(j, "/gameplay/fov", gameplay::fov);
         read(j, "/gameplay/bunnyhop", gameplay::bunnyhop);
         read(j, "/gameplay/subtickinputfix", gameplay::subtickinputfix);
-        read(j, "/gameplay/removesubtick", gameplay::removesubtick);
         read(j, "/gameplay/disablesniperfov", gameplay::disablesniperfov);
         read(j, "/gameplay/disablesnipersensitivity", gameplay::disablesnipersensitivity);
         read(j, "/gameplay/SniperSensitivity_zoom1", gameplay::SniperSensitivity_zoom1);
@@ -580,9 +582,7 @@ namespace config
         read(j, "/graphics/enableanimgraph2", graphics::enableanimgraph2);
         read(j, "/graphics/enablemapoptimization", graphics::enablemapoptimization);
         read(j, "/graphics/removelocalplayerlegs", graphics::removelocalplayerlegs);
-        read(j, "/graphics/enablehair", graphics::enablehair);
         read(j, "/graphics/enableindirectlighting", graphics::enableindirectlighting);
-        read(j, "/graphics/enablesun", graphics::enablesun);
         read(j, "/graphics/enableskybox", graphics::enableskybox);
 
         // Sound

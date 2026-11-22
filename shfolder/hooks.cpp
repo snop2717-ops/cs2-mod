@@ -72,6 +72,12 @@ void hooks::load()
         (void*)hkSetModel);
     SetModel = SetModelHook.original<__int64(__fastcall*)(__int64, const char*)>();
 
+        static auto create_psHook = safetyhook::create_inline(
+        (void*)FindSignature("rendersystemdx11.dll", signatures::create_ps),
+        (void*)hk_create_ps);
+    create_ps = create_psHook.original<uint32_t(__fastcall*)(shader_object* shader, const uint8_t* code, int32_t size)>();
+
+
     static auto UpdateSubClassHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::UpdateSubClass),
         (void*)hkUpdateSubClass);

@@ -6,7 +6,7 @@
 
 typedef long(__stdcall* Present)(IDXGISwapChain*, UINT, UINT);
 static Present oPresent = NULL;
-safetyhook::InlineHook g_presentHook;
+
 namespace
 {
     constexpr float kSidebarWidth = 190.0f;
@@ -14,7 +14,13 @@ namespace
     const ImVec2 kWindowSize = ImVec2(860.0f, 560.0f);
 
     const ImVec4 kAccent = ImVec4(1.f, 1.f, 1.f, 1.f);
+    static bool init2 = false;
 
+    static ID3D11Device* device = nullptr;
+    static ID3D11DeviceContext* context = nullptr;
+    static ID3D11RenderTargetView* renderTargetView = nullptr;
+
+    static std::string cfilepath = GetSteamPath() + "/imgui.ini";
     enum class Tab
     {
         Gameplay,
@@ -274,31 +280,15 @@ namespace
         SectionHeader(ICON_PH_TERMINAL, "Scripts");
         if (ImGui::Checkbox("1_3 slot script", &config::gameplay::awp3_1slot)) config::save();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("After shooting with sniper it goes to knife and then sniper slot");
-        ImGui::PushItemFlag(ImGuiItemFlags_Disabled, config::gameplay::removesubtick);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, config::gameplay::removesubtick ? ImGui::GetStyle().Alpha * 0.5f : ImGui::GetStyle().Alpha * 1.f);
+      
         if (ImGui::Checkbox("antihold", &config::gameplay::antihold)) config::save();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("You can't spray, only tap allowed´. Doesn't work with subtick removal feature");
-        ImGui::PopItemFlag();
-        ImGui::PopStyleVar();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("You can't spray, only tap allowed´.");
 
         SectionHeader(ICON_PH_PERSON_SIMPLE_RUN, "Combat");
         if (ImGui::Checkbox("Autojump", &config::gameplay::bunnyhop)) config::save();
         if (ImGui::Checkbox("Subtick input fix", &config::gameplay::subtickinputfix)) config::save();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes random input delay (not sure). This sets every subtick action timestap 0,00");
-        ImGui::PushItemFlag(ImGuiItemFlags_Disabled, config::gameplay::antihold);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, config::gameplay::antihold ? ImGui::GetStyle().Alpha * 0.5f : ImGui::GetStyle().Alpha * 1.f);
-        if (ImGui::Checkbox("Remove subtick", &config::gameplay::removesubtick)) config::save();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes subtick and uses legacy actions to run. Doesn't work with antihold feature");
-        ImGui::PopItemFlag();
-        ImGui::PopStyleVar();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes first input delay of the frame.");
 
-
-
-        if (config::gameplay::removesubtick)
-            config::gameplay::antihold = false;
-
-                if (config::gameplay::antihold)
-            config::gameplay::removesubtick = false;
 
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
@@ -308,7 +298,6 @@ namespace
             config::gameplay::disablesnipersensitivity = false;
             config::gameplay::bunnyhop = false;
             config::gameplay::subtickinputfix = true;
-            config::gameplay ::removesubtick = false;
             config::gameplay::customawpscope = false;
             config::gameplay::antihold = false;
             config::gameplay::awp3_1slot = false;
@@ -400,10 +389,8 @@ namespace
         ImGui::PopItemFlag();
         ImGui::PopStyleVar();
         if (ImGui::Checkbox("AnimGraph 2", &config::graphics::enableanimgraph2)) config::save();
-        if (ImGui::Checkbox("Hair", &config::graphics::enablehair)) config::save();
         if (ImGui::Checkbox("Update World", &config::gameplay::updateworld)) config::save();
-        if (ImGui::Checkbox("Sun", &config::graphics::enablesun));
-        if (ImGui::Checkbox("Skybox", &config::graphics::enableskybox));
+        if (ImGui::Checkbox("Skybox", &config::graphics::enableskybox)) config::save();
 
         if (!config::graphics::enableplayershadows)
         {
@@ -444,7 +431,6 @@ namespace
             config::graphics::enablephysics = false;
             config::graphics::enableanimgraph2 = false;
             config::graphics::enablemapoptimization = true;
-            config::graphics::enablehair = false;
             config::graphics::enableplayershadows2 = false;
             config::graphics::enableindirectlighting = false;
 
@@ -461,7 +447,6 @@ namespace
             config::graphics::enablephysics = true;
             config::graphics::enableanimgraph2 = true;
             config::graphics::enablemapoptimization = false;
-            config::graphics::enablehair = true;
             config::graphics::enableplayershadows2 = true;
             config::graphics::enableindirectlighting = true;
 
@@ -744,6 +729,10 @@ if (currentshader == string_hashes::Retro)
         }
 
         SectionHeader(ICON_PH_CLOUD_FOG, "Sky");
+        if (ImGui::Combo("##Skybox", &config::graphics::skybox_slot, config::graphics::skyboxes, IM_ARRAYSIZE(config::graphics::skyboxes)))
+        {
+            config::save();
+        }
         if (ImGui::SliderFloat("Sky Color R", &config::graphics::skybox_color.x, 0, 1))
         {
             UpdateEntities();
@@ -1708,19 +1697,72 @@ ImGui::InputTextWithHint(
         ImGui::Unindent();
     }
 }
+// 1. Define the original function signature
+void(__stdcall* PSSetShader)(
+    ID3D11DeviceContext* pContext,
+    ID3D11PixelShader* pPixelShader,
+    ID3D11ClassInstance* const* ppClassInstances,
+    UINT NumClassInstances);
 
-    static bool init = false;
+bool replaced = false;
 
-static ID3D11Device* device = nullptr;
-static ID3D11DeviceContext* context = nullptr;
-static ID3D11RenderTargetView* renderTargetView = nullptr;
+void __stdcall hkPSSetShader(
+    ID3D11DeviceContext* pContext,
+    ID3D11PixelShader* pPixelShader,
+    ID3D11ClassInstance* const* ppClassInstances,
+    UINT NumClassInstances)
+{
+    for (auto& custom : sky_obj)
+    {
+        if (custom == pPixelShader)
+        {
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy1)
+            {
+                if (shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::galaxy1.bind_constants(pContext);
+                    PSSetShader(pContext, shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy2)
+            {
+                if (shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::galaxy2.bind_constants(pContext);
+                    PSSetShader(pContext, shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy3)
+            {
+                if (shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::galaxy3.bind_constants(pContext);
+                    PSSetShader(pContext, shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Hell)
+            {
+                if (shaders::hell.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::hell.bind_constants(pContext);
+                    PSSetShader(pContext, shaders::hell.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
 
-static std::string cfilepath = GetSteamPath() + "/imgui.ini";
+
+            return;
+        }
+    }
+
+    PSSetShader(pContext, pPixelShader, ppClassInstances, NumClassInstances);
+}
+
+
 HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
                               UINT SyncInterval,
                               UINT Flags)
 {
-    if (!init)
+    if (!init2)
     {
         DXGI_SWAP_CHAIN_DESC desc{};
         if (FAILED(pSwapChain->GetDesc(&desc)))
@@ -1770,6 +1812,10 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         shaders::lumasharpen.Init(device, context, pSwapChain);
         shaders::asciishader.Init(device, context, pSwapChain);
         shaders::lsdshader.Init(device, context, pSwapChain);
+        shaders::galaxy1.Init(device, context, pSwapChain);
+        shaders::galaxy2.Init(device, context, pSwapChain);
+        shaders::galaxy3.Init(device, context, pSwapChain);
+        shaders::hell.Init(device, context, pSwapChain);
 #if UNKNOWNCHEATS == 0
         decartd3d11.Init(device, context, pSwapChain);
         
@@ -1778,7 +1824,16 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
             decartd3d11.Connect(config::graphics::ai_model, config::graphics::ai_token, config::graphics::ai_prompt); 
         }
         #endif
-        init = true;
+        
+         void* pPSSetShader = (*reinterpret_cast<void***>(context))[9];
+
+        static safetyhook::InlineHook g_setshaderHook = safetyhook::create_inline(
+            pPSSetShader,
+            reinterpret_cast<void*>(hkPSSetShader));
+
+        PSSetShader = g_setshaderHook.original<void(__stdcall*)(ID3D11DeviceContext * pContext, ID3D11PixelShader * pPixelShader, ID3D11ClassInstance* const* ppClassInstances, UINT NumClassInstances)>();
+
+        init2 = true;
     }
 #if UNKNOWNCHEATS == 0
     if (config::graphics::generative_ai)
@@ -1934,13 +1989,10 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
     return oPresent(pSwapChain, SyncInterval, Flags);
 }
 
+
 void impl::d3d11::init()
 {
-    void* target = reinterpret_cast<void*>(kiero::g_methodsTable[8]);
-
-    g_presentHook = safetyhook::create_inline(
-        target,
-        reinterpret_cast<void*>(&hkPresent11));
+    static safetyhook::InlineHook g_presentHook = safetyhook::create_inline((void*)kiero::g_methodsTable[8], reinterpret_cast<void*>(hkPresent11));
 
     oPresent = g_presentHook.original<HRESULT(__stdcall*)(IDXGISwapChain*, UINT, UINT)>();
 }

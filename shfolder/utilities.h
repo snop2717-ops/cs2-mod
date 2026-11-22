@@ -1,6 +1,35 @@
 ﻿#pragma once
 #include "pch.h"
 
+inline int find_free_ps_cb_slot(ID3D11DeviceContext* ctx)
+{
+    ID3D11Buffer* buffers[D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT] = {};
+
+    ctx->PSGetConstantBuffers(
+        0,
+        D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT,
+        buffers);
+
+    int freeSlot = -1;
+
+    for (int i = 0; i < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT; i++)
+    {
+        if (buffers[i] == nullptr)
+        {
+            freeSlot = i;
+            break;
+        }
+    }
+
+    for (auto* buffer : buffers)
+    {
+        if (buffer)
+            buffer->Release();
+    }
+
+    return freeSlot;
+}
+
 inline std::string GetSteamPath()
 {
     HKEY hKey;
