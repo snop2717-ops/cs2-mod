@@ -513,6 +513,7 @@ namespace config
         write(j, "/graphics/ai_model", graphics::ai_model);
         write(j, "/graphics/ai_prompt", graphics::ai_prompt);
         write(j, "/graphics/ai_token", graphics::ai_token);
+        write(j, "/graphics/skybox_slot", graphics::skybox_slot);
 
         write_file(std::filesystem::path(GetSteamPath()) / File, j);
 
@@ -650,7 +651,8 @@ namespace config
         read(j, "/graphics/ai_model", graphics::ai_model);
         read(j, "/graphics/ai_prompt", graphics::ai_prompt);
         read(j, "/graphics/ai_token", graphics::ai_token);
-        
+        read(j, "/graphics/skybox_slot", graphics::skybox_slot);
+
         refreshskinconfigs();
 
         // Load selected skin config

@@ -733,6 +733,8 @@ if (currentshader == string_hashes::Retro)
         {
             config::save();
         }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Recommended to remove skybox from perfomance tab");
         if (ImGui::SliderFloat("Sky Color R", &config::graphics::skybox_color.x, 0, 1))
         {
             UpdateEntities();
