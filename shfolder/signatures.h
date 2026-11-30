@@ -28,7 +28,7 @@ namespace signatures
     inline const char* CreateRagdoll = "48 8B C4 53 55 56 41 55";
     inline const char* EventHandler = "40 55 53 56 57 41 56 41 57 48 8B EC 48 83 EC ? ? ? ? 4C 8B F9";
     inline const char* UpdateAnimGraph2 = "89 54 24 ? 48 89 4C 24 ? 55 57 41 54 41 55 41 57";
-    inline const char* GetViewModelOffsets = "40 55 53 56 41 56 41 57 48 8B EC";
+    inline const char* GetViewModelOffsets = "40 55 56 41 56 48 8B EC 48 83 EC ? 44 8B 89";
     inline const char* CalcSniperSens = "48 89 6C 24 ? 48 89 74 24 ? 57 48 83 EC ? 48 8B B9 ? ? ? ? 48 8B F1";
     inline const char* CalcViewModel = "48 8B C4 55 56 57 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 48 8B F9";
     inline const char* DrawScope = "48 8B C4 53 57 48 83 EC ? 48 8B FA";

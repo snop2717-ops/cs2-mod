@@ -6,6 +6,7 @@
 #include "LifeState.h"
 #include "WeaponID.h"
 #include "string_hashes.h"
+#include "Schema.h"
 #include "Offsets.h"
 #include "Vector.h"
 #include "CUserCMD.h"

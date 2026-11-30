@@ -54,8 +54,10 @@ namespace config
             "Galaxy 1",
             "Galaxy 2",
             "Galaxy 3",
-            "Hell"
+            "Hell",
+            "RGB"
         };
+        inline int weapon_slot = 0;
         inline int skybox_slot = 0;
 
         inline std::unordered_map<int, shaderconfig> shadercount;
@@ -116,7 +118,7 @@ namespace config
         inline int currentagent = 0;
         inline bool skinchanger = true;
         inline int selectedknife = 0;
-        inline bool gloves = true;
+
         inline bool stickers = true;
         inline int selectedglove = 0;
         inline int selectedbullettracer = 0;
@@ -410,7 +412,6 @@ namespace config
         write(j, "/gameplay/customawpscope", gameplay::customawpscope);
         write(j, "/gameplay/selectedbullettracer", gameplay::selectedbullettracer);
         write(j, "/gameplay/awp3_1slot", gameplay::awp3_1slot);
-        write(j, "/gameplay/gloves", gameplay::gloves);
         write(j, "/gameplay/skinchanger", gameplay::skinchanger);
         write(j, "/gameplay/antihold", gameplay::antihold);
         write(j, "/gameplay/stickers", gameplay::stickers);
@@ -514,6 +515,7 @@ namespace config
         write(j, "/graphics/ai_prompt", graphics::ai_prompt);
         write(j, "/graphics/ai_token", graphics::ai_token);
         write(j, "/graphics/skybox_slot", graphics::skybox_slot);
+        write(j, "/graphics/weapon_slot", graphics::weapon_slot);
 
         write_file(std::filesystem::path(GetSteamPath()) / File, j);
 
@@ -539,7 +541,6 @@ namespace config
         read(j, "/gameplay/customawpscope", gameplay::customawpscope);
         read(j, "/gameplay/selectedbullettracer", gameplay::selectedbullettracer);
         read(j, "/gameplay/awp3_1slot", gameplay::awp3_1slot);
-        read(j, "/gameplay/gloves", gameplay::gloves);
         read(j, "/gameplay/skinchanger", gameplay::skinchanger);
         read(j, "/gameplay/antihold", gameplay::antihold);
         read(j, "/gameplay/stickers", gameplay::stickers);
@@ -652,6 +653,7 @@ namespace config
         read(j, "/graphics/ai_prompt", graphics::ai_prompt);
         read(j, "/graphics/ai_token", graphics::ai_token);
         read(j, "/graphics/skybox_slot", graphics::skybox_slot);
+        read(j, "/graphics/weapon_slot", graphics::weapon_slot);
 
         refreshskinconfigs();
 

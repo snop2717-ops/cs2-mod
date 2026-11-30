@@ -100,6 +100,7 @@ namespace string_hashes
     inline uint64_t Galaxy2 = fnv1a_64("Galaxy 2");
     inline uint64_t Galaxy3 = fnv1a_64("Galaxy 3");
     inline uint64_t Hell = fnv1a_64("Hell");
+    inline uint64_t RGB = fnv1a_64("RGB");
 
     inline uint64_t particles_snow = fnv1a_64("particles/snow.vpcf");
 

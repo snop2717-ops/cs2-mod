@@ -105,7 +105,7 @@ inline std::string GetVideoPath()
 }
 inline const char* SchemaClassNameOf(uintptr_t entity)
     {
-    uintptr_t EntityIdentity = *(uintptr_t*)(entity + cs2_dumper::schemas::client_dll::CEntityInstance::m_pEntity);
+    uintptr_t EntityIdentity = *(uintptr_t*)(entity + runtime_cs2_dumper::CEntityInstance::m_pEntity);
 
     if (!entity || !EntityIdentity)
         return nullptr;
@@ -122,11 +122,11 @@ inline const char* SchemaClassNameOf(uintptr_t entity)
 
 inline char* read_classname(uintptr_t ent)
 {
-    auto identity = *(uintptr_t*)(ent + cs2_dumper::schemas::client_dll::CEntityInstance::m_pEntity);
+    auto identity = *(uintptr_t*)(ent + runtime_cs2_dumper::CEntityInstance::m_pEntity);
     if (!identity)
         return {};
 
-    auto buffer = *(char**)(identity + cs2_dumper::schemas::client_dll::CEntityIdentity::m_designerName);
+    auto buffer = *(char**)(identity + runtime_cs2_dumper::CEntityIdentity::m_designerName);
     if (!buffer)
         return {};
 
@@ -204,25 +204,14 @@ inline bool IsGlove(const WeaponID& weaponID)
 
 // Returns the glove the user picked in the menu, or nullptr when the glove changer
 // is off / set to "None (keep equipped)".
-inline const GloveInfo* GetSelectedGlove()
+inline GloveInfo& GetSelectedGlove()
 {
-    if (!config::gameplay::gloves)
-        return nullptr;
-
-    int idx = config::gameplay::selectedglove;
-    if (idx <= 0 || idx >= (int)kGloves.size())
-        return nullptr;
-
-    return &kGloves[idx];
+    return kGloves[config::gameplay::selectedglove];
 }
 
-inline const SkinEntry& GetSelectedGloveSkin(const GloveInfo& glove)
+inline SkinEntry& GetSelectedGloveSkin(GloveInfo& glove)
 {
-    int idx = config::gameplay::SkinSelections[(int)glove.itemDef];
-    if (idx < 0 || idx >= (int)glove.skins.size())
-        idx = 0;
-
-    return glove.skins[idx];
+    return glove.skins[config::gameplay::SkinSelections[(int)glove.itemDef]];
 }
 
 inline bool IsSniper(const WeaponID& weaponID, bool automaticsniper = true)
@@ -246,26 +235,6 @@ inline bool IsPistol(const WeaponID& weaponID)
         weaponID == WeaponID::WEAPON_FIVESEVEN ||
         weaponID == WeaponID::WEAPON_REVOLVER ||
         weaponID == WeaponID::WEAPON_ELITE);
-}
-
-inline bool IsInMatch()
-{
-    uintptr_t networkGameClient = *(uintptr_t*)(cs2_sdk::offsets::engineBase + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient);
-    if (!networkGameClient)
-        return false;
-
-    int signOnState = *(int*)(networkGameClient + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient_signOnState);
-
-    return signOnState == 6;
-}
-
-inline bool IsRoundStart()
-{
-    uintptr_t gameRules = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGameRules);
-    if (!gameRules)
-        return false;
-
-    return *(bool*)(gameRules + cs2_dumper::schemas::client_dll::C_CSGameRules::m_bFreezePeriod);
 }
 
 inline std::pair<std::vector<uint8_t>, std::string> ParseSignature(const char* sig)
@@ -357,10 +326,6 @@ inline uintptr_t FindSignature(const char* moduleName, const char* signature)
     return 0;
 }
 
-inline void* GetVFunc(void* thisptr, size_t index)
-{
-    return (*static_cast<void***>(thisptr))[index];
-}
 inline bool IsNonPistolGun(const WeaponID& weaponID)
 {
     return (
@@ -398,87 +363,57 @@ inline bool IsNonPistolGun(const WeaponID& weaponID)
         weaponID == WeaponID::WEAPON_M249 ||
         weaponID == WeaponID::WEAPON_NEGEV);
 }
-inline bool IsAug(const WeaponID& weaponID)
-{
-    return (
-        // Assault / battle rifles
-        weaponID == WeaponID::WEAPON_SG556 ||
-        weaponID == WeaponID::WEAPON_AUG);
-}
-inline void ClientCmd_Unrestricted(const char* szCmd)
-{
-    using fn = void(__thiscall*)(void* thisptr, unsigned int a2, const char* cmd, char a4, __int64 a5, __int64 a6);
-    void* engine = (void*)cs2_sdk::offsets::interfaces::g_engine;
-        auto func = reinterpret_cast<fn>(GetVFunc(engine, 51));
-        if (func)
-            func(engine, 0, szCmd, 1, 0x7FFEF001, 0);
-}
 
-inline uintptr_t GetLocalPlayerPawn()
+inline uintptr_t& GetLocalPlayerPawn()
 {
     // Primary signature → dwPrediction
     static auto pred = FindSignature("client.dll",
                                      "48 8D 05 ? ? ? ? C3 CC CC CC CC CC CC CC CC 40 53 56 41 54");
-    if (!pred)
-        return 0;
+        static auto secondary = FindSignature("client.dll",
+                                          "4C 39 B6 ? ? ? ? 74 ? 44 88 BE");
+
 
     // Resolve RIP-relative LEA
     uintptr_t dwPrediction = pred + 7 + *reinterpret_cast<int32_t*>(pred + 3);
 
-    static auto secondary = FindSignature("client.dll",
-                                          "4C 39 B6 ? ? ? ? 74 ? 44 88 BE");
-    if (!secondary)
-        return 0;
-
-    int32_t rel = *reinterpret_cast<int32_t*>(secondary + 3);
+    int32_t& rel = *reinterpret_cast<int32_t*>(secondary + 3);
 
     // Final offset (RVA)
     return *(uintptr_t*)(dwPrediction + rel);
 }
 
-inline uintptr_t GetEntityList()
+inline uintptr_t& GetEntityList()
 {
     static auto instr = FindSignature("client.dll",
                                "48 89 0D ? ? ? ? E9 ? ? ? ? CC");
-
-    if (!instr)
-        return 0;
 
     uintptr_t dwEntityList = instr + 7 + *reinterpret_cast<int32_t*>(instr + 3);
 
     return *(uintptr_t*)dwEntityList;
 }
 
-inline uintptr_t GetBaseEntity(uintptr_t index)
+inline uintptr_t& GetBaseEntity(uintptr_t index)
 {
-    uintptr_t entityList = GetEntityList();
-
-    if (!entityList)
-        return 0;
-
-    uintptr_t listEntry = *reinterpret_cast<uintptr_t*>(entityList + (8 * ((index & 0x7FFF) >> 9)) + 16);
-    if (!listEntry)
-        return 0;
-
-    uintptr_t entity = *reinterpret_cast<uintptr_t*>(listEntry + 0x70 * (index & 0x1FF));
+    uintptr_t& listEntry = *reinterpret_cast<uintptr_t*>(GetEntityList() + (8 * ((index & 0x7FFF) >> 9)) + 16);
+    uintptr_t& entity = *reinterpret_cast<uintptr_t*>(listEntry + 0x70 * (index & 0x1FF));
 
     return entity;
 }
 
-inline uintptr_t GetBaseEntityFromHandle(uintptr_t index)
+
+inline uintptr_t& GetGameRulesOffset()
 {
-    index &= 0x7FFF;
+    static auto instr = FindSignature("client.dll",
+                               "F6 C1 01 0F 85 ? ? ? ? 4C 8B 05 ? ? ? ? 4D 85");
 
-    uintptr_t entityList = GetEntityList();
+    // The LEA/MOV is at offset +9 from the start of the pattern
+    // "4C 8B 05 xx xx xx xx"
+    uintptr_t dwGameRules = instr + 9 + 7 + *reinterpret_cast<int32_t*>(instr + 9 + 3);
 
-    if (!entityList)
-        return 0;
+    return *(uintptr_t*)(dwGameRules);
+}
 
-    uintptr_t listEntry = *reinterpret_cast<uintptr_t*>(entityList + (8 * ((index & 0x7FFF) >> 9)) + 16);
-    if (!listEntry)
-        return 0;
-
-    uintptr_t entity = *reinterpret_cast<uintptr_t*>(listEntry + 0x70 * (index & 0x1FF));
-
-    return entity;
+inline bool& IsRoundStart()
+{
+    return *(bool*)(GetGameRulesOffset() + runtime_cs2_dumper::C_CSGameRules::m_bFreezePeriod);
 }

@@ -58,11 +58,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="runtime_offsets.h" />
     <ClInclude Include="config.h" />
     <ClInclude Include="convars.h" />
     <ClInclude Include="custom_shader.h" />
     <ClInclude Include="decartd3d11.h" />
-    <ClInclude Include="fog.h" />
     <ClInclude Include="GameOvelayRenderer64dll.h" />
     <ClInclude Include="GUI\d3d11_impl.h" />
     <ClInclude Include="GUI\Fonts.h" />
@@ -82,6 +82,7 @@
     <ClInclude Include="Libraries\cs2-sdk\Offsets.h" />
     <ClInclude Include="Libraries\cs2-sdk\LifeState.h" />
     <ClInclude Include="Libraries\cs2-sdk\Particles.h" />
+    <ClInclude Include="Libraries\cs2-sdk\Schema.h" />
     <ClInclude Include="Libraries\cs2-sdk\String.h" />
     <ClInclude Include="Libraries\cs2-sdk\Utilities.h" />
     <ClInclude Include="Libraries\cs2-sdk\Vector.h" />

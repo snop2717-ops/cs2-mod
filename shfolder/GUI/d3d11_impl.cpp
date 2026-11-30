@@ -501,7 +501,15 @@ namespace
         #endif
         SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "Shaders");
         static int guishader = 0;
-
+        if (ImGui::Combo("skybox ##Skybox", &config::graphics::skybox_slot, config::graphics::skyboxes, IM_ARRAYSIZE(config::graphics::skyboxes)))
+        {
+            config::save();
+        }
+        if (ImGui::Combo("weapon ##Weapon", &config::graphics::weapon_slot, config::graphics::skyboxes, IM_ARRAYSIZE(config::graphics::skyboxes)))
+        {
+            config::save();
+        }
+        ImGui::Text("Post Process:"); 
         ImGui::Combo("##Shader_Slot", &guishader, config::graphics::shaderslots, IM_ARRAYSIZE(config::graphics::shaderslots));
         if (ImGui::BeginCombo("##Shader_Config", config::graphics::shadercount[guishader].shaders[config::graphics::shadercount[guishader].currentshader]))
         {
@@ -729,10 +737,6 @@ if (currentshader == string_hashes::Retro)
         }
 
         SectionHeader(ICON_PH_CLOUD_FOG, "Sky");
-        if (ImGui::Combo("##Skybox", &config::graphics::skybox_slot, config::graphics::skyboxes, IM_ARRAYSIZE(config::graphics::skyboxes)))
-        {
-            config::save();
-        }
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("Recommended to remove skybox from perfomance tab");
         if (ImGui::SliderFloat("Sky Color R", &config::graphics::skybox_color.x, 0, 1))
@@ -804,12 +808,12 @@ if (currentshader == string_hashes::Retro)
                 if (config::gameplay::viewmodel::left)
                 {
                     hooks::SwitchToLeftHand();
-                    *(bool*)(localPawn + cs2_dumper::schemas::client_dll::C_CSPlayerPawn::m_bLeftHanded) = true;
+                    *(bool*)(localPawn + runtime_cs2_dumper::C_CSPlayerPawn::m_bLeftHanded) = true;
                 }
                 else
                 {
                     hooks::SwitchToRightHand();
-                    *(bool*)(localPawn + cs2_dumper::schemas::client_dll::C_CSPlayerPawn::m_bLeftHanded) = false;
+                    *(bool*)(localPawn + runtime_cs2_dumper::C_CSPlayerPawn::m_bLeftHanded) = false;
                 }
             }
             config::save();
@@ -880,7 +884,6 @@ if (currentshader == string_hashes::Retro)
             config::gameplay::skinchanger = true;
             config::gameplay::selectedknife = 0;
             config::gameplay::selectedglove = 0;
-            config::gameplay::gloves = true;
             config::save();
         }
 
@@ -1089,9 +1092,7 @@ if (currentshader == string_hashes::Retro)
                 {
                     config::gameplay::selectedknife = i;
                     config::save();
-                    uintptr_t& clientstate = *(uintptr_t*)(cs2_sdk::offsets::engineBase + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient);
-                    int& deltatick = *(int*)(clientstate + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient_deltaTick);
-                    deltatick = -1;
+
                     ChangedGloves = true;
                 }
                 if (selected) ImGui::SetItemDefaultFocus();
@@ -1169,11 +1170,11 @@ ImGui::InputTextWithHint(
                     ;
                     if (player)
                     {
-                        uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                        uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                         if (weaponServices)
                         {
                             // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                            uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+                            uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
                             // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
                             int size = *(int*)(weaponsArrayPtr + 0x10);
@@ -1193,9 +1194,9 @@ ImGui::InputTextWithHint(
                                 if (!weapon)
                                     continue;
 
-                                uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+                                uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
 
-                                WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+                                WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
                                 if (!IsKnife(weaponID))
                                 {
@@ -1219,11 +1220,11 @@ ImGui::InputTextWithHint(
                     ;
                     if (player)
                     {
-                        uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                        uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                         if (weaponServices)
                         {
                             // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                            uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+                            uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
                             // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
                             int size = *(int*)(weaponsArrayPtr + 0x10);
@@ -1243,9 +1244,9 @@ ImGui::InputTextWithHint(
                                 if (!weapon)
                                     continue;
 
-                                uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+                                uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
 
-                                WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+                                WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
                                 if (!IsKnife(weaponID))
                                 {
@@ -1272,11 +1273,11 @@ ImGui::InputTextWithHint(
                 ;
                 if (player)
                 {
-                    uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                    uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                     if (weaponServices)
                     {
                         // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                        uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+                        uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
                         // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
                         int size = *(int*)(weaponsArrayPtr + 0x10);
@@ -1296,9 +1297,9 @@ ImGui::InputTextWithHint(
                             if (!weapon)
                                 continue;
 
-                            uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+                            uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
 
-                            WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+                            WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
                             if (!IsKnife(weaponID))
                             {
@@ -1316,11 +1317,11 @@ ImGui::InputTextWithHint(
                 ;
                 if (player)
                 {
-                    uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                    uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                     if (weaponServices)
                     {
                         // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                        uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+                        uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
                         // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
                         int size = *(int*)(weaponsArrayPtr + 0x10);
@@ -1340,9 +1341,9 @@ ImGui::InputTextWithHint(
                             if (!weapon)
                                 continue;
 
-                            uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+                            uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
 
-                            WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+                            WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
                             if (!IsKnife(weaponID))
                             {
@@ -1361,11 +1362,11 @@ ImGui::InputTextWithHint(
                 ;
                 if (player)
                 {
-                    uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                    uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                     if (weaponServices)
                     {
                         // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                        uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+                        uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
                         // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
                         int size = *(int*)(weaponsArrayPtr + 0x10);
@@ -1385,9 +1386,9 @@ ImGui::InputTextWithHint(
                             if (!weapon)
                                 continue;
 
-                            uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+                            uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
 
-                            WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+                            WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
                             if (!IsKnife(weaponID))
                             {
@@ -1406,11 +1407,11 @@ ImGui::InputTextWithHint(
                 ;
                 if (player)
                 {
-                    uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                    uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                     if (weaponServices)
                     {
                         // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                        uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+                        uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
                         // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
                         int size = *(int*)(weaponsArrayPtr + 0x10);
@@ -1430,9 +1431,9 @@ ImGui::InputTextWithHint(
                             if (!weapon)
                                 continue;
 
-                            uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+                            uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
 
-                            WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+                            WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
                             if (!IsKnife(weaponID))
                             {
@@ -1449,13 +1450,7 @@ ImGui::InputTextWithHint(
         
 
         SectionHeader(ICON_PH_HAND, "Gloves");
-        if (ImGui::Checkbox("Glove changer", &config::gameplay::gloves))
-        {
-            ChangedGloves = true;
-            config::save();
-        }
-        
-        ImGui::PushItemWidth(-1);
+       
 
         if (config::gameplay::selectedglove < 0 || config::gameplay::selectedglove >= (int)kGloves.size())
             config::gameplay::selectedglove = 0;
@@ -1616,11 +1611,11 @@ ImGui::InputTextWithHint(
                     ;
                     if (player)
                     {
-                        uintptr_t& weaponServices = *(uintptr_t*)(player + cs2_dumper::schemas::client_dll::C_BasePlayerPawn::m_pWeaponServices);
+                        uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                         if (weaponServices)
                         {
                             // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                            uintptr_t weaponsArrayPtr = weaponServices + cs2_dumper::schemas::client_dll::CPlayer_WeaponServices::m_hMyWeapons;
+                            uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
                             // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
                             int size = *(int*)(weaponsArrayPtr + 0x10);
@@ -1640,16 +1635,16 @@ ImGui::InputTextWithHint(
                                 if (!weapon)
                                     continue;
 
-                                uintptr_t econ = weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_AttributeManager + cs2_dumper::schemas::client_dll::C_AttributeContainer::m_Item;
+                                uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
 
-                                WeaponID& weaponID = *(WeaponID*)(econ + cs2_dumper::schemas::client_dll::C_EconItemView::m_iItemDefinitionIndex);
+                                WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
                                 SkinEntry& customskin = GetCustomPaintkit(weaponID);
 
                                 if (customskin.paintKit != 0)
                                 {
                                     WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
 
-                                    *(int32_t*)(weapon + cs2_dumper::schemas::client_dll::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
                                     hooks::PostDataUpdate(weapon, 1);
                                 }
                             }
@@ -1670,10 +1665,6 @@ ImGui::InputTextWithHint(
                         ws.wear = 1.0f;
                     config::save();
 
-                    uintptr_t& clientstate = *(uintptr_t*)(cs2_sdk::offsets::engineBase + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient);
-                    int& deltatick = *(int*)(clientstate + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient_deltaTick);
-                    deltatick = -1;
-                    ChangedGloves = true;
 
                 }
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("Wear value (0.00 - 1.00)");
@@ -1681,10 +1672,6 @@ ImGui::InputTextWithHint(
 
                 if (ImGui::Checkbox("##stattrack", &ws.stattrack))
                 {
-                    uintptr_t& clientstate = *(uintptr_t*)(cs2_sdk::offsets::engineBase + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient);
-                    int& deltatick = *(int*)(clientstate + cs2_dumper::offsets::engine2_dll::dwNetworkGameClient_deltaTick);
-                    deltatick = -1;
-                    ChangedGloves = true;
                     config::save();
                 }
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("StatTrak");
@@ -1707,6 +1694,9 @@ void(__stdcall* PSSetShader)(
     UINT NumClassInstances);
 
 bool replaced = false;
+void UpdateShaders()
+{
+}
 
 void __stdcall hkPSSetShader(
     ID3D11DeviceContext* pContext,
@@ -1723,7 +1713,7 @@ void __stdcall hkPSSetShader(
                 if (shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS)
                 {
                     shaders::galaxy1.bind_constants(pContext);
-                    PSSetShader(pContext, shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                    return PSSetShader(pContext, shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
                 }
             }
             if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy2)
@@ -1731,7 +1721,7 @@ void __stdcall hkPSSetShader(
                 if (shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS)
                 {
                     shaders::galaxy2.bind_constants(pContext);
-                    PSSetShader(pContext, shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                    return PSSetShader(pContext, shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
                 }
             }
             if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy3)
@@ -1739,7 +1729,7 @@ void __stdcall hkPSSetShader(
                 if (shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS)
                 {
                     shaders::galaxy3.bind_constants(pContext);
-                    PSSetShader(pContext, shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                    return PSSetShader(pContext, shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
                 }
             }
             if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Hell)
@@ -1747,15 +1737,69 @@ void __stdcall hkPSSetShader(
                 if (shaders::hell.m_shader.g_Shaders[0].SHADERPS)
                 {
                     shaders::hell.bind_constants(pContext);
-                    PSSetShader(pContext, shaders::hell.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                    return PSSetShader(pContext, shaders::hell.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::RGB)
+            {
+                if (shaders::hell.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::RGB.bind_constants(pContext);
+                    return PSSetShader(pContext, shaders::RGB.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
                 }
             }
 
+           
+        }
 
-            return;
+    }
+    for (auto& custom : weapon_obj)
+    {
+        if (custom == pPixelShader)
+        {
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::Galaxy1)
+            {
+                if (shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::galaxy1.bind_constants(pContext);
+
+                    return PSSetShader(pContext, shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::Galaxy2)
+            {
+                if (shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::galaxy2.bind_constants(pContext);
+                    return PSSetShader(pContext, shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::Galaxy3)
+            {
+                if (shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::galaxy3.bind_constants(pContext);
+                    return PSSetShader(pContext, shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::Hell)
+            {
+                if (shaders::hell.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::hell.bind_constants(pContext);
+                    return PSSetShader(pContext, shaders::hell.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
+            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::RGB)
+            {
+                if (shaders::hell.m_shader.g_Shaders[0].SHADERPS)
+                {
+                    shaders::RGB.bind_constants(pContext);
+                    return PSSetShader(pContext, shaders::RGB.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+            }
         }
     }
-
     PSSetShader(pContext, pPixelShader, ppClassInstances, NumClassInstances);
 }
 
@@ -1818,6 +1862,7 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         shaders::galaxy2.Init(device, context, pSwapChain);
         shaders::galaxy3.Init(device, context, pSwapChain);
         shaders::hell.Init(device, context, pSwapChain);
+        shaders::RGB.Init(device, context, pSwapChain);
 #if UNKNOWNCHEATS == 0
         decartd3d11.Init(device, context, pSwapChain);
         

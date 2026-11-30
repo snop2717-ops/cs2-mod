@@ -22,10 +22,10 @@ void hooks::load()
 
     void** clientvtable = *(void***)cs2_sdk::offsets::interfaces::g_client;
 
-    static auto GetViewModelOffsetHook = safetyhook::create_inline(
-        (void*)FindSignature("client.dll", signatures::GetViewModelOffsets),
-        (void*)hkGetViewModelOffset);
-    GetViewModelOffset = GetViewModelOffsetHook.original<void(__fastcall*)(__int64, Vector*, float*)>();
+    //static auto GetViewModelOffsetHook = safetyhook::create_inline(
+      //  (void*)FindSignature("client.dll", signatures::GetViewModelOffsets),
+       // (void*)hkGetViewModelOffset);
+    //GetViewModelOffset = GetViewModelOffsetHook.original<void(__fastcall*)(__int64, float*, Vector*)>();
 
     static auto CalcSniperSensHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::CalcSniperSens),
@@ -113,6 +113,7 @@ void hooks::load()
         (void*)hkCreateParticleEffect);
     CreateParticleEffect = CreateParticleEffectHook.original<__int64(__fastcall*)(__int64, unsigned int*, const char*, int, __int64, __int64, __int64, int)>();
 
+
     static auto SetParticleControlPointHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::SetParticleControlPoint),
         (void*)hkSetParticleControlPoint);
@@ -121,7 +122,7 @@ void hooks::load()
     static auto GetParticleManagerHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::GetParticleManager),
         (void*)hkGetParticleManager);
-    GetParticleManager = GetParticleManagerHook.original<__int64 (*)()>();
+    GetParticleManager = GetParticleManagerHook.original<__int64& (*)()>();
 
     static auto RemoveParticleHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::RemoveParticle),

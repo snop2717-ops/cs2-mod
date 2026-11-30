@@ -37,11 +37,11 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
             }
         } 
 
-        uintptr_t localPawn = GetLocalPlayerPawn();
+        uintptr_t& localPawn = GetLocalPlayerPawn();
         
         if (!localPawn) return ProcessInput(pInput, nSlot, pCmd);
 
-        cs2_sdk::LifeState_t& lifestate = *reinterpret_cast<cs2_sdk::LifeState_t*>(localPawn + cs2_dumper::schemas::client_dll::C_BaseEntity::m_lifeState);
+        cs2_sdk::LifeState_t& lifestate = *reinterpret_cast<cs2_sdk::LifeState_t*>(localPawn + runtime_cs2_dumper::C_BaseEntity::m_lifeState);
 
         if (lifestate != cs2_sdk::LifeState_t::LIFE_ALIVE)
             return ProcessInput(pInput, nSlot, pCmd);
@@ -61,7 +61,7 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
                 pCmd->nButtons.nValueScroll &= ~(int)InputBitMask_t::IN_JUMP;
                 pCmd->nButtons.nValueChanged &= ~(int)InputBitMask_t::IN_JUMP;
 
-                bool bGrounded = *(int*)(localPawn + cs2_dumper::schemas::client_dll::C_BaseEntity::m_fFlags) & (1 << 0);
+                bool bGrounded = *(int*)(localPawn + runtime_cs2_dumper::C_BaseEntity::m_fFlags) & (1 << 0);
                 if (bGrounded)
                 {
                     pCmd->nButtons.nValue |= (int)InputBitMask_t::IN_JUMP;

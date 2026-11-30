@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "pch.h"
 
+
 inline QAngle g_prevAngles = { 0.f, 0.f, 0.f };
 inline float g_motionAmount = 0.0f;
 
@@ -14,6 +15,111 @@ struct D3D11Shaders
     ID3D11SamplerState* SHADERSampler = nullptr;
     ID3D11Texture2D* SHADERTex = nullptr;
 };
+inline std::pair<std::vector<uint8_t>, std::string> ParseSignature2(const char* sig)
+{
+    std::vector<uint8_t> bytes;
+    std::string mask;
+
+    const char* ptr = sig;
+    while (*ptr)
+    {
+        if (*ptr == ' ')
+        {
+            ptr++;
+            continue;
+        }
+        if (*ptr == '?')
+        {
+            bytes.push_back(0);
+            mask += '?';
+            ptr += (*(ptr + 1) == '?' ? 2 : 1);
+        }
+        else
+        {
+            bytes.push_back((uint8_t)strtol(ptr, nullptr, 16));
+            mask += 'x';
+            ptr += 2;
+        }
+    }
+    return { bytes, mask };
+}
+
+inline uintptr_t FindSignature2(const char* moduleName, const char* signature)
+{
+    HMODULE hModule = GetModuleHandleA(moduleName);
+    if (!hModule)
+        return 0;
+
+    MODULEINFO modInfo{};
+    if (!GetModuleInformation(
+            GetCurrentProcess(), hModule, &modInfo, sizeof(modInfo)))
+        return 0;
+
+    auto [pattern, mask] = ParseSignature2(signature);
+
+    const size_t patternLen = pattern.size();
+
+    if (patternLen == 0 || mask.size() != patternLen ||
+        patternLen > modInfo.SizeOfImage)
+        return 0;
+
+    const auto* start =
+        reinterpret_cast<const uint8_t*>(hModule);
+
+    const size_t imageSize = modInfo.SizeOfImage;
+    const size_t lastOffset = imageSize - patternLen;
+
+    // Find the last fixed byte in the pattern.
+    size_t anchor = patternLen;
+    for (size_t i = patternLen; i-- > 0;)
+    {
+        if (mask[i] == 'x')
+        {
+            anchor = i;
+            break;
+        }
+    }
+
+    // An all-wildcard signature matches the first position.
+    if (anchor == patternLen)
+        return reinterpret_cast<uintptr_t>(start);
+
+    const uint8_t anchorByte = pattern[anchor];
+
+    for (size_t offset = 0; offset <= lastOffset; ++offset)
+    {
+        if (start[offset + anchor] != anchorByte)
+            continue;
+
+        size_t i = 0;
+        for (; i < patternLen; ++i)
+        {
+            if (mask[i] == 'x' && start[offset + i] != pattern[i])
+                break;
+        }
+
+        if (i == patternLen)
+            return reinterpret_cast<uintptr_t>(start + offset);
+    }
+
+    return 0;
+}
+
+inline uintptr_t GetGlobalVarsOffset()
+{
+    static auto instr = FindSignature2("client.dll",
+                                      "48 89 15 ? ? ? ? 48 89 42");
+
+    if (!instr)
+        return 0;
+
+    // Resolve RIP-relative (same as dumper's ${'})
+    // instr points to the start of "48 89 15"
+    // displacement is at +3, instruction length is 7
+    uintptr_t dwGlobalVars = instr + 7 + *reinterpret_cast<int32_t*>(instr + 3);
+
+    return *(uintptr_t*)(dwGlobalVars);
+}
 
 class Shader
 {
@@ -290,7 +396,7 @@ namespace shaders
                 cb->texelSize[0] = 1.0f / (float)desc.Width;
                 cb->texelSize[1] = 1.0f / (float)desc.Height;
                 cb->bloomStrength = bloomStrength;
-                uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
+                uintptr_t globalvars = GetGlobalVarsOffset();
 
                 float& currentTime = *(float*)(globalvars + 0x30);
                 cb->time = currentTime;
@@ -417,8 +523,7 @@ namespace shaders
                         static_cast<float>(desc.Height);
 
                     uintptr_t& globalvars =
-                        *(uintptr_t*)(cs2_sdk::offsets::clientBase +
-                                      cs2_dumper::offsets::client_dll::dwGlobalVars);
+                        *(uintptr_t*)(GetGlobalVarsOffset());
 
                     float& currentTime =
                         *(float*)(globalvars + 0x30);
@@ -581,8 +686,7 @@ namespace shaders
                         static_cast<float>(desc.Height);
 
                     uintptr_t& globalvars =
-                        *(uintptr_t*)(cs2_sdk::offsets::clientBase +
-                                      cs2_dumper::offsets::client_dll::dwGlobalVars);
+                        *(uintptr_t*)(GetGlobalVarsOffset());
 
                     float& currentTime =
                         *(float*)(globalvars + 0x30);
@@ -1998,7 +2102,7 @@ namespace shaders
 
                     auto* cb = reinterpret_cast<PPConstants*>(m.pData);
 
-                    uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
+                    uintptr_t globalvars = GetGlobalVarsOffset();
                     float& currentTime = *(float*)(globalvars + 0x30);
 
                     cb->time = currentTime;
@@ -2047,7 +2151,7 @@ namespace shaders
 
                     auto* cb = reinterpret_cast<PPConstants*>(m.pData);
 
-                    uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
+                    uintptr_t globalvars = GetGlobalVarsOffset();
                     float& currentTime = *(float*)(globalvars + 0x30);
 
                     cb->time = currentTime;
@@ -2095,7 +2199,7 @@ namespace shaders
 
                     auto* cb = reinterpret_cast<PPConstants*>(m.pData);
 
-                    uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
+                    uintptr_t globalvars = GetGlobalVarsOffset();
                     float& currentTime = *(float*)(globalvars + 0x30);
 
                     cb->time = currentTime;
@@ -2143,7 +2247,55 @@ namespace shaders
 
                     auto* cb = reinterpret_cast<PPConstants*>(m.pData);
 
-                    uintptr_t& globalvars = *(uintptr_t*)(cs2_sdk::offsets::clientBase + cs2_dumper::offsets::client_dll::dwGlobalVars);
+                    uintptr_t globalvars = GetGlobalVarsOffset();
+                    float& currentTime = *(float*)(globalvars + 0x30);
+
+                    cb->time = currentTime;
+
+                    ctx->Unmap(shader.SHADERCB, 0);
+                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
+                }
+            }
+
+            Shader m_shader;
+        };
+        class RGB
+        {
+          public:
+            struct PPConstants
+            {
+                float time;
+                float pad[3];
+            };
+
+            void Init(ID3D11Device* dev,
+                      ID3D11DeviceContext* ctx,
+                      IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::g_customskysaturn ,
+                    g_FullscreenVS,
+                    dev,
+                    ctx,
+                    swap);
+            }
+
+            void bind_constants(
+                ID3D11DeviceContext* ctx)
+            {
+                for (auto& shader : m_shader.g_Shaders)
+                {
+                    if (!shader.SHADERCB ||
+                        !shader.SHADERPS)
+                        continue;
+
+                    D3D11_MAPPED_SUBRESOURCE m{};
+                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
+                        continue;
+
+                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
+
+                    uintptr_t globalvars = GetGlobalVarsOffset();
                     float& currentTime = *(float*)(globalvars + 0x30);
 
                     cb->time = currentTime;
@@ -2172,4 +2324,5 @@ namespace shaders
     inline shaders::sky::Galaxy2 galaxy2;
     inline shaders::sky::Galaxy3 galaxy3;
     inline shaders::sky::Hell hell;
+    inline shaders::sky::RGB RGB;
 }

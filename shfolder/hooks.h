@@ -27,8 +27,8 @@ namespace hooks
     inline bool(__fastcall* CalcViewModel)(__int64 a1, Vector* position, Vector* rotation);
     bool __fastcall hkCalcViewModel(__int64 a1, Vector* position, Vector* rotation);
 
-    inline void(__fastcall* GetViewModelOffset)(__int64 a1, Vector* viewmodelOffsets, float* viewmodelFov);
-    void __fastcall hkGetViewModelOffset(__int64 a1, Vector* viewmodelOffsets, float* viewmodelFov);
+    inline void(__fastcall* GetViewModelOffset)(__int64 a1, float* viewmodelFov, Vector* viewmodelOffsets);
+    void __fastcall hkGetViewModelOffset(__int64 a1, float* viewmodelFov, Vector* viewmodelOffsets);
 
     inline void(__fastcall* CalcSniperSens)(__int64 a1);
     void __fastcall hkCalcSniperSens(__int64 a1);
@@ -44,6 +44,12 @@ namespace hooks
     inline __int64(__fastcall* RenderGame)(unsigned __int64 a1, unsigned __int64 a2);
     inline __int64 __fastcall hkRenderGame(unsigned __int64 a1, unsigned __int64 a2)
     {
+        static bool init = false;
+        if (!init)
+        {
+            runtime_cs2_dumper::init();
+            init = true; 
+        }
         float old1 = *(float*)(convars::fog_density + 88);
         float old2 = *(float*)(convars::fog_start + 88);
         float old3 = *(float*)(convars::fog_end + 88);
@@ -75,6 +81,12 @@ namespace hooks
         return result;
     }
    
+    inline __int64(__fastcall* InitNetvar)(__int64 a1, char* a2, void* a3, const char* a4, int a5, int a6);
+    inline __int64 __fastcall hkInitNetvar(__int64 a1, char* a2, void* a3, const char* a4, int a5, int a6)
+    {
+        std::println("{}", a2);
+        return InitNetvar(a1, a2, a3, a4, a5, a6);
+    }
 
 
     inline uint32_t(__fastcall* create_ps)(shader_object* shader, const uint8_t* code, int32_t size);
@@ -232,8 +244,8 @@ namespace hooks
         return config::graphics::enableplayershadows ? BarnApiEnable(a1, a2, a3, a4, a5) : 0;
     }
 
-    inline __int64 (*GetParticleManager)();
-    inline __int64 hkGetParticleManager()
+    inline __int64& (*GetParticleManager)();
+    inline __int64& hkGetParticleManager()
     {
         return GetParticleManager();
     }

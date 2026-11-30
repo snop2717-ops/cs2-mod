@@ -25,8 +25,6 @@
 #include "GUI/Fonts.h"
 #include "GUI/IconsPhosphor.h"
 
-#include "offsets.hpp"
-#include "client_dll.hpp"
 
 #include <utility>
 #include <vector>
@@ -40,7 +38,7 @@
 #include <mutex>
 #include <regex>
 #include "cs2-sdk/Include.h"
-#include "worldrenderer_dll.hpp"
+
 using namespace cs2_sdk;
 #include "safetyhook/safetyhook.hpp"
 #include <limits>
@@ -63,23 +61,25 @@ using namespace cs2_sdk;
 #include <DirectXMath.h>
 #include <imgui_internal.h>
 #include <wrl/client.h>
+
 #if UNKNOWNCHEATS == 0
 #include <livekit/livekit.h>
 #include <decart/decart.h>
 #include <decart/realtime/realtime.h>
 #endif
 
+#include "runtime_offsets.h"
 #include "utilities.h"
 #include "convars.h"
 #include "hooks.h"
 #include "custom_shader.h"
 #include "sounds.h"
-#include "entities.h"
+
 #include "string_hashes.h"
-#include "fog.h"
 #include "world.h"
 #include "keys.h"
 #include "decartd3d11.h"
 
+#include "entities.h"
 
 #endif // PCH_H

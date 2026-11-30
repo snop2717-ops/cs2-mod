@@ -7,15 +7,15 @@ void __fastcall hooks::hkOverrideView(__int64 a1, __int64 a2)
 
     __try
     {
-        uintptr_t pawnHandle = GetLocalPlayerPawn();
+        uintptr_t& pawnHandle = GetLocalPlayerPawn();
 
         if (!pawnHandle)
             return;
 
         cs2_sdk::LifeState_t& lifestate =
-            *reinterpret_cast<cs2_sdk::LifeState_t*>(
+            *(cs2_sdk::LifeState_t*)(
                 pawnHandle +
-                cs2_dumper::schemas::client_dll::C_BaseEntity::m_lifeState);
+                runtime_cs2_dumper::C_BaseEntity::m_lifeState);
 
         if (lifestate != cs2_sdk::LifeState_t::LIFE_ALIVE)
             return;
@@ -25,7 +25,7 @@ void __fastcall hooks::hkOverrideView(__int64 a1, __int64 a2)
         // -----------------------------------------------------
         bool isScoped =
             *(bool*)(pawnHandle +
-                     cs2_dumper::schemas::client_dll::C_CSPlayerPawn::m_bIsScoped);
+                     runtime_cs2_dumper::C_CSPlayerPawn::m_bIsScoped);
 
         if (!isScoped)
         {

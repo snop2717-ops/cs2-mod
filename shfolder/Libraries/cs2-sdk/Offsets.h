@@ -1,5 +1,6 @@
 #pragma once
 #include "pch.h"
+
 namespace cs2_sdk
 {
 	namespace offsets
@@ -25,6 +26,7 @@ namespace cs2_sdk
 		{
 			inline uintptr_t g_client = 0;
 			inline uintptr_t g_engine = 0;
+            inline uintptr_t g_schema = 0;
             inline uintptr_t g_material = 0;
             inline uintptr_t g_resource = 0;
 		}
@@ -62,8 +64,11 @@ namespace cs2_sdk
 			while (!(interfaces::g_engine = (uintptr_t)GetInterface<void>("Source2EngineToClient001", "engine2.dll")));
             while (!(interfaces::g_resource = (uintptr_t)GetInterface<void>("ResourceSystem013", "resourcesystem.dll")))
                 ;
+            while (!(interfaces::g_schema = (uintptr_t)GetInterface<void>("SchemaSystem_001", "schemasystem.dll")))
+                ;
             while (!(interfaces::g_material = (uintptr_t)GetInterface<void>("VMaterialSystem2_001", "materialsystem2.dll")))
                 ;
+            DumpSchemasWhenReady((CSchemaSystem*)interfaces::g_schema);
 		}
 	}
 }

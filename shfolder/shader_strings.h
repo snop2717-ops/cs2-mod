@@ -1953,6 +1953,7 @@ float4 main(ps_in i) : SV_Target0 {
     return float4(color, 1.0);
 }
 )";
+   
     inline const char* g_customskyhell = R"(
 cbuffer Custom : register(b6) { float4 c_params; };
 
@@ -2070,6 +2071,260 @@ float4 main(ps_in i) : SV_Target0 {
     // Slightly harsher tone map for that scorched feel
     color = color / (1.0 + color * 0.28);
     color = pow(saturate(color), 0.92);
+
+    return float4(color, 1.0);
+}
+)";
+    inline const char* g_customskysaturn = R"(
+cbuffer Custom : register(b6) { float4 c_params; };
+
+struct ps_in {
+    float3 dir : TEXCOORD0;
+    float4 position : SV_Position;
+};
+
+// ---------------- Planet setup (tweak these) ----------------
+static const float3 PLANET_DIR = float3(0.62, 0.48, 0.30); // where Saturn sits in the sky
+static const float  PD   = 4.0;    // distance (local units)
+static const float  PR   = 1.0;    // planet radius  (angular radius ~ PR/PD rad)
+static const float  RIN  = 1.25;   // ring inner radius (in PR)
+static const float  ROUT = 2.35;   // ring outer radius (in PR)
+
+// ---------------- Noise ----------------
+float hash13(float3 p3) {
+    p3 = frac(p3 * 0.1031);
+    p3 += dot(p3, p3.zyx + 31.32);
+    return frac((p3.x + p3.y) * p3.z);
+}
+
+float noise3D(float3 p) {
+    float3 i = floor(p);
+    float3 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash13(i + float3(0, 0, 0));
+    float n100 = hash13(i + float3(1, 0, 0));
+    float n010 = hash13(i + float3(0, 1, 0));
+    float n110 = hash13(i + float3(1, 1, 0));
+    float n001 = hash13(i + float3(0, 0, 1));
+    float n101 = hash13(i + float3(1, 0, 1));
+    float n011 = hash13(i + float3(0, 1, 1));
+    float n111 = hash13(i + float3(1, 1, 1));
+
+    float nxy0 = lerp(lerp(n000, n100, f.x), lerp(n010, n110, f.x), f.y);
+    float nxy1 = lerp(lerp(n001, n101, f.x), lerp(n011, n111, f.x), f.y);
+    return lerp(nxy0, nxy1, f.z);
+}
+
+float fbm(float3 p) {
+    float v = 0.0;
+    float amp = 0.5;
+    for (int j = 0; j < 5; j++) {
+        v += amp * noise3D(p);
+        p = p * 2.04 + float3(13.1, 7.7, 5.3);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+// ---------------- Stars ----------------
+float3 starLayer(float3 d, float scale, float threshold, float time) {
+    float3 p = d * scale;
+    float3 id = floor(p);
+    float3 f = frac(p) - 0.5;
+
+    float rnd = hash13(id);
+    if (rnd < threshold) return float3(0.0, 0.0, 0.0);
+
+    float3 offset = float3(frac(rnd * 17.3), frac(rnd * 31.7), frac(rnd * 47.1)) - 0.5;
+    float dist = length(f - offset * 0.65);
+    float brightness = smoothstep(0.38, 0.015, dist);
+    float twinkle = 0.8 + 0.2 * sin(time * 3.1 + rnd * 62.83);
+
+    // blue-white -> warm white, rare orange giants
+    float3 starCol = lerp(float3(0.62, 0.78, 1.0), float3(1.0, 0.94, 0.80), frac(rnd * 91.7));
+    starCol = lerp(starCol, float3(1.0, 0.62, 0.32), pow(frac(rnd * 43.1), 6.0));
+
+    return starCol * pow(brightness, 2.2) * twinkle * ((rnd - threshold) / (1.0 - threshold)) * 2.4;
+}
+
+// ---------------- Deep space + milky way ----------------
+float3 Background(float3 d, float time) {
+    float3 gd = normalize(float3(d.x, d.y * 0.82 - d.z * 0.57, d.y * 0.57 + d.z * 0.82));
+
+    float band = exp(-abs(gd.z) * 3.8);
+    float3 warp = float3(fbm(gd * 2.3), fbm(gd * 2.3 + 5.1), fbm(gd * 2.3 + 9.7));
+    float neb1 = fbm(gd * 3.2 + warp * 1.6);
+    float neb2 = fbm(gd * 6.8 - warp * 1.3);
+    float dust = smoothstep(0.32, 0.62, neb2) * exp(-abs(gd.z) * 7.5);
+
+    float3 deep  = float3(0.004, 0.006, 0.016);
+    float3 outer = float3(0.05, 0.07, 0.20) * smoothstep(0.2, 0.7, neb1) * band;
+    float3 mid   = float3(0.26, 0.12, 0.30) * smoothstep(0.4, 0.85, neb2) * band;
+    float3 core  = float3(0.95, 0.72, 0.45) * pow(band, 2.0) * smoothstep(0.3, 0.8, neb1) * 0.32;
+
+    float3 color = deep + outer + mid + core;
+    color *= (1.0 - dust * 0.8);
+
+    color += starLayer(d, 90.0, 0.88, time) * (0.6 + 1.4 * band);
+    color += starLayer(d, 42.0, 0.93, time) * 1.5;
+    color += starLayer(d, 18.0, 0.965, time) * 2.4;
+    return color;
+}
+
+// ---------------- Rings ----------------
+float bandMask(float w, float a, float b, float s) {
+    return smoothstep(a - s, a + s, w) * (1.0 - smoothstep(b - s, b + s, w));
+}
+
+// w: 0..1 across the ring system. Returns opacity, outputs tint.
+float ringDensity(float w, out float3 tint) {
+    float dD = bandMask(w, 0.02, 0.12, 0.020) * 0.12;   // D ring (faint)
+    float dC = bandMask(w, 0.12, 0.30, 0.020) * 0.32;   // C ring (crepe)
+    float dB = bandMask(w, 0.30, 0.62, 0.015) * 0.95;   // B ring (bright, dense)
+    float dA = bandMask(w, 0.69, 0.98, 0.012) * 0.72;   // A ring
+    dA *= 1.0 - bandMask(w, 0.885, 0.905, 0.004) * 0.9; // Encke gap
+    // Cassini division is the empty gap between 0.62 and 0.69
+
+    float groove = 0.72 + 0.56 * noise3D(float3(w * 260.0, 3.1, 7.7));
+    groove *= 0.85 + 0.30 * noise3D(float3(w * 900.0, 1.7, 2.3));
+
+    float sum = dD + dC + dB + dA;
+    float3 cD = float3(0.45, 0.42, 0.40);
+    float3 cC = float3(0.50, 0.45, 0.40);
+    float3 cB = float3(0.97, 0.88, 0.70);
+    float3 cA = float3(0.82, 0.70, 0.52);
+    tint = (cD * dD + cC * dC + cB * dB + cA * dA) / max(sum, 1e-4);
+    tint *= 0.85 + 0.3 * groove;
+
+    return saturate(sum * groove);
+}
+
+float4 main(ps_in i) : SV_Target0 {
+    float3 d0 = normalize(i.dir);
+    float time = c_params.x;
+
+    // slow drift of the star field only; Saturn stays majestic and still
+    float3 d = d0;
+    float ang = time * 0.012;
+    float s = sin(ang), c = cos(ang);
+    d.xy = mul(float2x2(c, -s, s, c), d.xy);
+
+    float3 color = Background(d, time);
+
+    // ---- local frame looking at Saturn ----
+    float3 fwd   = normalize(PLANET_DIR);
+    float3 right = normalize(cross(fwd, float3(0, 0, 1)));
+    float3 up    = cross(right, fwd);
+    float cz = dot(d0, fwd);
+
+    if (cz > 0.25) {
+        float3 r = normalize(float3(dot(d0, right), dot(d0, up), cz));
+
+        float3 C = float3(0, 0, PD);
+        float3 L = normalize(float3(-0.75, 0.30, -0.55));  // direction to the sun
+        float3 n = normalize(float3(0.16, 0.90, -0.38));   // ring plane / spin axis
+
+        // ---- sphere ----
+        float b  = -dot(C, r);
+        float cc = dot(C, C) - PR * PR;
+        float disc = b * b - cc;
+        float tP = -b - sqrt(max(disc, 0.0));
+        float dmin = length(cross(r, C));
+        float cover = 1.0 - smoothstep(PR - 0.006, PR + 0.006, dmin);
+
+        // atmospheric halo outside the limb
+        float halo = exp(-max(dmin - PR, 0.0) / (PR * 0.10)) * 0.10;
+        color += float3(1.0, 0.80, 0.50) * halo * (1.0 - cover);
+
+        float3 planetCol = float3(0, 0, 0);
+        if (cover > 0.0) {
+            float3 P = r * tP;
+            float3 N = normalize(P - C);
+
+            float3 e1 = normalize(cross(n, float3(1, 0, 0)));
+            float3 e2 = cross(n, e1);
+            float lat = dot(N, n);
+            float lon = atan2(dot(N, e2), dot(N, e1)) + time * 0.03;
+
+            float turb = fbm(float3(cos(lon) * 1.6, sin(lon) * 1.6, lat * 5.0));
+            float l = lat * 10.0 + (turb - 0.5) * 1.4;
+            float bnd  = 0.5 + 0.5 * sin(l * 2.6);
+            float fine = 0.5 + 0.5 * sin(l * 9.0 + turb * 3.0);
+
+            float3 cA = float3(0.95, 0.85, 0.62);
+            float3 cB = float3(0.78, 0.58, 0.34);
+            float3 cD = float3(0.62, 0.42, 0.24);
+            float3 alb = lerp(cB, cA, bnd);
+            alb = lerp(alb, cD, fine * 0.25 * (1.0 - bnd));
+            alb *= 0.9 + 0.2 * turb;
+            float pol = smoothstep(0.72, 0.95, abs(lat));
+            alb = lerp(alb, float3(0.40, 0.47, 0.55), pol * 0.7);
+
+            float ndl = dot(N, L);
+            float lit = smoothstep(-0.08, 0.45, ndl);
+
+            // shadow of the rings cast on the planet
+            float sh = 1.0;
+            float dl = dot(L, n);
+            if (abs(dl) > 1e-3) {
+                float tS = dot(C - P, n) / dl;
+                if (tS > 0.0) {
+                    float3 q = P + L * tS;
+                    float w = (length(q - C) / PR - RIN) / (ROUT - RIN);
+                    if (w > 0.0 && w < 1.0) {
+                        float3 tt;
+                        sh = 1.0 - ringDensity(w, tt) * 0.9;
+                    }
+                }
+            }
+
+            float mu = saturate(dot(N, -r));
+            float limb = lerp(0.55, 1.0, pow(mu, 0.4));
+            float3 sunCol = float3(1.0, 0.95, 0.86) * 1.15;
+
+            planetCol = alb * (lit * sh * sunCol + float3(0.012, 0.014, 0.03)) * limb;
+            planetCol += pow(1.0 - mu, 3.5) * lit * float3(0.55, 0.65, 0.90) * 0.35; // blue rim
+        }
+        color = lerp(color, planetCol, cover);
+
+        // ---- rings ----
+        float dn = dot(r, n);
+        if (abs(dn) > 1e-4) {
+            float tR = dot(C, n) / dn;
+            if (tR > 0.0) {
+                float3 h = r * tR;
+                float w = (length(h - C) / PR - RIN) / (ROUT - RIN);
+                if (w > 0.0 && w < 1.0) {
+                    float3 tint;
+                    float dens = ringDensity(w, tint);
+                    float visW = (tR < tP) ? 1.0 : (1.0 - cover);
+
+                    // planet shadow on the ring
+                    float3 oc = h - C;
+                    float bb = dot(oc, L);
+                    float dist = length(oc - L * bb);
+                    float blocked = (bb < 0.0) ? smoothstep(PR * 1.02, PR * 0.96, dist) : 0.0;
+                    float shadow = 1.0 - 0.92 * blocked;
+
+                    float light = 0.35 + 0.75 * abs(dot(n, L));
+                    float3 ringCol = tint * light * shadow * 1.2 + float3(0.004, 0.005, 0.01);
+
+                    // unlit side: sun and viewer on opposite sides of the ring plane
+                    if (dot(n, L) * dot(n, -r) < 0.0) {
+                        ringCol *= 0.45;
+                        ringCol += tint * float3(1.0, 0.8, 0.55) * 0.08 * shadow; // forward scatter
+                        dens *= 0.8;
+                    }
+                    color = lerp(color, ringCol, dens * visW);
+                }
+            }
+        }
+    }
+
+    // gentle filmic tone map
+    color = color / (1.0 + color * 0.25);
+    color = pow(saturate(color), 0.95);
 
     return float4(color, 1.0);
 }
