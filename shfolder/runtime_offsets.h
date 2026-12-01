@@ -21,6 +21,7 @@ namespace runtime_cs2_dumper
     {
         inline uintptr_t m_vOldOrigin = 0;
         inline uintptr_t m_pWeaponServices = 0;
+        inline uintptr_t m_hController = 0;
     }
     namespace CPlayer_WeaponServices
     {
@@ -125,7 +126,6 @@ namespace runtime_cs2_dumper
         C_CSPlayerPawn::m_bNeedToReApplyGloves = GetOffset("client.dll", "C_CSPlayerPawn", "m_bNeedToReApplyGloves");
         C_CSPlayerPawn::m_EconGloves = GetOffset("client.dll", "C_CSPlayerPawn", "m_EconGloves");
         C_CSPlayerPawn::m_bIsScoped = GetOffset("client.dll", "C_CSPlayerPawn", "m_bIsScoped");
-        C_BasePlayerPawn::m_pWeaponServices = GetOffset("client.dll", "C_BasePlayerPawn", "m_pWeaponServices");
         CPlayer_WeaponServices::m_hMyWeapons = GetOffset("client.dll", "CPlayer_WeaponServices", "m_hMyWeapons");
 
         CSkeletonInstance::m_modelState = GetOffset("client.dll", "CSkeletonInstance", "m_modelState");
@@ -150,11 +150,13 @@ namespace runtime_cs2_dumper
         C_EconEntity::m_nFallbackPaintKit = GetOffset("client.dll", "C_EconEntity", "m_nFallbackPaintKit");
         C_EconEntity::m_nFallbackSeed = GetOffset("client.dll", "C_EconEntity", "m_nFallbackSeed");
         C_EconEntity::m_nFallbackStatTrak = GetOffset("client.dll", "C_EconEntity", "m_nFallbackStatTrak");
-
-                C_BasePlayerPawn::m_vOldOrigin = GetOffset("client.dll", "C_BasePlayerPawn", "m_vOldOrigin");
+        
+        C_BasePlayerPawn::m_pWeaponServices = GetOffset("client.dll", "C_BasePlayerPawn", "m_pWeaponServices");
+        C_BasePlayerPawn::m_vOldOrigin = GetOffset("client.dll", "C_BasePlayerPawn", "m_vOldOrigin");
+        C_BasePlayerPawn::m_hController = GetOffset("client.dll", "C_BasePlayerPawn", "m_hController");
 
         C_AttributeContainer::m_Item = GetOffset("client.dll", "C_AttributeContainer", "m_Item");
-
+        
         // C_EnvSky
         C_EnvSky::m_vTintColor = GetOffset("client.dll", "C_EnvSky", "m_vTintColor");
         C_EnvSky::m_vTintColorLightingOnly = GetOffset("client.dll", "C_EnvSky", "m_vTintColorLightingOnly");
