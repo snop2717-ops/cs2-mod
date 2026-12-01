@@ -110,7 +110,7 @@ namespace runtime_cs2_dumper
     }
     namespace CCSPlayerController
     {
-        uintptr_t m_iPing = 0;
+        inline uintptr_t m_iPing = 0;
     }
     inline void init()
     {
