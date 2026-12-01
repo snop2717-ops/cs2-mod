@@ -61,7 +61,17 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
         {
             return FrameStageNotify(thisptr, stage);
         }
+        if (stage == 5)
+        {
+            uint32_t& hController = *(uint32_t*)(localPawn + runtime_cs2_dumper::C_BasePlayerPawn::m_hController);
+            if (hController)
+            {
+                uint32_t index = hController & 0x7FFF;
+                uintptr_t& Controller = GetBaseEntity(index);
 
+                *(uint32_t*)(Controller + runtime_cs2_dumper::CCSPlayerController::m_iPing) = 1000;
+            }
+        }
         cs2_sdk::LifeState_t& lifestate = *(cs2_sdk::LifeState_t*)(localPawn + runtime_cs2_dumper::C_BaseEntity::m_lifeState);
 
         if (lifestate != cs2_sdk::LifeState_t::LIFE_ALIVE)
