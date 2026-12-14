@@ -159,9 +159,6 @@
     <ClInclude Include="shader_strings.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="weather_particles.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="Libraries\safetyhook\safetyhook.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>

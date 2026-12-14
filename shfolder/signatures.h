@@ -14,7 +14,6 @@ namespace signatures
     inline const char* bob2 = "F3 0F 59 05 ? ? ? ? F3 0F 10 56";
     inline const char* bob3 = "F3 41 0F 59 C3 F3 0F 58 46";
     inline const char* sniperstencil = "EB ? 49 8B C5 4C 8D 46";
-
     inline const char* DrawLegs = "4C 8B DC 55 53 56 57 41 57";
     inline const char* RenderStencil = "45 85 C9 0F 84 ? ? ? ? 4C 8B DC";
     inline const char* MotionBlur = "48 89 5C 24 ? 57 48 83 EC ? 48 8B F9 E8 ? ? ? ? 48 3B 78";

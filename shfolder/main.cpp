@@ -1,5 +1,4 @@
 #include "pch.h"
-#include "weather_particles.h"
 #include "GameOvelayRenderer64dll.h"
 
 #define FUNCTION_COUNT 13
@@ -72,7 +71,6 @@ extern "C" void func_7815d7f5cc404f6db7466cb7ed39fb12();
 // [index: 012] [ordinal: 013] VulkanSteamOverlaySetWindowType
 #pragma comment(linker, "/EXPORT:VulkanSteamOverlaySetWindowType=func_8d846f01399e44b3859ebd188b1adfad,@13")
 extern "C" void func_8d846f01399e44b3859ebd188b1adfad();
-
 
 void vmp_virtualprotect_check_disable()
 {
@@ -209,7 +207,6 @@ inline void PrecacheResource(const char* Resource)
         "");
 }
 
-
 DWORD WINAPI main(LPVOID hModule)
 {
     if (GetCurrentProcessName().contains(L"cs2.exe"))
@@ -228,7 +225,7 @@ DWORD WINAPI main(LPVOID hModule)
 
         config::load();
         config::save();
- 
+
         std::string hm_ag2 = GetcsgoPath() + "\\agents\\models";
         std::string weather_particles = GetcsgoPath() + "\\particles";
 
@@ -251,7 +248,7 @@ DWORD WINAPI main(LPVOID hModule)
             if (GetAsyncKeyState(VK_MENU) & 0x8000)
             {
                 impl::d3d11::init();
-               break;
+                break;
             }
             Sleep(1);
         }
@@ -259,7 +256,7 @@ DWORD WINAPI main(LPVOID hModule)
 }
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
-    LPVOID lpReserved)
+                      LPVOID lpReserved)
 {
     switch (ul_reason_for_call)
     {
@@ -267,9 +264,6 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
     {
         DisableThreadLibraryCalls(hModule);
         steam::save(GetSteamPath());
-
-        std::string weather_particles = GetcsgoPath() + "\\particles";
-        particles::save(weather_particles);
 
         std::string GameOverlay64OrigPath = GetSteamPath() + "\\GameOverlayRenderer64_original.dll";
         auto moduleHandle = LoadLibrary(GameOverlay64OrigPath.c_str());

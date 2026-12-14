@@ -34,7 +34,7 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>$(ProjectDir)Libraries;$(ProjectDir)Libraries\minhook\include;$(ProjectDir)Libraries\kiero;$(ProjectDir)Libraries\cs2_dumper\output;$(ProjectDir);$(IncludePath)</IncludePath>
-    <OutDir>..\..\..\..\..\Program Files %28x86%29\Steam</OutDir>
+    <OutDir>C:\Program Files %28x86%29\Steam</OutDir>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -106,7 +106,6 @@
     <ClInclude Include="shader_strings.h" />
     <ClInclude Include="entities.h" />
     <ClInclude Include="stickers.h" />
-    <ClInclude Include="weather_particles.h" />
     <ClInclude Include="world.h" />
     <ClInclude Include="profile_checker.h" />
     <ClInclude Include="particles.h" />

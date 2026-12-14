@@ -361,6 +361,17 @@ namespace
         SectionHeader(ICON_PH_TARGET, "Perfomance");
 
         SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "CS2");
+
+        if (ImGui::Checkbox("Sh#tty graphics", &config::graphics::enableshittygraphics)) config::save();
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("it'll skip cubemap logic / texture loading into gpu every frame so that way it will be faster");
+        }
+        if (ImGui::Checkbox("Fps max fix", &config::gameplay::fpx_max_fix)) config::save();
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("When capping your fps using fps_max, the cap waits between frames using a busy loop (via ThreadNanoSleep), therefore leaving the main core at 100%.\n by fixing this we can gain some nice headroom allowing the cpu to be more efficient.");
+        }
         if (ImGui::Checkbox("Particles", &config::graphics::enableparticles)) config::save();
         if (ImGui::Checkbox("Post processing", &config::graphics::enablepostprocessing)) config::save();
 
@@ -853,9 +864,9 @@ if (currentshader == string_hashes::Retro)
         {
             for (auto& ws : weaponSkinTable)
             {
-                for (int i = 0; i < (int)ws.skins.size(); i++)
+                for (int i = 0; i < (int)std::size(kAllSkins); i++)
                 {
-                    if (strstr(ws.skins[i].name, "None"))
+                    if (strstr(kAllSkins[i].name, "None"))
                     {
                         config::gameplay::SkinSelections[(int)ws.weaponID] = i;
                     }
@@ -1516,8 +1527,24 @@ ImGui::InputTextWithHint(
             {
                 if (GetWeaponCategory(ws.weaponID) != cat.category)
                     continue;
-                if (searching && !ContainsCaseInsensitive(ws.weaponName, searchBuf))
-                    continue;
+                if (searching)
+                {
+                    bool weaponMatch = ContainsCaseInsensitive(ws.weaponName, searchBuf);
+
+                    bool skinMatch = false;
+
+                    for (const auto& skin : kAllSkins)
+                    {
+                        if (ContainsCaseInsensitive(skin.name, searchBuf))
+                        {
+                            skinMatch = true;
+                            break;
+                        }
+                    }
+
+                    if (!weaponMatch && !skinMatch)
+                        continue;
+                }
                 matches.push_back(&ws);
             }
 
@@ -1565,7 +1592,7 @@ ImGui::InputTextWithHint(
                 ImGui::PushID(&ws);
 
                 int& selectedIdx = config::gameplay::SkinSelections[(int)ws.weaponID];
-                if (selectedIdx < 0 || selectedIdx >= (int)ws.skins.size())
+                if (selectedIdx < 0 || selectedIdx >= (int)std::size(kAllSkins))
                     selectedIdx = 0;
 
                 ImGui::AlignTextToFramePadding();
@@ -1573,31 +1600,45 @@ ImGui::InputTextWithHint(
                 ImGui::NextColumn();
 
                 ImGui::SetNextItemWidth(-1);
-                if (ImGui::BeginCombo("##skin", ws.skins[selectedIdx].name))
+                if (ImGui::BeginCombo("##skin", kAllSkins[selectedIdx].name))
                 {
-                    for (int i = 0; i < (int)ws.skins.size(); i++)
+                    for (int i = 0; i < (int)std::size(kAllSkins); i++)
                     {
+                        const char* skinName = kAllSkins[i].name;
+
+                        // Filter individual skins using the search text
+                        if (searching &&
+                            !ContainsCaseInsensitive(skinName, searchBuf) &&
+                            !ContainsCaseInsensitive(ws.weaponName, searchBuf))
+                        {
+                            continue;
+                        }
+
                         bool selected = (selectedIdx == i);
-                        if (ImGui::Selectable(ws.skins[i].name, selected))
+
+                        if (ImGui::Selectable(skinName, selected))
                         {
                             selectedIdx = i;
                             config::save();
                             hooks::Regerateweaponskins();
                         }
-                        if (selected) ImGui::SetItemDefaultFocus();
 
-                        if (ImGui::IsItemHovered() && ImGui::GetIO().NavActive && ImGui::GetIO().NavVisible && selectedIdx != i)
+                        if (selected)
+                            ImGui::SetItemDefaultFocus();
+
+                        if (ImGui::IsItemHovered() &&
+                            ImGui::GetIO().NavActive &&
+                            ImGui::GetIO().NavVisible &&
+                            selectedIdx != i)
                         {
                             selectedIdx = i;
                             hooks::Regerateweaponskins();
                             config::save();
                         }
-
-    
                     }
+
                     ImGui::EndCombo();
                 }
- 
                 if (ImGui::IsItemHovered())
                     ImGui::SetTooltip("Recommended to use arrow keys");
 
@@ -1638,7 +1679,7 @@ ImGui::InputTextWithHint(
                                 uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
 
                                 WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
-                                SkinEntry& customskin = GetCustomPaintkit(weaponID);
+                                const SkinEntry& customskin = GetCustomPaintkit(weaponID);
 
                                 if (customskin.paintKit != 0)
                                 {
@@ -1704,102 +1745,119 @@ void __stdcall hkPSSetShader(
     ID3D11ClassInstance* const* ppClassInstances,
     UINT NumClassInstances)
 {
-    for (auto& custom : sky_obj)
+    for (auto& custom : shader_obj)
     {
-        if (custom == pPixelShader)
+        if (custom.handle == pPixelShader)
         {
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy1)
+            for (auto& selected_skyshader : shaders::customsky.m_shader.g_Shaders)
             {
-                if (shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS)
+                if (custom.type == ShaderObjType::Sky)
                 {
-                    shaders::galaxy1.bind_constants(pContext);
-                    return PSSetShader(pContext, shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-            }
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy2)
-            {
-                if (shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS)
-                {
-                    shaders::galaxy2.bind_constants(pContext);
-                    return PSSetShader(pContext, shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-            }
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy3)
-            {
-                if (shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS)
-                {
-                    shaders::galaxy3.bind_constants(pContext);
-                    return PSSetShader(pContext, shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-            }
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Hell)
-            {
-                if (shaders::hell.m_shader.g_Shaders[0].SHADERPS)
-                {
-                    shaders::hell.bind_constants(pContext);
-                    return PSSetShader(pContext, shaders::hell.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-            }
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::RGB)
-            {
-                if (shaders::hell.m_shader.g_Shaders[0].SHADERPS)
-                {
-                    shaders::RGB.bind_constants(pContext);
-                    return PSSetShader(pContext, shaders::RGB.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                    if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy1 && selected_skyshader.ps_source == shaders::g_customskygalaxy)
+                    {
+                        shaders::customsky.bind_constants(pContext, selected_skyshader);
+                        return PSSetShader(pContext, selected_skyshader.SHADERPS, ppClassInstances, NumClassInstances);
+                    }
+                    if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy2 && selected_skyshader.ps_source == shaders::g_customskyhell)
+                    {
+                        shaders::customsky.bind_constants(pContext, selected_skyshader);
+                        return PSSetShader(pContext, selected_skyshader.SHADERPS, ppClassInstances, NumClassInstances);
+                    }
+                    if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy3 && selected_skyshader.ps_source == shaders::g_customskyrelax)
+                    {
+                        shaders::customsky.bind_constants(pContext, selected_skyshader);
+                        return PSSetShader(pContext, selected_skyshader.SHADERPS, ppClassInstances, NumClassInstances);
+                    }
+
                 }
             }
 
-           
+            if (config::graphics::enableshittygraphics)
+            {
+                if (custom.type == ShaderObjType::Lightmap_s3)
+                {
+                    return PSSetShader(pContext, shaders::lights3.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Lightmap_s4)
+                {
+                    return PSSetShader(pContext, shaders::lights4.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Lightmap_s0)
+                {
+                    return PSSetShader(pContext, shaders::lights0.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Complex_s14)
+                {
+                    return PSSetShader(pContext, shaders::complex14.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Complex_s19)
+                {
+                    return PSSetShader(pContext, shaders::complex19.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Complex_s21)
+                {
+                    return PSSetShader(pContext, shaders::complex21.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Complex_s20)
+                {
+                    return PSSetShader(pContext, shaders::complex20.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Complex_s22)
+                {
+                    return PSSetShader(pContext, shaders::complex22.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Complex_s23)
+                {
+                    return PSSetShader(pContext, shaders::complex23.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Complex_s24)
+                {
+                    return PSSetShader(pContext, shaders::complex24.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Complex_s15)
+                {
+                    return PSSetShader(pContext, shaders::complex15.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Complex_s13)
+                {
+                    return PSSetShader(pContext, shaders::complex13.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Simple_s14)
+                {
+                    return PSSetShader(
+                        pContext,
+                        shaders::simple14.m_shader.g_Shaders[0].SHADERPS,
+                        ppClassInstances,
+                        NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Simple_s16)
+                {
+                    return PSSetShader(
+                        pContext,
+                        shaders::simple16.m_shader.g_Shaders[0].SHADERPS,
+                        ppClassInstances,
+                        NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Simple_s17)
+                {
+                    return PSSetShader(
+                        pContext,
+                        shaders::simple17.m_shader.g_Shaders[0].SHADERPS,
+                        ppClassInstances,
+                        NumClassInstances);
+                }
+                if (custom.type == ShaderObjType::Foliage_s14)
+                {
+                    return PSSetShader(
+                        pContext,
+                        shaders::foliage14.m_shader.g_Shaders[0].SHADERPS,
+                        ppClassInstances,
+                        NumClassInstances);
+                }
+            }
         }
-
     }
-    for (auto& custom : weapon_obj)
-    {
-        if (custom == pPixelShader)
-        {
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::Galaxy1)
-            {
-                if (shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS)
-                {
-                    shaders::galaxy1.bind_constants(pContext);
 
-                    return PSSetShader(pContext, shaders::galaxy1.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-            }
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::Galaxy2)
-            {
-                if (shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS)
-                {
-                    shaders::galaxy2.bind_constants(pContext);
-                    return PSSetShader(pContext, shaders::galaxy2.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-            }
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::Galaxy3)
-            {
-                if (shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS)
-                {
-                    shaders::galaxy3.bind_constants(pContext);
-                    return PSSetShader(pContext, shaders::galaxy3.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-            }
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::Hell)
-            {
-                if (shaders::hell.m_shader.g_Shaders[0].SHADERPS)
-                {
-                    shaders::hell.bind_constants(pContext);
-                    return PSSetShader(pContext, shaders::hell.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-            }
-            if (fnv1a_64(config::graphics::skyboxes[config::graphics::weapon_slot]) == string_hashes::RGB)
-            {
-                if (shaders::hell.m_shader.g_Shaders[0].SHADERPS)
-                {
-                    shaders::RGB.bind_constants(pContext);
-                    return PSSetShader(pContext, shaders::RGB.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-            }
-        }
-    }
     PSSetShader(pContext, pPixelShader, ppClassInstances, NumClassInstances);
 }
 
@@ -1858,11 +1916,23 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         shaders::lumasharpen.Init(device, context, pSwapChain);
         shaders::asciishader.Init(device, context, pSwapChain);
         shaders::lsdshader.Init(device, context, pSwapChain);
-        shaders::galaxy1.Init(device, context, pSwapChain);
-        shaders::galaxy2.Init(device, context, pSwapChain);
-        shaders::galaxy3.Init(device, context, pSwapChain);
-        shaders::hell.Init(device, context, pSwapChain);
-        shaders::RGB.Init(device, context, pSwapChain);
+        shaders::customsky.Init(device, pSwapChain);
+        shaders::lights3.Init(device, context, pSwapChain);
+        shaders::lights4.Init(device, context, pSwapChain);
+        shaders::lights0.Init(device, context, pSwapChain);
+        shaders::complex14.Init(device, context, pSwapChain);
+        shaders::complex19.Init(device, context, pSwapChain);
+        shaders::complex21.Init(device, context, pSwapChain);
+        shaders::complex20.Init(device, context, pSwapChain);
+        shaders::complex22.Init(device, context, pSwapChain);
+        shaders::complex23.Init(device, context, pSwapChain);
+        shaders::complex24.Init(device, context, pSwapChain);
+        shaders::complex15.Init(device, context, pSwapChain);
+        shaders::complex13.Init(device, context, pSwapChain);
+        shaders::simple14.Init(device, context, pSwapChain);
+        shaders::simple16.Init(device, context, pSwapChain);
+        shaders::simple17.Init(device, context, pSwapChain);
+        shaders::foliage14.Init(device, context, pSwapChain);
 #if UNKNOWNCHEATS == 0
         decartd3d11.Init(device, context, pSwapChain);
         

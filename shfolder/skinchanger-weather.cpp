@@ -31,47 +31,35 @@ void UpdateSkins(uintptr_t& player);
 void UpdateGloves(uintptr_t& player);
 void DoRain(uintptr_t& player, __int64& ParticleManager);
 void ClearRain(__int64& ParticleManager);
-void UpdateRainSound();
 
 std::vector<unsigned int> particleindexes;
 int initrain = 0;
 bool wasRoundStart = false;
 bool wasLeftHanded = false;
-float nextRainPlay = 0.0f;
 
 void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
 {
     __try
-    {
-        bool isRoundStart = IsRoundStart();
+    { 
+        bool& isRoundStart = IsRoundStart();
 
         if (isRoundStart && !wasRoundStart)
         {
             UpdateAllSounds();
             ChangedRain = true;
-            ChangedGloves = true;
         }
         if (isRoundStart)
         {
             UpdateEntities();
         }
-        uintptr_t localPawn = GetLocalPlayerPawn();
+        
+        uintptr_t& localPawn = GetLocalPlayerPawn();
 
         if (!localPawn)
         {
             return FrameStageNotify(thisptr, stage);
         }
-        if (stage == 5)
-        {
-            uint32_t& hController = *(uint32_t*)(localPawn + runtime_cs2_dumper::C_BasePlayerPawn::m_hController);
-            if (hController)
-            {
-                uint32_t index = hController & 0x7FFF;
-                uintptr_t& Controller = GetBaseEntity(index);
 
-                *(uint32_t*)(Controller + runtime_cs2_dumper::CCSPlayerController::m_iPing) = 1000;
-            }
-        }
         cs2_sdk::LifeState_t& lifestate = *(cs2_sdk::LifeState_t*)(localPawn + runtime_cs2_dumper::C_BaseEntity::m_lifeState);
 
         if (lifestate != cs2_sdk::LifeState_t::LIFE_ALIVE)
@@ -106,16 +94,16 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
                 }
             }
 
-            if (config::gameplay::currentagent != 0)
-            {
-                LoadPlayerModel(localPawn);
-            }
-
             if (config::gameplay::skinchanger)
                 UpdateSkins(localPawn);
 
             if (config::gameplay::selectedglove != 0)
                 UpdateGloves(localPawn);
+
+            if (config::gameplay::currentagent != 0)
+            {
+                LoadPlayerModel(localPawn);
+            }
         }
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
@@ -136,7 +124,7 @@ CPaintKit* __fastcall hooks::hkConstructPaintKitInstance2(__int64 a1)
 
 CPaintKit* __fastcall hooks::hkConstructPaintKitInstance(__int64 a1, int a2)
 {
-    SkinEntry& customskin = GetCustomPaintkit(weaponID);
+    const SkinEntry& customskin = GetCustomPaintkit(weaponID);
     if (customskin.paintKit != 0 && config::gameplay::skinchanger)
     {
         a2 = customskin.paintKit;
@@ -251,7 +239,7 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
         if (config::gameplay::skinchanger && !Demo)
         {
             WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
-            SkinEntry& customskin = GetCustomPaintkit(weaponID);
+            const SkinEntry& customskin = GetCustomPaintkit(weaponID);
 
             if (customskin.paintKit != 0)
             {
@@ -259,14 +247,12 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
 
                 *(int32_t*)(a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
                 *(int32_t*)(a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
-                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
-                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
 
                 if (currentweapon.stattrack)
                 {
                     *(int*)((uintptr_t)a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackStatTrak) = currentweapon.seed;
                 }
-                uintptr_t localPawn = GetLocalPlayerPawn();
+                uintptr_t& localPawn = GetLocalPlayerPawn();
 
                 if (localPawn)
                     pendingMeshWeapons.push_back(a1);
@@ -318,9 +304,7 @@ void ClearRain(__int64& ParticleManager)
 
     particleindexes.clear();
     initrain = 0;
-    nextRainPlay = 0;
     ChangedRain = false;
-    hooks::StopAllSounds();
 }
 
 void UpdateSkins(uintptr_t& player)
@@ -331,29 +315,31 @@ void UpdateSkins(uintptr_t& player)
                                           runtime_cs2_dumper::C_EconEntity::m_AttributeManager +
                                           runtime_cs2_dumper::C_AttributeContainer::m_Item +
                                           runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
-        SkinEntry& customskin = GetCustomPaintkit(weaponID);
+        const SkinEntry& customskin = GetCustomPaintkit(weaponID);
 
         hooks::SetBodyGroup(meshWeapon, 0, customskin.m_isUsingOldModel);
     }
     pendingMeshWeapons.clear();
 }
-
 void UpdateGloves(uintptr_t& player)
 {
     uintptr_t econ = player + runtime_cs2_dumper::C_CSPlayerPawn::m_EconGloves;
     WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
     GloveInfo& glove = GetSelectedGlove();
-    if (*(cs2_sdk::WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex) != glove.itemDef || ChangedGloves)
+    if (weaponID != glove.itemDef)
     {
          SkinEntry& gloveskin = GetSelectedGloveSkin(glove);
 
         *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bInitialized) = true;
         *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
-        *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+        *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+       *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+        *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+        *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
+
         *(cs2_sdk::WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex) = glove.itemDef;
         hooks::SetBodyGroup(player, 0, 1);
-        ChangedGloves = false;
         *(bool*)(player + runtime_cs2_dumper::C_CSPlayerPawn::m_bNeedToReApplyGloves) = true;
     }
 }

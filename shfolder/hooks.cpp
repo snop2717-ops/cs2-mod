@@ -244,9 +244,16 @@ void hooks::load()
     static auto CBufferString_InsertHook = safetyhook::create_inline(
         (void*)GetProcAddress(
             GetModuleHandleW(L"tier0.dll"),
-            "?Insert@CBufferString@@QEAAPEBDHPEBDH_N@Z"),
+            "?Insert@ThreadNanoSleep@@QEAAPEBDHPEBDH_N@Z"),
         (void*)hkCBufferString_Insert);
     CBufferString_Insert = CBufferString_InsertHook.original<__int64*(__fastcall*)(__int64*, int, const char*, int, bool)>();
+
+        static auto ThreadNanoSleepHook = safetyhook::create_inline(
+        (void*)GetProcAddress(
+            GetModuleHandleW(L"tier0.dll"),
+            "ThreadNanoSleep"),
+        (void*)hkThreadNanoSleep);
+    ThreadNanoSleep = ThreadNanoSleepHook.original<uint64_t(__fastcall*)(uint32_t)>();
 
     static auto SetWindowRelativeMouseModeHook = safetyhook::create_inline(
         (void*)GetProcAddress(

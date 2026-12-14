@@ -181,19 +181,6 @@ inline void DumpAllSchemaOffsets(CSchemaSystem* pSchemaSystem)
     }
 }
 
-// ------------------------------------------------------------
-// Wait until client.dll appears
-// ------------------------------------------------------------
-inline void DumpSchemasWhenReady(CSchemaSystem* pSchemaSystem)
-{
-    while (true)
-    {
-        DumpAllSchemaOffsets(pSchemaSystem);
-
-        if (all_schemas.count("client.dll") || all_schemas.count("client"))
-            return;
-    }
-}
 
 inline int32_t GetOffset(const char* module, const char* className, const char* field)
 {

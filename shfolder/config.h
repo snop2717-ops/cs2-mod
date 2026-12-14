@@ -54,8 +54,6 @@ namespace config
             "Galaxy 1",
             "Galaxy 2",
             "Galaxy 3",
-            "Hell",
-            "RGB"
         };
         inline int weapon_slot = 0;
         inline int skybox_slot = 0;
@@ -84,7 +82,7 @@ namespace config
         inline bool enablemapoptimization = false;
         inline bool enableindirectlighting = true;
         inline bool enableskybox = true;
-
+        inline bool enableshittygraphics = false;
         inline bool fog_enable = false;
         inline bool fog_cubemap = true;
         inline bool fog_colorful = false;
@@ -105,7 +103,7 @@ namespace config
         inline bool disablesniperfov = false;
         inline bool disablesnipersensitivity = false;
         inline bool bunnyhop = false;
-
+        inline bool fpx_max_fix = true;
         inline bool subtickinputfix = true;
 
         inline bool awp3_1slot = false;
@@ -403,6 +401,7 @@ namespace config
 
         // Gameplay
         write(j, "/gameplay/fov", gameplay::fov);
+        write(j, "/gameplay/fps_max_fix", gameplay::fpx_max_fix);
         write(j, "/gameplay/bunnyhop", gameplay::bunnyhop);
         write(j, "/gameplay/subtickinputfix", gameplay::subtickinputfix);
         write(j, "/gameplay/disablesniperfov", gameplay::disablesniperfov);
@@ -434,6 +433,7 @@ namespace config
         write(j, "/graphics/rain_amount", graphics::rain_amount);
         write(j, "/graphics/rain_viewmodel_enable", graphics::rain_viewmodel_enable);
         write(j, "/graphics/weather", graphics::weather);
+        write(j, "/graphics/enableshittygraphics", graphics::enableshittygraphics);
 
         write(j, "/graphics/fog_enable", graphics::fog_enable);
         write(j, "/graphics/fog_density", graphics::fog_density);
@@ -563,7 +563,7 @@ namespace config
         read(j, "/graphics/rain_amount", graphics::rain_amount);
         read(j, "/graphics/rain_viewmodel_enable", graphics::rain_viewmodel_enable);
         read(j, "/graphics/weather", graphics::weather);
-
+        read(j, "/graphics/enableshittygraphics", graphics::enableshittygraphics);
         read(j, "/graphics/fog_enable", graphics::fog_enable);
         read(j, "/graphics/fog_density", graphics::fog_density);
         read(j, "/graphics/fog_start", graphics::fog_start);

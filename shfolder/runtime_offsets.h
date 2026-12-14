@@ -115,9 +115,6 @@ namespace runtime_cs2_dumper
     }
     inline void init()
     {
-        DumpSchemasWhenReady((CSchemaSystem*)cs2_sdk::offsets::interfaces::g_schema);
-
-        
         C_CSGameRules::m_bFreezePeriod = GetOffset("client.dll", "C_CSGameRules", "m_bFreezePeriod");
         CEntityInstance::m_pEntity = GetOffset("client.dll", "CEntityInstance", "m_pEntity");
         CEntityIdentity::m_designerName = GetOffset("client.dll", "CEntityIdentity", "m_designerName");
@@ -187,7 +184,5 @@ namespace runtime_cs2_dumper
         C_GradientFog::m_flFogEndDistance = GetOffset("client.dll", "C_GradientFog", "m_flFogEndDistance");
         C_GradientFog::m_flFogMaxOpacity = GetOffset("client.dll", "C_GradientFog", "m_flFogMaxOpacity");
         C_GradientFog::m_fogColor = GetOffset("client.dll", "C_GradientFog", "m_fogColor");
-
-        CCSPlayerController::m_iPing = GetOffset("client.dll", "CCSPlayerController", "m_iPing");
     }
 }

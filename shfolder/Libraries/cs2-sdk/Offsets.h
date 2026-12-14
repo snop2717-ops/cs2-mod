@@ -68,7 +68,6 @@ namespace cs2_sdk
                 ;
             while (!(interfaces::g_material = (uintptr_t)GetInterface<void>("VMaterialSystem2_001", "materialsystem2.dll")))
                 ;
-            DumpSchemasWhenReady((CSchemaSystem*)interfaces::g_schema);
 		}
 	}
 }

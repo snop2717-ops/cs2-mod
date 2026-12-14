@@ -1,7 +1,9 @@
 ﻿#pragma once
-
+#undef min
+#undef max
 namespace shaders
 {
+
     inline const char* g_FullscreenVS = R"(
         struct VS_OUT
         {
@@ -2431,6 +2433,235 @@ float4 main(PSInput input) : SV_TARGET
         saturate(result),
         1.0
     );
+}
+)";
+    inline const char* mapped_s3 = R"(
+Texture2D<float4> BaseTexture : register(t14);
+SamplerState BaseSampler : register(s3);
+
+float4 main(
+    float4 uv : TEXCOORD2
+) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";      
+        inline const char* mapped_s4 = R"(
+Texture2D<float4> BaseTexture : register(t14);
+SamplerState BaseSampler : register(s4);
+
+float4 main(
+    float4 uv : TEXCOORD2
+) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";    
+                inline const char* mapped_t_13_s0 = R"(
+Texture2D<float4> BaseTexture : register(t13);
+SamplerState BaseSampler : register(s0);
+
+float4 main(
+    float4 uv : TEXCOORD2
+) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";    
+inline const char* complex_t_14_s5 = R"(
+Texture2D<float4> BaseTexture : register(t14);
+SamplerState BaseSampler : register(s5);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";
+
+                inline const char* complex_t_19_s4 = R"(
+Texture2D<float4> BaseTexture : register(t19);
+SamplerState BaseSampler : register(s4);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";
+
+                inline const char* complex_t_21_s4 = R"(
+Texture2D<float4> BaseTexture : register(t21);
+SamplerState BaseSampler : register(s4);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";
+
+                inline const char* complex_t_20_s4 = R"(
+Texture2D<float4> BaseTexture : register(t20);
+SamplerState BaseSampler : register(s4);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";
+
+                inline const char* complex_t_22_s4 = R"(
+Texture2D<float4> BaseTexture : register(t22);
+SamplerState BaseSampler : register(s4);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";
+
+                inline const char* complex_t_23_s4 = R"(
+Texture2D<float4> BaseTexture : register(t23);
+SamplerState BaseSampler : register(s4);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";
+
+                inline const char* complex_t_24_s4 = R"(
+Texture2D<float4> BaseTexture : register(t24);
+SamplerState BaseSampler : register(s4);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";
+
+                inline const char* complex_t_15_s1 = R"(
+Texture2D<float4> BaseTexture : register(t15);
+SamplerState BaseSampler : register(s1);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";
+                inline const char* simple_t14_s5 = R"(
+Texture2D<float4> BaseTexture : register(t14);
+SamplerState BaseSampler : register(s5);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(BaseTexture.Sample(BaseSampler, uv.xy).rgb, 1.0f);
+}
+)";
+
+inline const char* simple_t16_s5 = R"(
+Texture2D<float4> BaseTexture : register(t16);
+SamplerState BaseSampler : register(s5);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(BaseTexture.Sample(BaseSampler, uv.xy).rgb, 1.0f);
+}
+)";
+
+inline const char* simple_t17_s5 = R"(
+Texture2D<float4> BaseTexture : register(t17);
+SamplerState BaseSampler : register(s5);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(BaseTexture.Sample(BaseSampler, uv.xy).rgb, 1.0f);
+}
+)";
+inline const char* foliage_t14_s5 = R"(
+Texture2D<float4> BaseTexture : register(t14);
+SamplerState BaseSampler : register(s5);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    float4 color = BaseTexture.Sample(BaseSampler, uv.xy);
+
+    clip(color.a - 0.5f);
+
+    return float4(color.rgb, 1.0f);
+}
+)";
+                inline const char* complex_t_13_s0 = R"(
+Texture2D<float4> BaseTexture : register(t13);
+SamplerState BaseSampler : register(s0);
+
+float4 main(float4 uv : TEXCOORD2) : SV_Target0
+{
+    return float4(
+        BaseTexture.Sample(BaseSampler, uv.xy).rgb,
+        1.0f
+    );
+}
+)";
+    inline const char* fade_rainbow = R"(
+cbuffer FrameCB : register(b6)
+{
+    float seed;          // unique per object
+    float3 pad;
+};
+
+struct PS_INPUT {
+    float4 pos : SV_Position;
+};
+
+struct PS_OUTPUT {
+    float4 color : SV_Target0;
+};
+
+float3 RandomColor(float s)
+{
+    s = frac(s * 0.1031);
+    float3 p = float3(s, s + 0.3, s + 0.7);
+    p += dot(p, p.yzx + 19.19);
+    return frac((p.xxy + p.yzz) * p.zyx);
+}
+
+PS_OUTPUT main(PS_INPUT input)
+{
+    PS_OUTPUT output;
+    output.color = float4(RandomColor(seed), 1.0);
+    return output;
 }
 )";
     inline const char* g_HalftonePS = R"(

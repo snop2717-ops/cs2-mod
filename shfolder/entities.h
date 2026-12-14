@@ -8,9 +8,10 @@ inline void UpdateEntities()
     {
         for (int i = 1; i <= 10000; i++)
         {
-            auto ent = GetBaseEntity(i);
+            uintptr_t& ent = GetBaseEntity(i);
             if (!ent)
                 continue;
+
             char* classname = read_classname(ent);
             if (!classname)
                 continue;

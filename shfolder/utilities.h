@@ -133,16 +133,15 @@ inline char* read_classname(uintptr_t ent)
     return buffer;
 }
 
-inline SkinEntry& GetCustomPaintkit(const WeaponID& weaponID)
+inline const SkinEntry& GetCustomPaintkit(const WeaponID& weaponID)
 {
     for (auto& ws : weaponSkinTable)
     {
         if (ws.weaponID == weaponID)
         {
             int idx = config::gameplay::SkinSelections[(int)weaponID];
-            if (idx < 0 || idx >= (int)ws.skins.size())
-                idx = 0;
-            return ws.skins[idx];
+
+            return kAllSkins[idx];
         }
     }
     static SkinEntry Empty;

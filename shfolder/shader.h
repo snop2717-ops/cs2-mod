@@ -5,16 +5,6 @@
 inline QAngle g_prevAngles = { 0.f, 0.f, 0.f };
 inline float g_motionAmount = 0.0f;
 
-struct D3D11Shaders
-{
-    ID3D11VertexShader* SHADERVS = nullptr;
-    ID3D11PixelShader* SHADERPS = nullptr;
-    ID3D11Buffer* SHADERCB = nullptr;
-    ID3D11ShaderResourceView* SHADERSRV = nullptr;
-    ID3D11RenderTargetView* SHADERRTV = nullptr;
-    ID3D11SamplerState* SHADERSampler = nullptr;
-    ID3D11Texture2D* SHADERTex = nullptr;
-};
 inline std::pair<std::vector<uint8_t>, std::string> ParseSignature2(const char* sig)
 {
     std::vector<uint8_t> bytes;
@@ -120,78 +110,151 @@ inline uintptr_t GetGlobalVarsOffset()
 
     return *(uintptr_t*)(dwGlobalVars);
 }
+inline void ShowDXError(const char* context, HRESULT hr, ID3DBlob* errorBlob = nullptr)
+{
+    char* winMsg = nullptr;
+    FormatMessageA(
+        FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+        nullptr, hr, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+        reinterpret_cast<LPSTR>(&winMsg), 0, nullptr);
 
+    char hrHex[32];
+    snprintf(hrHex, sizeof(hrHex), "0x%08X", static_cast<unsigned int>(hr));
+
+    std::string msg = std::string(context) + "\n\n";
+    msg += "HRESULT: " + std::string(hrHex);
+    if (winMsg)
+    {
+        msg += " - " + std::string(winMsg);
+        LocalFree(winMsg); // Free buffer allocated by FormatMessageA
+    }
+
+    if (errorBlob && errorBlob->GetBufferPointer())
+    {
+        msg += "\nCompiler Output:\n";
+        msg += static_cast<const char*>(errorBlob->GetBufferPointer());
+    }
+
+    MessageBoxA(nullptr, msg.c_str(), "DirectX / Shader Error", MB_OK | MB_ICONERROR);
+}
+struct D3D11Shaders
+{
+    ID3D11VertexShader* SHADERVS = nullptr;
+    ID3D11PixelShader* SHADERPS = nullptr;
+    ID3D11Buffer* SHADERCB = nullptr;
+    ID3D11ShaderResourceView* SHADERSRV = nullptr;
+    ID3D11RenderTargetView* SHADERRTV = nullptr;
+    ID3D11SamplerState* SHADERSampler = nullptr;
+    ID3D11Texture2D* SHADERTex = nullptr;
+
+    const char* vs_source = nullptr;
+    const char* ps_source = nullptr;
+};
 class Shader
 {
-public:
+  public:
     template <typename CONSTANTS>
-    void CreateShader(const char* PS, const char* VS, ID3D11Device * dev, ID3D11DeviceContext * ctx, IDXGISwapChain * swap)
-  {
-        D3D11Shaders SHADERS;
+    void CreateShader(const char* PS, const char* VS, ID3D11Device* dev, IDXGISwapChain* swap)
+    {
+        D3D11Shaders result;
+        ID3DBlob* vsBlob = nullptr;
+        ID3DBlob* psBlob = nullptr;
+        ID3DBlob* errorBlob = nullptr;
+        HRESULT hr;
 
-            ID3DBlob* vsBlob = nullptr;
-            ID3DBlob* psBlob = nullptr;
-            ID3DBlob* errorBlob = nullptr;
-            HRESULT hr;
-            
-            // ===== Vertex Shader =====
-            hr = D3DCompile(VS, strlen(VS), nullptr, nullptr, nullptr,
-                            "main", "vs_5_0", 0, 0, &vsBlob, &errorBlob);
+        if (VS != nullptr)
+        {
+            hr = D3DCompile(VS, strlen(VS), nullptr, nullptr, nullptr, "main", "vs_5_0", 0, 0, &vsBlob, &errorBlob);
+            if (FAILED(hr))
+            {
+                ShowDXError("Vertex Shader Compilation Failed", hr, errorBlob);
+                if (errorBlob) errorBlob->Release();
+                return;
+            }
+            if (errorBlob)
+            {
+                errorBlob->Release();
+                errorBlob = nullptr;
+            }
 
-            dev->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &SHADERS.SHADERVS);
+            hr = dev->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &result.SHADERVS);
             vsBlob->Release();
+            if (FAILED(hr))
+            {
+                ShowDXError("CreateVertexShader Failed", hr);
+                return;
+            }
+            result.vs_source = VS;
+        }
 
-            // ===== Motion Blur =====
-            hr = D3DCompile(PS, strlen(PS), nullptr, nullptr, nullptr,
-                            "main", "ps_5_0", 0, 0, &psBlob, &errorBlob);
+        if (PS != nullptr)
+        {
+            hr = D3DCompile(PS, strlen(PS), nullptr, nullptr, nullptr, "main", "ps_5_0", 0, 0, &psBlob, &errorBlob);
+            if (FAILED(hr))
+            {
+                ShowDXError("Pixel Shader Compilation Failed", hr, errorBlob);
+                if (errorBlob) errorBlob->Release();
+                return;
+            }
+            if (errorBlob)
+            {
+                errorBlob->Release();
+                errorBlob = nullptr;
+            }
 
-            dev->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &SHADERS.SHADERPS);
+            hr = dev->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &result.SHADERPS);
             psBlob->Release();
+            if (FAILED(hr))
+            {
+                ShowDXError("CreatePixelShader Failed", hr);
+                return;
+            }
+            result.ps_source = PS;
+        }
 
-            // Sampler
-            D3D11_SAMPLER_DESC sampDesc = {};
-            sampDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
-            sampDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
-            sampDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
-            sampDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
-            sampDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
-            sampDesc.MinLOD = 0;
-            sampDesc.MaxLOD = D3D11_FLOAT32_MAX;
-            dev->CreateSamplerState(&sampDesc, &SHADERS.SHADERSampler);
 
-            // Constant buffer
-            D3D11_BUFFER_DESC cbDesc = {};
-            cbDesc.ByteWidth = sizeof(CONSTANTS);
-            cbDesc.Usage = D3D11_USAGE_DYNAMIC;
-            cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-            cbDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-            dev->CreateBuffer(&cbDesc, nullptr, &SHADERS.SHADERCB);
+        // Sampler
+        D3D11_SAMPLER_DESC sampDesc = {};
+        sampDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+        sampDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+        sampDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+        sampDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+        sampDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+        sampDesc.MinLOD = 0;
+        sampDesc.MaxLOD = D3D11_FLOAT32_MAX;
+        dev->CreateSamplerState(&sampDesc, &result.SHADERSampler);
 
-            // Intermediate texture
-            DXGI_SWAP_CHAIN_DESC scDesc = {};
-            swap->GetDesc(&scDesc);
+        // Constant buffer
+        D3D11_BUFFER_DESC cbDesc = {};
+        cbDesc.ByteWidth = sizeof(CONSTANTS);
+        cbDesc.Usage = D3D11_USAGE_DYNAMIC;
+        cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+        cbDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+        dev->CreateBuffer(&cbDesc, nullptr, &result.SHADERCB);
 
-            D3D11_TEXTURE2D_DESC texDesc = {};
-            texDesc.Width = scDesc.BufferDesc.Width;
-            texDesc.Height = scDesc.BufferDesc.Height;
-            texDesc.MipLevels = 1;
-            texDesc.ArraySize = 1;
-            texDesc.Format = scDesc.BufferDesc.Format;
-            texDesc.SampleDesc.Count = 1;
-            texDesc.Usage = D3D11_USAGE_DEFAULT;
-            texDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
+        // Intermediate texture
+        DXGI_SWAP_CHAIN_DESC scDesc = {};
+        swap->GetDesc(&scDesc);
 
-            dev->CreateTexture2D(&texDesc, nullptr, &SHADERS.SHADERTex);
-            dev->CreateShaderResourceView(SHADERS.SHADERTex, nullptr, &SHADERS.SHADERSRV);
-            dev->CreateRenderTargetView(SHADERS.SHADERTex, nullptr, &SHADERS.SHADERRTV);
+        D3D11_TEXTURE2D_DESC texDesc = {};
+        texDesc.Width = scDesc.BufferDesc.Width;
+        texDesc.Height = scDesc.BufferDesc.Height;
+        texDesc.MipLevels = 1;
+        texDesc.ArraySize = 1;
+        texDesc.Format = scDesc.BufferDesc.Format;
+        texDesc.SampleDesc.Count = 1;
+        texDesc.Usage = D3D11_USAGE_DEFAULT;
+        texDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
 
-            g_Shaders.push_back(SHADERS);
+        dev->CreateTexture2D(&texDesc, nullptr, &result.SHADERTex);
+        dev->CreateShaderResourceView(result.SHADERTex, nullptr, &result.SHADERSRV);
+        dev->CreateRenderTargetView(result.SHADERTex, nullptr, &result.SHADERRTV);
 
+        g_Shaders.push_back(result);
     }
 
   public:
     std::vector<D3D11Shaders> g_Shaders;
-
 };
 
 class DepthResource
@@ -358,9 +421,9 @@ namespace shaders
         void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
         {
             // Index 0 = Bright extract
-            m_shader.CreateShader<BrightConstants>(shaders::g_BloomBrightPS, shaders::g_FullscreenVS, dev, ctx, swap);
+            m_shader.CreateShader<BrightConstants>(shaders::g_BloomBrightPS, shaders::g_FullscreenVS, dev, swap);
             // Index 1 = Blur + Combine
-            m_shader.CreateShader<BlurConstants>(shaders::g_BloomBlurPS, shaders::g_FullscreenVS, dev, ctx, swap);
+            m_shader.CreateShader<BlurConstants>(shaders::g_BloomBlurPS, shaders::g_FullscreenVS, dev, swap);
         }
 
         void Update(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* pSwapChain, ID3D11RenderTargetView* renderTargetView)
@@ -459,7 +522,7 @@ namespace shaders
                 g_RetroPS,
                 g_FullscreenVS,
                 dev,
-                ctx,
+               
                 swap);
         }
 
@@ -630,7 +693,7 @@ namespace shaders
                 g_DeepDreamPS,
                 g_FullscreenVS,
                 dev,
-                ctx,
+                
                 swap);
         }
 
@@ -781,7 +844,7 @@ namespace shaders
                 g_PosterizePS,
                 g_FullscreenVS,
                 dev,
-                ctx,
+                
                 swap);
         }
 
@@ -921,7 +984,7 @@ namespace shaders
                 g_CRTPS,
                 g_FullscreenVS,
                 dev,
-                ctx,
+                
                 swap);
         }
 
@@ -1071,7 +1134,7 @@ namespace shaders
                 g_EdgeDetectionPS,
                 g_FullscreenVS,
                 dev,
-                ctx,
+                
                 swap);
         }
 
@@ -1221,7 +1284,7 @@ namespace shaders
                 g_LumaSharpenPS,
                 g_FullscreenVS,
                 dev,
-                ctx,
+                
                 swap);
         }
 
@@ -1411,7 +1474,7 @@ namespace shaders
                 g_RTGIPS,
                 g_FullscreenVS,
                 dev,
-                ctx,
+                
                 swap);
         }
 
@@ -1622,7 +1685,7 @@ namespace shaders
             m_shader.CreateShader<PPConstants>(
                 g_AsciiPS,
                 g_FullscreenVS,
-                dev, ctx, swap);
+                dev,  swap);
         }
 
         void Update(ID3D11DeviceContext* ctx, IDXGISwapChain* pSwapChain,
@@ -1733,7 +1796,7 @@ namespace shaders
                 g_AmbientLightPS,
                 g_FullscreenVS,
                 dev,
-                ctx,
+               
                 swap);
         }
 
@@ -1963,7 +2026,7 @@ namespace shaders
                 g_LSDPS,
                 g_FullscreenVS,
                 dev,
-                ctx,
+                
                 swap);
         }
 
@@ -2064,9 +2127,8 @@ namespace shaders
 
         Shader m_shader;
     };
-    namespace sky
-    {
-        class Galaxy1
+
+        class CustomSky
         {
           public:
             struct PPConstants
@@ -2075,240 +2137,343 @@ namespace shaders
                 float pad[3];
             };
 
-            void Init(ID3D11Device* dev,
-                      ID3D11DeviceContext* ctx,
-                      IDXGISwapChain* swap)
-            {
-                m_shader.CreateShader<PPConstants>(
-                    shaders::g_customskysnow,
-                    g_FullscreenVS,
-                    dev,
-                    ctx,
-                    swap);
-            }
-
-            void bind_constants(
-                ID3D11DeviceContext* ctx)
-            {
-                for (auto& shader : m_shader.g_Shaders)
-                {
-                    if (!shader.SHADERCB ||
-                        !shader.SHADERPS)
-                        continue;
-
-                    D3D11_MAPPED_SUBRESOURCE m{};
-                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
-                        continue;
-
-                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
-
-                    uintptr_t globalvars = GetGlobalVarsOffset();
-                    float& currentTime = *(float*)(globalvars + 0x30);
-
-                    cb->time = currentTime;
-
-                    ctx->Unmap(shader.SHADERCB, 0);
-                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
-                }
-            }
-
-            Shader m_shader;
-        };
-
-         class Galaxy2
-        {
-          public:
-            struct PPConstants
-            {
-                float time;
-                float pad[3];
-            };
-
-            void Init(ID3D11Device* dev,
-                      ID3D11DeviceContext* ctx,
-                      IDXGISwapChain* swap)
+            void Init(ID3D11Device* dev, IDXGISwapChain* swap) // CALL THIS ONCE IN THE PRESENT HOOK
             {
                 m_shader.CreateShader<PPConstants>(
                     shaders::g_customskygalaxy,
-                    g_FullscreenVS,
-                    dev,
-                    ctx,
-                    swap);
-            }
-
-            void bind_constants(
-                ID3D11DeviceContext* ctx)
-            {
-                for (auto& shader : m_shader.g_Shaders)
-                {
-                    if (!shader.SHADERCB ||
-                        !shader.SHADERPS)
-                        continue;
-
-                    D3D11_MAPPED_SUBRESOURCE m{};
-                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
-                        continue;
-
-                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
-
-                    uintptr_t globalvars = GetGlobalVarsOffset();
-                    float& currentTime = *(float*)(globalvars + 0x30);
-
-                    cb->time = currentTime;
-
-                    ctx->Unmap(shader.SHADERCB, 0);
-                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
-                }
-            }
-
-            Shader m_shader;
-        };
-        class Galaxy3
-        {
-          public:
-            struct PPConstants
-            {
-                float time;
-                float pad[3];
-            };
-
-            void Init(ID3D11Device* dev,
-                      ID3D11DeviceContext* ctx,
-                      IDXGISwapChain* swap)
-            {
-                m_shader.CreateShader<PPConstants>(
-                    shaders::g_customskyrelax,
-                    g_FullscreenVS,
-                    dev,
-                    ctx,
-                    swap);
-            }
-
-            void bind_constants(
-                ID3D11DeviceContext* ctx)
-            {
-                for (auto& shader : m_shader.g_Shaders)
-                {
-                    if (!shader.SHADERCB ||
-                        !shader.SHADERPS)
-                        continue;
-
-                    D3D11_MAPPED_SUBRESOURCE m{};
-                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
-                        continue;
-
-                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
-
-                    uintptr_t globalvars = GetGlobalVarsOffset();
-                    float& currentTime = *(float*)(globalvars + 0x30);
-
-                    cb->time = currentTime;
-
-                    ctx->Unmap(shader.SHADERCB, 0);
-                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
-                }
-            }
-
-            Shader m_shader;
-        };
-        class Hell
-        {
-          public:
-            struct PPConstants
-            {
-                float time;
-                float pad[3];
-            };
-
-            void Init(ID3D11Device* dev,
-                      ID3D11DeviceContext* ctx,
-                      IDXGISwapChain* swap)
-            {
+                    nullptr,
+                    dev, swap);
                 m_shader.CreateShader<PPConstants>(
                     shaders::g_customskyhell,
-                    g_FullscreenVS,
-                    dev,
-                    ctx,
-                    swap);
+                    nullptr,
+                    dev, swap);
+                m_shader.CreateShader<PPConstants>(
+                    shaders::g_customskysnow,
+                    nullptr,
+                    dev, swap);
+                // add more custom shaders if you want to
             }
 
             void bind_constants(
-                ID3D11DeviceContext* ctx)
+                ID3D11DeviceContext* ctx, D3D11Shaders& shader)
             {
-                for (auto& shader : m_shader.g_Shaders)
-                {
-                    if (!shader.SHADERCB ||
-                        !shader.SHADERPS)
-                        continue;
+                D3D11_MAPPED_SUBRESOURCE m{};
+                if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
+                    return;
 
-                    D3D11_MAPPED_SUBRESOURCE m{};
-                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
-                        continue;
+                auto* cb = reinterpret_cast<PPConstants*>(m.pData);
 
-                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
 
-                    uintptr_t globalvars = GetGlobalVarsOffset();
-                    float& currentTime = *(float*)(globalvars + 0x30);
+                float& currentTime = *(float*)(GetGlobalVarsOffset() + 0x30);
 
-                    cb->time = currentTime;
+                cb->time = currentTime;
 
-                    ctx->Unmap(shader.SHADERCB, 0);
-                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
-                }
+                ctx->Unmap(shader.SHADERCB, 0);
+                ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB); // i bind constant 6 for time because it's not used in the skybox/weapon slot
             }
 
             Shader m_shader;
         };
-        class RGB
+
+        class Lightmap_s4
         {
           public:
             struct PPConstants
             {
-                float time;
-                float pad[3];
             };
 
-            void Init(ID3D11Device* dev,
-                      ID3D11DeviceContext* ctx,
-                      IDXGISwapChain* swap)
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
             {
                 m_shader.CreateShader<PPConstants>(
-                    shaders::g_customskysaturn ,
-                    g_FullscreenVS,
+                    shaders::mapped_s4,
+                    nullptr,
                     dev,
-                    ctx,
                     swap);
-            }
-
-            void bind_constants(
-                ID3D11DeviceContext* ctx)
-            {
-                for (auto& shader : m_shader.g_Shaders)
-                {
-                    if (!shader.SHADERCB ||
-                        !shader.SHADERPS)
-                        continue;
-
-                    D3D11_MAPPED_SUBRESOURCE m{};
-                    if (FAILED(ctx->Map(shader.SHADERCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
-                        continue;
-
-                    auto* cb = reinterpret_cast<PPConstants*>(m.pData);
-
-                    uintptr_t globalvars = GetGlobalVarsOffset();
-                    float& currentTime = *(float*)(globalvars + 0x30);
-
-                    cb->time = currentTime;
-
-                    ctx->Unmap(shader.SHADERCB, 0);
-                    ctx->PSSetConstantBuffers(6, 1, &shader.SHADERCB);
-                }
             }
 
             Shader m_shader;
         };
-    }
+        class Lightmap_s3
+        {
+          public:
+            struct PPConstants
+            {
+            };
 
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::mapped_s3,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+        class Lightmap_s0
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::mapped_t_13_s0,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+        class Complex_t14
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::complex_t_14_s5,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Complex_t19
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::complex_t_19_s4,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Complex_t21
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::complex_t_21_s4,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Complex_t20
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::complex_t_20_s4,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Complex_t22
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::complex_t_22_s4,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Complex_t23
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::complex_t_23_s4,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Complex_t24
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::complex_t_24_s4,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Complex_t15
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::complex_t_15_s1,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Complex_t13
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::complex_t_13_s0,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+        class Simple_t14
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::simple_t14_s5,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Simple_t16
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::simple_t16_s5,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+
+        class Simple_t17
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::simple_t17_s5,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+        class Foliage_t14
+        {
+          public:
+            struct PPConstants
+            {
+            };
+
+            void Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, IDXGISwapChain* swap)
+            {
+                m_shader.CreateShader<PPConstants>(
+                    shaders::foliage_t14_s5,
+                    nullptr,
+                    dev,
+                    swap);
+            }
+
+            Shader m_shader;
+        };
+        inline Foliage_t14 foliage14;
     inline shaders::Retro retroshader;
     inline shaders::Bloom bloomshader;
     inline shaders::DeepDream deepdreamshader;
@@ -2320,9 +2485,20 @@ namespace shaders
     inline shaders::Ascii asciishader;
     inline shaders::AmbientLight ambientlightshader;
     inline shaders::LSD lsdshader;
-    inline shaders::sky::Galaxy1 galaxy1;
-    inline shaders::sky::Galaxy2 galaxy2;
-    inline shaders::sky::Galaxy3 galaxy3;
-    inline shaders::sky::Hell hell;
-    inline shaders::sky::RGB RGB;
+    inline shaders::CustomSky customsky;
+    inline shaders::Lightmap_s3 lights3;
+    inline shaders::Lightmap_s4 lights4;
+    inline shaders::Lightmap_s4 lights0;
+    inline shaders::Complex_t14 complex14;
+    inline shaders::Complex_t19 complex19;
+    inline shaders::Complex_t21 complex21;
+    inline shaders::Complex_t20 complex20;
+    inline shaders::Complex_t22 complex22;
+    inline shaders::Complex_t23 complex23;
+    inline shaders::Complex_t24 complex24;
+    inline shaders::Complex_t15 complex15;
+    inline shaders::Complex_t13 complex13;
+    inline Simple_t14 simple14;
+    inline Simple_t16 simple16;
+    inline Simple_t17 simple17;
 }

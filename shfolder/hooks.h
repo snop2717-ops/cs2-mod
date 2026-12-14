@@ -36,6 +36,30 @@ namespace hooks
     inline __int64(__fastcall* DrawScope)(__int64 a1, void* a2);
     __int64 __fastcall hkDrawScope(__int64 a1, void* a2);
 
+    inline uint64_t(__fastcall* ThreadNanoSleep)(uint32_t ns);
+    inline uint64_t __fastcall hkThreadNanoSleep(uint32_t ns)
+    {
+        if (config::gameplay::fpx_max_fix)
+        {
+            thread_local HANDLE timer = CreateWaitableTimerExW(0, 0, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+            if (ns < 1'000'000 || !timer)
+                return ThreadNanoSleep(ns);
+
+            LARGE_INTEGER f, t0, t1, due{ .QuadPart = -int64_t(ns - 500'000) / 100 };
+            QueryPerformanceCounter(&t0);
+            SetWaitableTimer(timer, &due, 0, 0, 0, 0);
+            WaitForSingleObject(timer, INFINITE);
+            QueryPerformanceCounter(&t1);
+            QueryPerformanceFrequency(&f);
+
+            uint64_t slept = (t1.QuadPart - t0.QuadPart) * 1'000'000'000 / f.QuadPart;
+
+            return slept < ns ? slept + ThreadNanoSleep(ns - slept) : slept;
+        }
+
+        return ThreadNanoSleep(ns);
+    }
+
     inline __int64(__fastcall* Precache)(__int64* a1, __int64 a2, const char* a3);
     inline __int64 __fastcall hkPrecache(__int64* a1, __int64 a2, const char* a3)
     {
@@ -47,6 +71,7 @@ namespace hooks
         static bool init = false;
         if (!init)
         {
+            DumpAllSchemaOffsets((CSchemaSystem*)cs2_sdk::offsets::interfaces::g_schema);
             runtime_cs2_dumper::init();
             init = true; 
         }
@@ -80,14 +105,6 @@ namespace hooks
 
         return result;
     }
-   
-    inline __int64(__fastcall* InitNetvar)(__int64 a1, char* a2, void* a3, const char* a4, int a5, int a6);
-    inline __int64 __fastcall hkInitNetvar(__int64 a1, char* a2, void* a3, const char* a4, int a5, int a6)
-    {
-        std::println("{}", a2);
-        return InitNetvar(a1, a2, a3, a4, a5, a6);
-    }
-
 
     inline uint32_t(__fastcall* create_ps)(shader_object* shader, const uint8_t* code, int32_t size);
     static uint32_t hk_create_ps(shader_object* shader, const uint8_t* code, int32_t size);
@@ -219,15 +236,8 @@ namespace hooks
 
         return config::gameplay::updateworld ? UpdateWorld(a1, a2) : 0;
     }
-    inline __int64(__fastcall* playsound)(const char* a1, __int64 a2);
-    inline __int64 __fastcall hkplaysound(const char* a1, __int64 a2)
-    {
-        std::println("{}", a1);
-        return playsound(a1, a2);
-    }
 
     inline void(__fastcall* PostDataUpdate)(__int64 a1, unsigned int a2);
-
     inline void __fastcall hkPostDataUpdate(__int64 a1, unsigned int a2)
     {
         PostDataUpdate(a1, a2);
