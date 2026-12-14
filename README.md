@@ -5,8 +5,7 @@ How to build:
 1. Close steam
 2. Press build
 
-How to install:
-2. Rename project dir if steam folder is in different directory
+How to install: Rename/replace project build dir if steam folder is in different directory
 1. Close steam
 2. Create steam.cfg file in steam folder put inside the cfg "BootStrapperInhibitAll=Enable" (this removes steam dll checking/update validation)
 3. Rename GameOverlayRenderer64.dll to GameOverlayRenderer64_original.dll (in steam folder)
