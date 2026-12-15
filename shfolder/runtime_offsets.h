@@ -16,6 +16,7 @@ namespace runtime_cs2_dumper
         inline uintptr_t m_bNeedToReApplyGloves = 0;
         inline uintptr_t m_EconGloves = 0;
         inline uintptr_t m_bIsScoped = 0;
+        inline uintptr_t m_flViewmodelFOV = 0;
     }
     namespace C_BasePlayerPawn
     {
@@ -124,6 +125,7 @@ namespace runtime_cs2_dumper
         C_CSPlayerPawn::m_bNeedToReApplyGloves = GetOffset("client.dll", "C_CSPlayerPawn", "m_bNeedToReApplyGloves");
         C_CSPlayerPawn::m_EconGloves = GetOffset("client.dll", "C_CSPlayerPawn", "m_EconGloves");
         C_CSPlayerPawn::m_bIsScoped = GetOffset("client.dll", "C_CSPlayerPawn", "m_bIsScoped");
+        C_CSPlayerPawn::m_flViewmodelFOV = GetOffset("client.dll", "C_CSPlayerPawn", "m_flViewmodelFOV");
         CPlayer_WeaponServices::m_hMyWeapons = GetOffset("client.dll", "CPlayer_WeaponServices", "m_hMyWeapons");
         CPlayer_WeaponServices::m_hActiveWeapon = GetOffset("client.dll", "CPlayer_WeaponServices", "m_hActiveWeapon");
 

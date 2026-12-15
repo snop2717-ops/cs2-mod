@@ -48,10 +48,10 @@ std::unordered_map<WeaponID, IronSightData> ironsightweapons = {
 
 void __fastcall hooks::hkGetViewModelOffset(
     __int64 a1,
-    float* viewmodelFov,
-    Vector* viewmodelOffsets)
+    Vector* viewmodelOffsets,
+    float* viewmodelFov)
 {
-    GetViewModelOffset(a1, viewmodelFov, viewmodelOffsets);
+    GetViewModelOffset(a1, viewmodelOffsets, viewmodelFov);
 
     uintptr_t localPawn = GetLocalPlayerPawn();
 

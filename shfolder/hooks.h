@@ -27,8 +27,11 @@ namespace hooks
     inline bool(__fastcall* CalcViewModel)(__int64 a1, Vector* position, Vector* rotation);
     bool __fastcall hkCalcViewModel(__int64 a1, Vector* position, Vector* rotation);
 
-    inline void(__fastcall* GetViewModelOffset)(__int64 a1, float* viewmodelFov, Vector* viewmodelOffsets);
-    void __fastcall hkGetViewModelOffset(__int64 a1, float* viewmodelFov, Vector* viewmodelOffsets);
+    inline void(__fastcall* GetViewModelOffset)(__int64 a1, Vector* viewmodelOffsets,
+                                                float* viewmodelFov);
+    
+    void __fastcall hkGetViewModelOffset(__int64 a1, Vector* viewmodelOffsets,
+                                         float* viewmodelFov);
 
     inline void(__fastcall* CalcSniperSens)(__int64 a1);
     void __fastcall hkCalcSniperSens(__int64 a1);

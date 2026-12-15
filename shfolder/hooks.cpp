@@ -22,10 +22,11 @@ void hooks::load()
 
     void** clientvtable = *(void***)cs2_sdk::offsets::interfaces::g_client;
 
-    //static auto GetViewModelOffsetHook = safetyhook::create_inline(
-      //  (void*)FindSignature("client.dll", signatures::GetViewModelOffsets),
-       // (void*)hkGetViewModelOffset);
-    //GetViewModelOffset = GetViewModelOffsetHook.original<void(__fastcall*)(__int64, float*, Vector*)>();
+    static auto GetViewModelOffsetHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::GetViewModelOffsets),
+        (void*)hkGetViewModelOffset);
+    GetViewModelOffset = GetViewModelOffsetHook.original<void(__fastcall*)(__int64, Vector* viewmodelOffsets,
+                                                                           float* viewmodelFov)>();
 
     static auto CalcSniperSensHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::CalcSniperSens),
