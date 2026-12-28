@@ -1,24 +1,49 @@
 #include "pch.h"
 
-void bobhookx(safetyhook::Context& ctx)
+void bobhookangularX(safetyhook::Context& ctx)
 {
     ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_x;
 }
-void bobhooky(safetyhook::Context& ctx)
+void bobhookangularY(safetyhook::Context& ctx)
 {
     ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_y;
 }
 
-void bobhookz(safetyhook::Context& ctx)
+void bobhookangularZ(safetyhook::Context& ctx)
 {
     ctx.xmm0.f32[0] *= config::gameplay::viewmodel::scale_bob_z;
 }
 
+Vector oldAngles;
+void recoilhook1(safetyhook::Context& ctx)
+{
+    oldAngles.x = (*(Vector*)(ctx.rsi)).x;
+    oldAngles.y = (*(Vector*)(ctx.rsi)).y;
+    oldAngles.z = (*(Vector*)(ctx.rsi)).z;
+}
+void recoilhook2(safetyhook::Context& ctx)
+{
+    if (!config::gameplay::viewmodel::recoil)
+    {
+        (*(Vector*)(ctx.rsi)).x = oldAngles.x;
+        (*(Vector*)(ctx.rsi)).y = oldAngles.y;
+        (*(Vector*)(ctx.rsi)).z = oldAngles.z;
+    }
+}
+
+void cameragrenaderemoval(safetyhook::Context& ctx)
+{
+    ctx.rax = 0;
+}
+
 void hooks::load()
 {
-    static auto bobhook1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob1), bobhookx);
-    static auto bobhook3 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob2), bobhooky);
-    static auto bobhook2 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob3), bobhookz);
+    static auto bobhook1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob1), bobhookangularX);
+    static auto bobhook3 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob2), bobhookangularY);
+    static auto bobhook2 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob3), bobhookangularZ);
+    static auto recoil1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::recoil1), recoilhook1);
+    static auto recoil2 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::recoil2), recoilhook2);
+    static auto cameragrenaderemovalhook = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::cameragrenaderemoval), cameragrenaderemoval);
 
     void** clientvtable = *(void***)cs2_sdk::offsets::interfaces::g_client;
 
@@ -139,11 +164,33 @@ void hooks::load()
         (void*)FindSignature("soundsystem.dll", signatures::Playsound),
         (void*)hkPlaysound);
     Playsound = PlaysoundHook.original<void(__fastcall*)(const char*)>();
-
+    
+    static auto GetSfxHook = safetyhook::create_inline(
+        (void*)FindSignature("soundsystem.dll", signatures::GetSfx),
+        (void*)hkGetSfx);
+    GetSfx = GetSfxHook.original<void* (__fastcall*)(__int64 a1, const char* a2, __int64 a3, unsigned __int8 a4)>();
+    
     static auto CreateDecalHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::CreateDecal),
         (void*)hkCreateDecal);
     CreateDecal = CreateDecalHook.original<__int64(__fastcall*)(__int64, __int64)>();
+
+    static auto CameraGrenade1Hook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::CameraGrenade1),
+        (void*)hkCameraGrenade1);
+    CameraGrenade1 = CameraGrenade1Hook.original<void(__fastcall*)(__int64 a1)>();
+
+    static auto TrajLineHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::TrajLine),
+        (void*)hkTrajLine);
+    TrajLine = TrajLineHook.original<__int64(__fastcall*)(__int64 a1, unsigned __int64* a2)>();
+
+
+
+    static auto TrajHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::Traj),
+        (void*)hkTraj);
+    Traj = TrajHook.original<void(__fastcall*)(__int64 a1, __int64 a2, __int64 a3)>();
 
     static auto PhysicsSolveHook = safetyhook::create_inline(
         (void*)FindSignature("vphysics2.dll", signatures::PhysicsSolve),
@@ -236,18 +283,32 @@ void hooks::load()
         (void*)hkSwitchToRightHand);
     SwitchToRightHand = SwitchToRightHandHook.original<__int64(__fastcall*)()>();
 
-
-    static auto PrecacheHook = safetyhook::create_inline(
-        (void*)FindSignature("resourcesystem.dll", signatures::Precache),
-        (void*)hkPrecache);
-    Precache = PrecacheHook.original<__int64(__fastcall*)(__int64*, __int64, const char*)>();
-
-    static auto CBufferString_InsertHook = safetyhook::create_inline(
+static auto CBufferString_InsertHook = safetyhook::create_inline(
         (void*)GetProcAddress(
             GetModuleHandleW(L"tier0.dll"),
-            "?Insert@ThreadNanoSleep@@QEAAPEBDHPEBDH_N@Z"),
+            "?Insert@CBufferString@@QEAAPEBDHPEBDH_N@Z"),
         (void*)hkCBufferString_Insert);
     CBufferString_Insert = CBufferString_InsertHook.original<__int64*(__fastcall*)(__int64*, int, const char*, int, bool)>();
+
+    static auto CBufferString_SetExtensionHook = safetyhook::create_inline(
+        (void*)GetProcAddress(
+            GetModuleHandleW(L"tier0.dll"),
+            "?SetExtension@CBufferString@@QEAAPEBDPEBD_N@Z"),
+        (void*)hkCBufferString_SetExtension);
+    CBufferString_SetExtension = CBufferString_SetExtensionHook.original<__int64*(__fastcall*)(__int64*, const char*, bool)>();
+
+    static auto CBufferString_PurgeHook = safetyhook::create_inline(
+        (void*)GetProcAddress(
+            GetModuleHandleW(L"tier0.dll"),
+            "?Purge@CBufferString@@QEAAXH@Z"),
+        (void*)hkCBufferString_Purge);
+    CBufferString_Purge = CBufferString_PurgeHook.original<void(__fastcall*)(__int64*, int)>();
+
+        static auto CrosshairHk = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::Crosshair),
+        (void*)Crosshairhook);
+    Crosshair = CrosshairHk.original<double(__fastcall*)(__int64 a1)>();
+
 
         static auto ThreadNanoSleepHook = safetyhook::create_inline(
         (void*)GetProcAddress(

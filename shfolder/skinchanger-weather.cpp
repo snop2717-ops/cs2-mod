@@ -9,19 +9,6 @@ void LoadPlayerModel(uintptr_t& player)
 
         if (fnv1a_64(playerModelName) != string_hashes::kAgents[config::gameplay::currentagent])
         {
-            CBufferString custommodel;
-
-            hooks::CBufferString_Insert(
-                (__int64*)&custommodel,
-                0,
-                kAgents[config::gameplay::currentagent],
-                -1,
-                false);
-            hooks::Precache(
-                (__int64*)cs2_sdk::offsets::interfaces::g_resource,
-                (__int64)&custommodel,
-                "");
-
             hooks::SetModel(player, kAgents[config::gameplay::currentagent]);
         }
     }
@@ -42,7 +29,6 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
     __try
     { 
         bool& isRoundStart = IsRoundStart();
-
         if (isRoundStart && !wasRoundStart)
         {
             UpdateAllSounds();
@@ -50,6 +36,7 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
         }
         if (isRoundStart)
         {
+            hooks::trajs.clear();
             UpdateEntities();
         }
         
@@ -66,7 +53,6 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
         {
             return FrameStageNotify(thisptr, stage);
         }
-
         if (stage == 6)
         {
             __int64& ParticleManager = hooks::GetParticleManager();
@@ -247,7 +233,7 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
 
                 *(int32_t*)(a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
                 *(int32_t*)(a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
-
+                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
                 if (currentweapon.stattrack)
                 {
                     *(int*)((uintptr_t)a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackStatTrak) = currentweapon.seed;
@@ -268,45 +254,6 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
     }
 }
 
-void DoRain(uintptr_t& player, __int64& ParticleManager)
-{
-    if (initrain < config::graphics::rain_amount)
-    {
-        unsigned int particleindex;
-        CBufferString custommodel;
-
-        hooks::CBufferString_Insert(
-            (__int64*)&custommodel,
-            0,
-            config::graphics::weathers[config::graphics::weather],
-            -1,
-            false);
-        hooks::Precache(
-            (__int64*)cs2_sdk::offsets::interfaces::g_resource,
-            (__int64)&custommodel,
-            "");
-
-        hooks::CreateParticleEffect(ParticleManager, &particleindex, config::graphics::weathers[config::graphics::weather], 2, 0ll, 0ll, 0ll, 0);
-        particleindexes.push_back(particleindex);
-    }
-
-    Vector& playerpos = *(Vector*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_vOldOrigin);
-    for (auto& index : particleindexes)
-        hooks::SetParticleControlPoint(ParticleManager, index, 0, (__int64)&playerpos, 0);
-
-    initrain++;
-}
-
-void ClearRain(__int64& ParticleManager)
-{
-    for (auto& index : particleindexes)
-        hooks::RemoveParticle(ParticleManager, index, true, 0);
-
-    particleindexes.clear();
-    initrain = 0;
-    ChangedRain = false;
-}
-
 void UpdateSkins(uintptr_t& player)
 {
     for (auto& meshWeapon : pendingMeshWeapons)
@@ -321,6 +268,32 @@ void UpdateSkins(uintptr_t& player)
     }
     pendingMeshWeapons.clear();
 }
+
+void DoRain(uintptr_t& player, __int64& ParticleManager)
+{
+    if (initrain < config::graphics::rain_amount)
+    {
+        unsigned int particleindex;
+        hooks::CreateParticleEffect(ParticleManager, &particleindex, config::graphics::weathers[config::graphics::weather], 2, 0ll, 0ll, 0ll, 0);
+        particleindexes.push_back(particleindex);
+    }
+
+    Vector& playerpos = *(Vector*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_vOldOrigin);
+    for (auto& index : particleindexes)
+        hooks::SetParticleControlPoint(ParticleManager, index, 0, (__int64)&playerpos, 0);
+
+    initrain++;
+}
+void ClearRain(__int64& ParticleManager)
+{
+    for (auto& index : particleindexes)
+        hooks::RemoveParticle(ParticleManager, index, true, 0);
+
+    particleindexes.clear();
+    initrain = 0;
+    ChangedRain = false;
+}
+
 void UpdateGloves(uintptr_t& player)
 {
     uintptr_t econ = player + runtime_cs2_dumper::C_CSPlayerPawn::m_EconGloves;
@@ -336,10 +309,11 @@ void UpdateGloves(uintptr_t& player)
         *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
        *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
         *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
-        *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
+        *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
+        *(bool*)(player + runtime_cs2_dumper::C_CSPlayerPawn::m_bNeedToReApplyGloves) = true;
 
         *(cs2_sdk::WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex) = glove.itemDef;
+
         hooks::SetBodyGroup(player, 0, 1);
-        *(bool*)(player + runtime_cs2_dumper::C_CSPlayerPawn::m_bNeedToReApplyGloves) = true;
     }
 }

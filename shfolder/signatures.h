@@ -10,9 +10,13 @@ namespace signatures
     inline const char* Precache = "40 53 55 57 48 81 EC 80 00 00 00 48 8B 01 49 8B E8 48 8B FA";
 
     // CLIENT.DLL
+    inline const char* Crosshair = "40 53 48 83 EC ? ? ? ? ? ? 48 8B D9 BA";
     inline const char* bob1 = "F3 0F 59 05 ? ? ? ? F3 0F 10 0E";
     inline const char* bob2 = "F3 0F 59 05 ? ? ? ? F3 0F 10 56";
     inline const char* bob3 = "F3 41 0F 59 C3 F3 0F 58 46";
+    inline const char* cameragrenaderemoval = "48 85 C0 0F 84 ? ? ? ? 48 8B 0D ? ? ? ? 44 8B F6";
+    inline const char* recoil1 = "E8 ? ? ? ? 49 8B 8E ? ? ? ? E8 ? ? ? ? 44 0F 28 AC 24";
+    inline const char* recoil2 = "E8 ? ? ? ? 44 0F 28 AC 24 ? ? ? ? 44 0F 28 84 24";
     inline const char* sniperstencil = "EB ? 49 8B C5 4C 8D 46";
     inline const char* DrawLegs = "4C 8B DC 55 53 56 57 41 57";
     inline const char* RenderStencil = "45 85 C9 0F 84 ? ? ? ? 4C 8B DC";
@@ -21,6 +25,7 @@ namespace signatures
     inline const char* RenderPostProcess = "48 8B C4 48 89 48 ? 55 56 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 80 BA";
     inline const char* UpdateSkyBox = "48 89 5C 24 ? 57 48 83 EC ? 48 8B F9 E8 ? ? ? ? 48 8B 47";
     inline const char* DemoEnd = "40 55 41 56 41 57 48 81 EC ? ? ? ? 48 8D 6C 24 ? 48 89 9D";
+    inline const char* EmitSound = "4C 8B DC 4D 89 43 18 55 53 41 54 41 56 41 57 49";
     inline const char* DemoStart = "48 8B C4 4C 89 48 ? 55 53";
     inline const char* UpdateWorld = "48 89 5C 24 ? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ? 48 8D 05 ? ? ? ? 48 C7 45";
     inline const char* PostDataUpdate = "48 8B C4 48 89 58 ? 48 89 70 ? 57 48 83 EC ? 33 F6 8B FA";
@@ -51,15 +56,20 @@ namespace signatures
     inline const char* GetParticleManager = "48 8B 05 ? ? ? ? C3 ? ? ? ? ? ? ? ? 48 89 5C 24 ? 57 B8";
     inline const char* GetModelPath = "48 89 5C 24 ? 57 48 83 EC ? 48 8B 41 ? 48 8B DA 33 FF ? ? ? 48 85 D2 74 ? 48 8B 40 ? 4C 63 05 ? ? ? ? 48 8B 88 ? ? ? ? ? ? ? ? ? B9 ? ? ? ? 66 3B C1 74 ? ? ? ? ? EB ? 48 8B CF 48 85 C9 74 ? 48 8B 49 ? ? ? ? FF 50 ? 48 85 C0 74 ? ? ? ? 48 8B B8";
     inline const char* CanViewModelRain = "40 53 48 83 EC ? 48 8B D9 E8 ? ? ? ? 48 8B 8B ? ? ? ? E8";
-
+    inline const char* TraceShape = "48 89 54 24 ? 48 89 4C 24 ? 55 53 56 57 41 54 41 56 41 57 48 8D AC 24 ? ? ? ? B8";
+    inline const char* GrenadeView = "48 8B C4 55 53 56 41 56 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 44 0F 29 48";
+    inline const char* CameraGrenade1 = "40 53 48 83 EC ? 48 8B D9 E8 ? ? ? ? 48 85 C0 0F 84 ? ? ? ? 80 BB ? ? ? ? 00 48 89 7C 24";
     inline const char* CreateDecal = "48 8B C4 48 89 58 ? 48 89 48 ? 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 0F 29 70 ? 4C 8D 45";
     inline const char* GetItemLoadout = "40 55 48 83 EC ? 49 63 E8";
     inline const char* viewmodelshadow = "4C 89 44 24 ? 48 89 54 24 ? 48 89 4C 24 ? 55 41 55";
+    inline const char* Traj = "48 8B C4 48 89 50 ? 55 53 56 57 48 8D 68";
+    inline const char* TrajLine = "48 89 5C 24 ? 57 48 83 EC ? 83 B9 ? ? ? ? 00 48 8B FA 48 8B D9 75";
     // PARTICLES.DLL
     inline const char* InitParticles = "44 89 44 24 ? 89 54 24 ? 55 53";
 
     // SOUNDSYSTEM.DLL
     inline const char* Playsound = "48 89 5C 24 ? 48 89 74 24 ? 48 89 7C 24 ? 55 48 8D 6C 24 ? 48 81 EC ? ? ? ? 33 F6 C7 45 ? ? ? ? ? 4C 8B C1";
+    inline const char* GetSfx = "48 8B C4 44 88 48";
     inline const char* GetConvar3 = "4C 8B 49 ? 49 8B 49 ? 4D 8D 41";
     inline const char* setsndmixer = "48 85 C9 0F 84 ? ? ? ? 56 57";
     inline const char* StopAllSounds = "41 56 48 83 EC ? 48 89 5C 24 ? 48 89 7C 24";

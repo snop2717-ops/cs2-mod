@@ -707,72 +707,7 @@ float4 main(PSInput input) : SV_TARGET
     );
 }
 )";
-    inline const char* g_MotionBlurPS = R"(
-    Texture2D SceneTexture : register(t0);
-    SamplerState SceneSampler : register(s0);
 
-    cbuffer Constants : register(b0)
-    {
-        float  strength;
-        float  motionAmount;
-        float2 direction;
-        float2 resolution;
-    };
-
-    float3 ToLinear(float3 c)
-    {
-        return pow(saturate(c), 2.2);
-    }
-    float3 ToGamma(float3 c)
-    {
-        return pow(saturate(c), 1.0 / 2.2);
-    }
-
-    float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET
-    {
-        float3 centerSample = SceneTexture.Sample(SceneSampler, uv).rgb;
-
-        if (motionAmount < 0.02)
-            return float4(centerSample, 1.0);
-
-        float2 texel = 1.0 / resolution;
-
-        // Resolution-independent max blur length (fraction of screen height)
-        float maxBlurPixels = resolution.y * 0.035; // ~3.5% of screen height at full strength
-        float2 dir = direction * motionAmount * strength;
-        float2 blurVec = dir * maxBlurPixels * texel;
-
-        const int samples = 10; // one-sided count; total taps = 2*samples+1
-
-        float3 result = 0.0;
-        float totalWeight = 0.0;
-
-        [unroll]
-        for (int i = -samples; i <= samples; ++i)
-        {
-            float t = (float)i / (float)samples;
-            float weight = exp(-t * t * 3.2);
-
-            float2 sampleUV = uv + blurVec * t;
-
-            // Guard against sampling off-screen (avoids edge smear artifacts)
-            float2 clampedUV = saturate(sampleUV);
-            float edgeAtten = 1.0 - saturate(dot(abs(sampleUV - clampedUV), 1.0) * 40.0);
-
-            float3 c = ToLinear(SceneTexture.Sample(SceneSampler, clampedUV).rgb);
-
-            result += c * weight * edgeAtten;
-            totalWeight += weight * edgeAtten;
-        }
-
-        result = (totalWeight > 0.0001) ? result / totalWeight : ToLinear(centerSample);
-        result = ToGamma(result);
-
-        result = lerp(centerSample, result, saturate(motionAmount * 1.3));
-
-        return float4(result, 1.0);
-    }
-)";
     inline const char* g_BloomBrightPS = R"(
         Texture2D SceneTexture : register(t0);
         SamplerState SceneSampler : register(s0);
@@ -3841,6 +3776,295 @@ float4 main(PSInput input) : SV_TARGET
         saturate(result),
         1.0
     );
+}
+)";
+    inline const char* rcas = R"(
+#define A_GPU 1
+#define A_HLSL 1
+#define FSR_RCAS_F 1
+
+#include "ffx_a.h"
+
+Texture2D<float4> InputTexture : register(t0);
+
+cbuffer RCASConstants : register(b0)
+{
+    uint4 RcasCon;
+};
+
+AF4 FsrRcasLoadF(ASU2 p)
+{
+    return InputTexture.Load(int3(p, 0));
+}
+
+void FsrRcasInputF(
+    inout AF1 r,
+    inout AF1 g,
+    inout AF1 b)
+{
+}
+
+#include "ffx_fsr1.h"
+
+float4 main(float4 position : SV_Position) : SV_Target
+{
+    uint2 pixel = uint2(position.xy);
+
+    float3 color;
+
+    FsrRcasF(
+        color.r,
+        color.g,
+        color.b,
+        pixel,
+        RcasCon
+    );
+
+    return float4(color, 1.0);
+}
+)";
+    inline const char* g_TemperaturePS = R"(
+Texture2D SceneTexture : register(t0);
+SamplerState SceneSampler : register(s0);
+
+cbuffer Constants : register(b0)
+{
+    float temperature;   // -1.0 = cold (blue), 0.0 = neutral, +1.0 = warm (orange)
+    float strength;      // overall effect strength 0..1 (usually keep at 1.0)
+    float preserveLuma;  // 0 = pure filter, 1 = try to keep original brightness
+    float pad0;
+};
+
+struct PSInput
+{
+    float4 pos : SV_POSITION;
+    float2 uv  : TEXCOORD0;
+};
+
+float Luma(float3 c)
+{
+    return dot(c, float3(0.2126, 0.7152, 0.0722));
+}
+
+float4 main(PSInput input) : SV_TARGET
+{
+    float3 color = SceneTexture.Sample(SceneSampler, input.uv).rgb;
+
+    // Soft clamp the control so extreme values still look natural
+    float t = saturate(temperature * 0.5 + 0.5);   // map -1..1 → 0..1
+    t = smoothstep(0.0, 1.0, t);
+
+    // Classic warm / cold filters
+    // Warm  → boost red/orange, slightly reduce blue
+    // Cold  → boost blue/cyan, slightly reduce red
+    float3 warmFilter = float3(1.08, 0.97, 0.82);   // soft orange
+    float3 coldFilter = float3(0.82, 0.95, 1.12);   // soft blue
+
+    float3 filter = lerp(coldFilter, warmFilter, t);
+
+    // Apply filter
+    float3 filtered = color * filter;
+
+    // Optional luminance preservation (prevents the image from getting too dark/bright)
+    float originalLuma = Luma(color);
+    float filteredLuma = Luma(filtered);
+    filtered *= (originalLuma + 1e-5) / (filteredLuma + 1e-5);
+
+    // Mix between original and filtered based on strength
+    float3 result = lerp(color, filtered, saturate(strength));
+
+    // Final mild luminance restore if requested
+    result = lerp(result, result * (originalLuma / (Luma(result) + 1e-5)), preserveLuma);
+
+    return float4(saturate(result), 1.0);
+}
+)";
+    inline const char* g_MotionBlurPS = R"(
+Texture2D CurrentFrame  : register(t0);
+Texture2D PreviousFrame : register(t1);
+SamplerState LinearSampler : register(s0);
+
+cbuffer Constants : register(b0)
+{
+    float resolutionX;
+    float resolutionY;
+    float intensity;      // overall strength 0..1
+    float threshold;      // how much change is needed to blur (0.01 - 0.06)
+
+    float softFalloff;    // higher = softer transition
+    float samples;        // 4..16 recommended
+    float pad0;
+    float pad1;
+};
+
+struct PSInput
+{
+    float4 pos : SV_POSITION;
+    float2 uv  : TEXCOORD0;
+};
+
+float4 main(PSInput input) : SV_TARGET
+{
+    float2 uv = input.uv;
+    float2 texel = 1.0 / float2(resolutionX, resolutionY);
+
+    float3 current  = CurrentFrame.Sample(LinearSampler, uv).rgb;
+    float3 previous = PreviousFrame.Sample(LinearSampler, uv).rgb;
+
+    // -------------------------------------------------
+    // Pixel difference
+    // -------------------------------------------------
+    float3 delta = abs(current - previous);
+    float  diff  = max(delta.r, max(delta.g, delta.b));
+
+    // Only blur pixels that moved enough
+    float blurMask = smoothstep(threshold, threshold + softFalloff, diff);
+    blurMask *= intensity;
+
+    // Early out if almost nothing changed
+    if (blurMask < 0.001)
+        return float4(current, 1.0);
+
+    // -------------------------------------------------
+    // Simple directional blur along the change vector
+    // -------------------------------------------------
+    float2 motionDir = float2(delta.r - delta.b, delta.g - delta.b); // rough direction
+    float  len = length(motionDir);
+
+    if (len > 0.0001)
+        motionDir /= len;
+    else
+        motionDir = float2(1.0, 0.0);
+
+    // Scale by how much it changed + intensity
+    float2 offsetStep = motionDir * blurMask * 0.008 * (resolutionY / 1080.0);
+
+    int sampleCount = clamp((int)samples, 3, 16);
+
+    float3 color = current;
+    float totalWeight = 1.0;
+
+    [loop]
+    for (int i = 1; i <= sampleCount; ++i)
+    {
+        float t = (float)i / (float)sampleCount;
+        float weight = 1.0 - t;               // triangular falloff
+
+        float2 sampleUV = saturate(uv + offsetStep * (float)i);
+
+        float3 sampleColor = CurrentFrame.Sample(LinearSampler, sampleUV).rgb;
+
+        color += sampleColor * weight;
+        totalWeight += weight;
+    }
+
+    color /= totalWeight;
+
+    // Mix only the moving parts
+    float3 result = lerp(current, color, blurMask);
+
+    return float4(saturate(result), 1.0);
+}
+)";
+    inline const char* extrapolationShader = R"(
+Texture2D CurrentFrame  : register(t0);
+Texture2D PreviousFrame : register(t1);
+SamplerState LinearSampler : register(s0);
+
+cbuffer ExtrapolationSettings : register(b0)
+{
+    float2 texelSize;
+    float  strength;
+    float  threshold;
+};
+
+float Luma(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+
+static const float2 kTaps[5] = {
+    float2(0, 0), float2(-2, 0), float2(2, 0), float2(0, -2), float2(0, 2)
+};
+
+float PatchCost(float curL[5], float2 uv, float2 offPx)
+{
+    float c = 0;
+    [unroll]
+    for (int i = 0; i < 5; ++i)
+    {
+        float2 p = uv + (offPx + kTaps[i]) * texelSize;
+        c += abs(curL[i] - Luma(PreviousFrame.SampleLevel(LinearSampler, p, 0).rgb));
+    }
+    return c * 0.2 + length(offPx) * 0.002;   // small bias toward zero motion
+}
+
+float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET
+{
+    float3 current = CurrentFrame.SampleLevel(LinearSampler, uv, 0).rgb;
+
+    // Cache current-frame patch luma once
+    float curL[5];
+    [unroll]
+    for (int t = 0; t < 5; ++t)
+        curL[t] = Luma(CurrentFrame.SampleLevel(LinearSampler, uv + kTaps[t] * texelSize, 0).rgb);
+
+    // ---- Coarse search (step 2) ----
+    float2 best = 0; float bestC = 1e6;
+    [loop]
+    for (int y = -6; y <= 6; y += 2)
+        [loop]
+        for (int x = -6; x <= 6; x += 2)
+        {
+            float c = PatchCost(curL, uv, float2(x, y));
+            if (c < bestC) { bestC = c; best = float2(x, y); }
+        }
+
+    // ---- Integer refine ----
+    float2 center = best;
+    [unroll]
+    for (int ry = -1; ry <= 1; ++ry)
+        [unroll]
+        for (int rx = -1; rx <= 1; ++rx)
+        {
+            float2 o = center + float2(rx, ry);
+            float c = PatchCost(curL, uv, o);
+            if (c < bestC) { bestC = c; best = o; }
+        }
+
+    // ---- Sub-pixel refine (parabola fit per axis) ----
+    float cC = bestC;
+    float cL = PatchCost(curL, uv, best + float2(-1, 0));
+    float cR = PatchCost(curL, uv, best + float2( 1, 0));
+    float cU = PatchCost(curL, uv, best + float2(0, -1));
+    float cD = PatchCost(curL, uv, best + float2(0,  1));
+    float2 sub;
+    sub.x = 0.5 * (cL - cR) / max(cL - 2.0 * cC + cR, 1e-5);
+    sub.y = 0.5 * (cU - cD) / max(cU - 2.0 * cC + cD, 1e-5);
+    best += clamp(sub, -0.5, 0.5);
+
+    // ---- Confidence ----
+    float confidence = 1.0 - saturate(bestC / max(threshold, 0.001));
+    confidence *= confidence;
+
+    // ---- Prediction: sample current frame BEHIND the motion ----
+    float2 srcUV = uv + best * texelSize * strength;
+    float3 predicted = CurrentFrame.SampleLevel(LinearSampler, srcUV, 0).rgb;
+
+    // Neighbourhood clamp kills ghosting without blurring
+    float3 mn = current, mx = current;
+    [unroll]
+    for (int j = -1; j <= 1; ++j)
+        [unroll]
+        for (int i = -1; i <= 1; ++i)
+        {
+            float3 n = CurrentFrame.SampleLevel(LinearSampler, uv + float2(i, j) * texelSize * 2.0, 0).rgb;
+            mn = min(mn, n); mx = max(mx, n);
+        }
+    predicted = clamp(predicted, mn, mx);
+
+    // Fade out near screen edges (no valid data beyond them)
+    float2 e = min(srcUV, 1.0 - srcUV);
+    confidence *= saturate(min(e.x, e.y) * 50.0);
+
+    return float4(lerp(current, predicted, confidence), 1.0);
 }
 )";
 }

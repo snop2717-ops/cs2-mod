@@ -286,10 +286,9 @@ namespace
 
         SectionHeader(ICON_PH_PERSON_SIMPLE_RUN, "Combat");
         if (ImGui::Checkbox("Autojump", &config::gameplay::bunnyhop)) config::save();
+        if (ImGui::Checkbox("Grenade Trajectory", &config::gameplay::camera_grenade)) config::save();
         if (ImGui::Checkbox("Subtick input fix", &config::gameplay::subtickinputfix)) config::save();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes first input delay of the frame.");
-
-
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
@@ -305,6 +304,7 @@ namespace
             config::gameplay ::SniperSensitivity_zoom2 = false;
             config::save();
         }
+
         ImGui::Unindent();
     }
 
@@ -313,8 +313,9 @@ namespace
         ImGui::Indent(15.0f);
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
         SectionHeader(ICON_PH_SPEAKER_HIGH, "Sounds");
+        if (ImGui::Checkbox("Old csgo sounds replacement", &config::sound::old_csgo_sounds)) config::save();
 
-        if (ImGui::InputFloat("Ambient volume", &config::sound::ambient_volume))
+            if (ImGui::InputFloat("Ambient volume", &config::sound::ambient_volume))
         {
             UpdateAllSounds();
             config::save();
@@ -544,73 +545,6 @@ namespace
         }
         uint64_t currentshader = fnv1a_64(config::graphics::shadercount[guishader].shaders[config::graphics::shadercount[guishader].currentshader]);
 
-if (currentshader == string_hashes::Retro)
-        {
-            if (ImGui::InputFloat("Intensity", &shaders::retroshader.intensity))
-                config::save();
-        }
-
-        if (currentshader == string_hashes::Bloom)
-        {
-            if (ImGui::InputFloat("Threshold", &shaders::bloomshader.threshold))
-                config::save();
-
-            if (ImGui::InputFloat("Bright Intensity", &shaders::bloomshader.brightIntensity))
-                config::save();
-        }
-
-        if (currentshader == string_hashes::CRT)
-        {
-            if (ImGui::InputFloat("Brightness", &shaders::crtshader.brightness))
-                config::save();
-
-            if (ImGui::InputFloat("Chromatic Aberration", &shaders::crtshader.chromaticAberration))
-                config::save();
-
-            if (ImGui::InputFloat("Curvature", &shaders::crtshader.curvature))
-                config::save();
-
-            if (ImGui::InputFloat("ScanlineStrength", &shaders::crtshader.scanlineStrength))
-                config::save();
-
-            if (ImGui::InputFloat("Vignette", &shaders::crtshader.vignette))
-                config::save();
-        }
-
-        if (currentshader == string_hashes::Deepdream)
-        {
-            if (ImGui::InputFloat("Distortion", &shaders::deepdreamshader.distortion))
-                config::save();
-
-            if (ImGui::InputFloat("Intensity", &shaders::deepdreamshader.intensity))
-                config::save();
-
-            if (ImGui::InputFloat("Saturation", &shaders::deepdreamshader.saturation))
-                config::save();
-
-            if (ImGui::InputFloat("Zoom", &shaders::deepdreamshader.zoom))
-                config::save();
-        }
-        if (currentshader == string_hashes::Posterize)
-        {
-            if (ImGui::InputFloat("Dither", &shaders::posterizeshader.dither))
-                config::save();
-
-            if (ImGui::InputFloat("Intensity", &shaders::posterizeshader.intensity))
-                config::save();
-
-            if (ImGui::InputFloat("Levels", &shaders::posterizeshader.levels))
-                config::save();
-        }
-
-        if (currentshader == string_hashes::EdgeDetection)
-        {
-            if (ImGui::InputFloat("Intensity", &shaders::edgedetectionshader.edgeStrength))
-                config::save();
-
-            if (ImGui::InputFloat("Threshold", &shaders::edgedetectionshader.threshold))
-                config::save();
-        }
         if (currentshader == string_hashes::LumaSharp)
         {
             if (ImGui::InputFloat("ClampStrength", &shaders::lumasharpen.clampStrength))
@@ -619,22 +553,40 @@ if (currentshader == string_hashes::Retro)
             if (ImGui::InputFloat("Sharpness", &shaders::lumasharpen.sharpness))
                 config::save();
         }
-        if (currentshader == string_hashes::ASCII)
+        if (currentshader == string_hashes::RCAS)
         {
-            if (ImGui::InputFloat("Cellsize", &shaders::asciishader.cellSize))
+            if (ImGui::InputFloat("Sharpness", &shaders::R_CAS.sharpness))
                 config::save();
         }
-        if (currentshader == string_hashes::LSD)
+        if (currentshader == string_hashes::Temperature)
         {
-            if (ImGui::InputFloat("Chromatic", &shaders::lsdshader.chromatic))
+            if (ImGui::InputFloat("Temperature", &shaders::temperature.temperature))
                 config::save();
-            if (ImGui::InputFloat("ColorShift", &shaders::lsdshader.colorShift))
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("-1.0 = cold (blue), 0.0 = neutral, +1.0 = warm (orange)");
+
+            if (ImGui::InputFloat("Strength", &shaders::temperature.strength))
                 config::save();
-            if (ImGui::InputFloat("Distortion", &shaders::lsdshader.distortion))
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("overall effect strength 0..1 (usually keep at 1.0)");
+
+            if (ImGui::InputFloat("Preserve Luma", &shaders::temperature.preserveLuma))
                 config::save();
-            if (ImGui::InputFloat("Intensity", &shaders::lsdshader.intensity))
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("0 = pure filter, 1 = try to keep original brightness");
+        }
+        if (currentshader == string_hashes::MotionBlur)
+        {
+            if (ImGui::InputFloat("Intensity", &shaders::motionblur.intensity))
                 config::save();
-            if (ImGui::InputFloat("Speed", &shaders::lsdshader.speed))
+
+            if (ImGui::InputFloat("Samples", &shaders::motionblur.samples))
+                config::save();
+
+            if (ImGui::InputFloat("softFalloff", &shaders::motionblur.softFalloff))
+                config::save();
+
+            if (ImGui::InputFloat("threshold", &shaders::motionblur.threshold))
                 config::save();
         }
 
@@ -805,10 +757,12 @@ if (currentshader == string_hashes::Retro)
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 15.0f);
         SectionHeader(ICON_PH_EYE, "Viewmodel");
 
-        if (ImGui::Checkbox("Disable Sway", &config::gameplay::viewmodel::disablesway)) config::save();
+        if (ImGui::Checkbox("Sway", &config::gameplay::viewmodel::sway)) config::save();
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("Removes weapon lag/delay when you move");
-        if (ImGui::Checkbox("Iron sight", &config::gameplay::viewmodel::ironsight)) config::save();
+            ImGui::SetTooltip("Weapon lag/delay when you move");
+
+        if (ImGui::Checkbox("Recoil", &config::gameplay::viewmodel::recoil)) config::save();
+
         if (ImGui::Checkbox("Left", &config::gameplay::viewmodel::left))
         {
             uintptr_t localPawn = GetLocalPlayerPawn();
@@ -829,9 +783,10 @@ if (currentshader == string_hashes::Retro)
             }
             config::save();
         }
+        if (ImGui::InputFloat("X", &config::gameplay::viewmodel::x)) config::save();
+        if (ImGui::InputFloat("Y", &config::gameplay::viewmodel::y)) config::save();
+        if (ImGui::InputFloat("Z", &config::gameplay::viewmodel::z)) config::save();
 
-        if (ImGui::InputFloat("Distance", &config::gameplay::viewmodel::distance)) config::save();
-        if (ImGui::InputFloat("Down", &config::gameplay::viewmodel::down)) config::save();
         if (ImGui::InputFloat("Fov", &config::gameplay::viewmodel::fov)) config::save();
 
         if (ImGui::InputFloat("Scale bob x", &config::gameplay::viewmodel::scale_bob_x)) config::save();
@@ -841,11 +796,12 @@ if (currentshader == string_hashes::Retro)
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
         {
-            config::gameplay::viewmodel::fov = 60;
-            config::gameplay::viewmodel::down = 0;
-            config::gameplay::viewmodel::disablesway = false;
-            config::gameplay::viewmodel::distance = 1;
-            config::gameplay::viewmodel::ironsight = false;
+            config::gameplay::viewmodel::fov = 70;
+            config::gameplay::viewmodel::recoil = true;
+            config::gameplay::viewmodel::sway = true;
+            config::gameplay::viewmodel::z = -1.5;
+            config::gameplay::viewmodel::y = 1;
+            config::gameplay::viewmodel::x = 2.5;
 
 
             config::save();
@@ -1177,46 +1133,8 @@ ImGui::InputTextWithHint(
                 if (ImGui::Selectable(kStickers[i].name, is_selected))
                 {
                     config::gameplay::StickerSelections[selectedStickerSlot].id = i;
-                    uintptr_t player = GetLocalPlayerPawn();
-                    ;
-                    if (player)
-                    {
-                        uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
-                        if (weaponServices)
-                        {
-                            // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                            uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
-                            // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
-                            int size = *(int*)(weaponsArrayPtr + 0x10);
-
-                            // 3. Loop through the elements which are embedded directly inline sequentially
-                            for (int i = 0; i < size; ++i)
-                            {
-                                // Read handles directly starting from the base address offset by loop index
-                                uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
-
-                                if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
-                                    continue;
-
-                                uint32_t index = hWeapon & 0x7FFF;
-                                uintptr_t weapon = GetBaseEntity(index);
-
-                                if (!weapon)
-                                    continue;
-
-                                uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
-
-                                WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
-
-                                if (!IsKnife(weaponID))
-                                {
-                                    ApplyStickers(econ);
-                                }
-                            }
-                            hooks::Regerateweaponskins();
-                        }
-                    }
+                    
                     config::save();
                 }
 
@@ -1755,17 +1673,17 @@ void __stdcall hkPSSetShader(
                 {
                     if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy1 && selected_skyshader.ps_source == shaders::g_customskygalaxy)
                     {
-                        shaders::customsky.bind_constants(pContext, selected_skyshader);
+                        shaders::customsky.bind_constants(pContext, selected_skyshader, *(float*)(GetGlobalVarsOffset() + 0x30));
                         return PSSetShader(pContext, selected_skyshader.SHADERPS, ppClassInstances, NumClassInstances);
                     }
                     if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy2 && selected_skyshader.ps_source == shaders::g_customskyhell)
                     {
-                        shaders::customsky.bind_constants(pContext, selected_skyshader);
+                        shaders::customsky.bind_constants(pContext, selected_skyshader, *(float*)(GetGlobalVarsOffset() + 0x30));
                         return PSSetShader(pContext, selected_skyshader.SHADERPS, ppClassInstances, NumClassInstances);
                     }
                     if (fnv1a_64(config::graphics::skyboxes[config::graphics::skybox_slot]) == string_hashes::Galaxy3 && selected_skyshader.ps_source == shaders::g_customskyrelax)
                     {
-                        shaders::customsky.bind_constants(pContext, selected_skyshader);
+                        shaders::customsky.bind_constants(pContext, selected_skyshader, *(float*)(GetGlobalVarsOffset() + 0x30));
                         return PSSetShader(pContext, selected_skyshader.SHADERPS, ppClassInstances, NumClassInstances);
                     }
 
@@ -1907,16 +1825,11 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
         io.IniFilename = cfilepath.c_str();
 
-        shaders::retroshader.Init(device, context, pSwapChain);
-        shaders::bloomshader.Init(device, context, pSwapChain);
-        shaders::deepdreamshader.Init(device, context, pSwapChain);
-        shaders::posterizeshader.Init(device, context, pSwapChain);
-        shaders::crtshader.Init(device, context, pSwapChain);
-        shaders::edgedetectionshader.Init(device, context, pSwapChain);
+        shaders::R_CAS.Init(device, context, pSwapChain);
         shaders::lumasharpen.Init(device, context, pSwapChain);
-        shaders::asciishader.Init(device, context, pSwapChain);
-        shaders::lsdshader.Init(device, context, pSwapChain);
         shaders::customsky.Init(device, pSwapChain);
+        shaders::motionblur.Init(device, context, pSwapChain);
+        shaders::temperature.Init(device, context, pSwapChain);
         shaders::lights3.Init(device, context, pSwapChain);
         shaders::lights4.Init(device, context, pSwapChain);
         shaders::lights0.Init(device, context, pSwapChain);
@@ -1933,6 +1846,7 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         shaders::simple16.Init(device, context, pSwapChain);
         shaders::simple17.Init(device, context, pSwapChain);
         shaders::foliage14.Init(device, context, pSwapChain);
+
 #if UNKNOWNCHEATS == 0
         decartd3d11.Init(device, context, pSwapChain);
         
@@ -1966,49 +1880,31 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
     {
         uint64_t currentshader = fnv1a_64(chosenshader.second.shaders[chosenshader.second.currentshader]);
 
-        if (currentshader == string_hashes::Retro)
-            shaders::retroshader.Update(context, pSwapChain, renderTargetView);
-
-        if (currentshader == string_hashes::Bloom)
-            shaders::bloomshader.Update(device, context, pSwapChain, renderTargetView);
-
-        if (currentshader == string_hashes::CRT)
-            shaders::crtshader.Update(context, pSwapChain, renderTargetView);
-
-        if (currentshader == string_hashes::Deepdream)
-            shaders::deepdreamshader.Update(context, pSwapChain, renderTargetView);
-
-        if (currentshader == string_hashes::EdgeDetection)
-            shaders::edgedetectionshader.Update(context, pSwapChain, renderTargetView);
-
-        if (currentshader == string_hashes::Posterize)
-            shaders::posterizeshader.Update(context, pSwapChain, renderTargetView);
-
         if (currentshader == string_hashes::LumaSharp)
             shaders::lumasharpen.Update(context, pSwapChain, renderTargetView);
 
-        if (currentshader == string_hashes::ASCII)
-            shaders::asciishader.Update(context, pSwapChain, renderTargetView);
+        if (currentshader == string_hashes::RCAS)
+            shaders::R_CAS.Update(context, pSwapChain, renderTargetView);
 
-        if (currentshader == string_hashes::LSD)
-            shaders::lsdshader.Update(context, pSwapChain, renderTargetView);
+        if (currentshader == string_hashes::Temperature)
+            shaders::temperature.Update(context, pSwapChain, renderTargetView);
+
+        if (currentshader == string_hashes::MotionBlur)
+            shaders::motionblur.Update(context, pSwapChain, renderTargetView);
     }
-
+    ImGui_ImplDX11_NewFrame();
+    ImGui_ImplWin32_NewFrame();
+    ImGui::NewFrame();
 #if UNKNOWNCHEATS == 0
     Hacks::ProfileCheck::Update();
 #endif
-
     if (config::show)
     {
-        ImGui_ImplDX11_NewFrame();
-        ImGui_ImplWin32_NewFrame();
-        ImGui::NewFrame();
+
 #if UNKNOWNCHEATS == 0
         Hacks::ProfileCheck::RenderOverlay();
 #endif
 
-        if (config::show)
-        {
             ImGuiIO& io = ImGui::GetIO();
 
             constexpr ImGuiWindowFlags windowFlags =
@@ -2093,15 +1989,63 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
             ImGui::PopFont();
 
             ImGui::End();
-        }
 
-        ImGui::Render();
 
-        if (renderTargetView)
-            context->OMSetRenderTargets(1, &renderTargetView, nullptr);
-
-        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+        
     }
+
+ImDrawList* draw = ImGui::GetBackgroundDrawList();
+    const auto& points = hooks::trajs;
+    const auto& viewMatrix = GetViewMatrix();
+
+    const ImU32 glowOuter = IM_COL32(0, 255, 255, 30);
+    const ImU32 glowInner = IM_COL32(0, 255, 255, 70);
+    const ImU32 outline = IM_COL32(0, 25, 30, 180);
+    const ImU32 core = IM_COL32(0, 255, 255, 255);
+
+    std::vector<ImVec2> run;
+    run.reserve(points.size());
+
+    auto drawRun = [&]()
+    {
+        if (run.size() >= 2)
+        {
+            const int n = static_cast<int>(run.size());
+            draw->AddPolyline(run.data(), n, glowOuter, 0, 9.0f);
+            draw->AddPolyline(run.data(), n, glowInner, 0, 6.0f);
+            draw->AddPolyline(run.data(), n, outline, 0, 4.0f);
+            draw->AddPolyline(run.data(), n, core, 0, 2.0f);
+        }
+        run.clear();
+    };
+
+    for (const auto& point : points)
+    {
+        ImVec2 screen;
+        if (WorldToScreen(point, viewMatrix, screen))
+            run.push_back(screen);
+        else
+            drawRun(); // break the line where it goes off screen
+    }
+
+    // Only mark the endpoint if the final point is visible
+    const bool hasEnd = !run.empty();
+    const ImVec2 end = hasEnd ? run.back() : ImVec2();
+    drawRun();
+
+    if (hasEnd)
+    {
+        draw->AddCircleFilled(end, 10.0f, IM_COL32(0, 255, 255, 40), 24);
+        draw->AddCircle(end, 10.0f, IM_COL32(0, 255, 255, 200), 24, 1.5f);
+        draw->AddCircleFilled(end, 4.5f, outline, 16);
+        draw->AddCircleFilled(end, 3.0f, core, 16);
+    }
+    ImGui::Render();
+
+    if (renderTargetView)
+        context->OMSetRenderTargets(1, &renderTargetView, nullptr);
+
+    ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
 
     return oPresent(pSwapChain, SyncInterval, Flags);
 }

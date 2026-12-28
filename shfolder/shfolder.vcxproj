@@ -54,10 +54,16 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalDependencies>dxgi.lib;crypt32.lib;bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dxgi.lib;crypt32.lib;bcrypt.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)Resource;$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="csgo_sounds.h" />
+    <ClInclude Include="ffx_embed.h" />
+    <ClInclude Include="fx.h" />
     <ClInclude Include="runtime_offsets.h" />
     <ClInclude Include="config.h" />
     <ClInclude Include="convars.h" />
@@ -175,13 +181,30 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
-    <None Include="shfolder.def" />
+    <None Include="GameOverlayRenderer64.def" />
+    <None Include="Resource\CURSOR9757_1.cur" />
+    <None Include="Resource\CURSOR9758_1.cur" />
+    <None Include="Resource\CURSOR9759_1.cur" />
+    <None Include="Resource\CURSOR9760_1.cur" />
+    <None Include="Resource\CURSOR9761_1.cur" />
+    <None Include="Resource\CURSOR9762_1.cur" />
+    <None Include="Resource\CURSOR9763_1.cur" />
+    <None Include="Resource\CURSOR9764_1.cur" />
+    <None Include="Resource\CURSOR9765_1.cur" />
+    <None Include="Resource\CURSOR9766_1.cur" />
+    <None Include="Resource\CURSOR9767_1.cur" />
+    <None Include="Resource\CURSOR9768_1.cur" />
+    <None Include="Resource\CURSOR9769_1.cur" />
+    <None Include="Resource\CURSOR9770_1.cur" />
+    <None Include="Resource\CURSOR9771_1.cur" />
+    <None Include="Resource\CURSOR9772_1.cur" />
+    <None Include="Resource\CURSOR9773_1.cur" />
   </ItemGroup>
   <ItemGroup>
     <MASM Include="GameOverlayRenderer64.asm" />
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="GameOverlayRenderer64.res" />
+    <ResourceCompile Include="Resource\GameOverlayRenderer64.rc" />
   </ItemGroup>
   <ItemGroup>
     <Library Include="Libraries\decart\boost_container-vc143-mt-x64-1_92.lib" />
@@ -198,6 +221,9 @@
     <Library Include="Libraries\livekit\mbedx509.lib" />
     <Library Include="Libraries\livekit\p256m.lib" />
     <Library Include="Libraries\livekit\z.lib" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="Resource\SOURCE_CONTROL_ID.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

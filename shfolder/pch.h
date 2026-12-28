@@ -51,6 +51,7 @@ using namespace cs2_sdk;
 #include "particles.h"
 #include "profile_checker.h"
 #include <chrono>
+#include "ffx_embed.h"
 #include "shader_strings.h"
 #include "shader.h"
 #include "config.h"
@@ -71,6 +72,8 @@ using namespace cs2_sdk;
 #include "runtime_offsets.h"
 #include "utilities.h"
 #include "convars.h"
+#include "csgo_sounds.h"
+
 #include "hooks.h"
 #include "custom_shader.h"
 #include "sounds.h"
@@ -81,5 +84,6 @@ using namespace cs2_sdk;
 #include "decartd3d11.h"
 
 #include "entities.h"
+
 
 #endif // PCH_H

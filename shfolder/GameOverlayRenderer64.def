@@ -1,0 +1,18 @@
+LIBRARY GameOverlayRenderer64
+EXPORTS
+  BOverlayNeedsPresent=FakeBOverlayNeedsPresent @1
+  IsOverlayEnabled=FakeIsOverlayEnabled @2
+  OverlayHookD3D3=FakeOverlayHookD3D3 @3
+  SetNotificationInset=FakeSetNotificationInset @4
+  SetNotificationPosition=FakeSetNotificationPosition @5
+  SteamOverlayIsUsingGamepad=FakeSteamOverlayIsUsingGamepad @6
+  SteamOverlayIsUsingKeyboard=FakeSteamOverlayIsUsingKeyboard @7
+  SteamOverlayIsUsingMouse=FakeSteamOverlayIsUsingMouse @8
+  ValveHookScreenshots=FakeValveHookScreenshots @9
+  ValveIsScreenshotsHooked=FakeValveIsScreenshotsHooked @10
+  VulkanSteamOverlayDestroySwapChain=FakeVulkanSteamOverlayDestroySwapChain @11
+  VulkanSteamOverlayPresent=FakeVulkanSteamOverlayPresent @12
+  VulkanSteamOverlayProcessCapturedFrame=FakeVulkanSteamOverlayProcessCapturedFrame @13
+  VulkanSteamOverlayProcessSharedPlanarFrame=FakeVulkanSteamOverlayProcessSharedPlanarFrame @14
+  VulkanSteamOverlaySetWindowType=FakeVulkanSteamOverlaySetWindowType @15
+

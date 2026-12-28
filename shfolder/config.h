@@ -31,10 +31,10 @@ namespace config
         struct shaderconfig
         {
             int currentshader = 0;
-            std::vector<const char*> shaders = { "None", "Retro", "Bloom", "Deepdream", "Posterize", "CRT", "Edge Detection", "Luma Sharp", "ASCII", "LSD" };
+            std::vector<const char*> shaders = { "None", "Luma Sharp", "MotionBlur", "RCAS", "Temperature" };
         };
         inline int weather = 0;
-        inline std::vector<const char*> weathers = { "particles/rain_fx/rain_volume_vanity.vpcf" };
+        inline std::vector<const char*> weathers;
 
         inline const char* shaderslots[] = {
             "Slot 1",
@@ -79,6 +79,7 @@ namespace config
         inline bool enablewaterEffects = true;
         inline bool enablephysics = true;
         inline bool enableanimgraph2 = true;
+
         inline bool enablemapoptimization = false;
         inline bool enableindirectlighting = true;
         inline bool enableskybox = true;
@@ -91,7 +92,6 @@ namespace config
         inline float fog_start = 0;
         inline float fog_end = 1000;
         inline bool fog_player = false;
-
         inline Vector skybox_color = { 0, 0, 0 };
     }
 
@@ -99,13 +99,14 @@ namespace config
     {
         inline int fov = 90;
         inline bool SniperSensitivity_zoom1 = false;
+        inline bool grenade_camera = false;
         inline bool SniperSensitivity_zoom2 = false;
         inline bool disablesniperfov = false;
         inline bool disablesnipersensitivity = false;
         inline bool bunnyhop = false;
         inline bool fpx_max_fix = true;
         inline bool subtickinputfix = true;
-
+        inline bool camera_grenade = false;
         inline bool awp3_1slot = false;
         inline bool antihold = false;
         inline bool customawpscope = false;
@@ -130,11 +131,12 @@ namespace config
 
         namespace viewmodel
         {
-            inline bool disablesway = true;
-            inline bool ironsight = false;
-            inline float down = 0;
-            inline float distance = 1;
-            inline float fov = 60;
+            inline bool sway = true;
+            inline float z = -1.5;
+            inline float x = 2.5;
+            inline float y = 0;
+            inline float fov = 70;
+            inline bool recoil = true;
             inline bool left = false;
 
             inline float scale_bob_x = 1;
@@ -145,6 +147,7 @@ namespace config
 
     namespace sound
     {
+        inline bool old_csgo_sounds = false;
         inline float footsteps_volume = 1;
         inline float ambient_volume = 1;
         inline float weapons_volume = 1;
@@ -415,13 +418,15 @@ namespace config
         write(j, "/gameplay/antihold", gameplay::antihold);
         write(j, "/gameplay/stickers", gameplay::stickers);
         write(j, "/gameplay/updateworld", gameplay::updateworld);
+        write(j, "/gameplay/camera_grenade", gameplay::camera_grenade);
 
         // Viewmodel
-        write(j, "/viewmodel/disablesway", gameplay::viewmodel::disablesway);
-        write(j, "/viewmodel/down", gameplay::viewmodel::down);
-        write(j, "/viewmodel/distance", gameplay::viewmodel::distance);
+        write(j, "/viewmodel/sway", gameplay::viewmodel::sway);
+        write(j, "/viewmodel/recoil", gameplay::viewmodel::recoil);
+        write(j, "/viewmodel/z", gameplay::viewmodel::z);
+        write(j, "/viewmodel/y", gameplay::viewmodel::y);
+        write(j, "/viewmodel/x", gameplay::viewmodel::x);
         write(j, "/viewmodel/fov", gameplay::viewmodel::fov);
-        write(j, "/viewmodel/ironsight", gameplay::viewmodel::ironsight);
         write(j, "/viewmodel/left", gameplay::viewmodel::left);
         write(j, "/viewmodel/scale_bob_x", gameplay::viewmodel::scale_bob_x);
         write(j, "/viewmodel/scale_bob_y", gameplay::viewmodel::scale_bob_y);
@@ -443,7 +448,6 @@ namespace config
         write(j, "/graphics/fog_player", graphics::fog_player);
         write(j, "/graphics/fog_colorful", graphics::fog_colorful);
         write(j, "/graphics/fog_cubemap", graphics::fog_cubemap);
-
         write(j, "/graphics/skybox_color", vec_to_json(graphics::skybox_color));
         write(j, "/graphics/m_tonemap", graphics::m_tonemap);
         write(j, "/graphics/enablepostprocessing", graphics::enablepostprocessing);
@@ -459,6 +463,7 @@ namespace config
         write(j, "/graphics/enableskybox", graphics::enableskybox);
 
         // Sound
+        write(j, "/sound/old_csgo_sounds", sound::old_csgo_sounds);
         write(j, "/sound/voice", sound::voice);
         write(j, "/sound/footsteps_volume", sound::footsteps_volume);
         write(j, "/sound/ambient_volume", sound::ambient_volume);
@@ -475,39 +480,27 @@ namespace config
         j["shaders"]["slots"] = std::move(slots);
 
         // Shader settings
-        write(j, "/shaders/retro/intensity", shaders::retroshader.intensity);
-
-        write(j, "/shaders/bloom/threshold", shaders::bloomshader.threshold);
-        write(j, "/shaders/bloom/brightIntensity", shaders::bloomshader.brightIntensity);
-
-        write(j, "/shaders/crt/brightness", shaders::crtshader.brightness);
-        write(j, "/shaders/crt/chromaticAberration", shaders::crtshader.chromaticAberration);
-        write(j, "/shaders/crt/curvature", shaders::crtshader.curvature);
-        write(j, "/shaders/crt/scanlineStrength", shaders::crtshader.scanlineStrength);
-        write(j, "/shaders/crt/vignette", shaders::crtshader.vignette);
-
-        write(j, "/shaders/deepdream/distortion", shaders::deepdreamshader.distortion);
-        write(j, "/shaders/deepdream/intensity", shaders::deepdreamshader.intensity);
-        write(j, "/shaders/deepdream/saturation", shaders::deepdreamshader.saturation);
-        write(j, "/shaders/deepdream/zoom", shaders::deepdreamshader.zoom);
-
-        write(j, "/shaders/edgedetection/edgeStrength", shaders::edgedetectionshader.edgeStrength);
-        write(j, "/shaders/edgedetection/threshold", shaders::edgedetectionshader.threshold);
-
-        write(j, "/shaders/posterize/dither", shaders::posterizeshader.dither);
-        write(j, "/shaders/posterize/intensity", shaders::posterizeshader.intensity);
-        write(j, "/shaders/posterize/levels", shaders::posterizeshader.levels);
-
+      
+        write(j, "/shaders/lumasharpen/sharpness", shaders::lumasharpen.sharpness);
+        write(j, "/shaders/lumasharpen/clampStrength", shaders::lumasharpen.clampStrength);
         write(j, "/shaders/lumasharpen/sharpness", shaders::lumasharpen.sharpness);
         write(j, "/shaders/lumasharpen/clampStrength", shaders::lumasharpen.clampStrength);
 
-        write(j, "/shaders/ascii/cellSize", shaders::asciishader.cellSize);
+        // RCAS
+        write(j, "/shaders/rcas/sharpness", shaders::R_CAS.sharpness);
 
-        write(j, "/shaders/lsd/chromatic", shaders::lsdshader.chromatic);
-        write(j, "/shaders/lsd/colorShift", shaders::lsdshader.colorShift);
-        write(j, "/shaders/lsd/distortion", shaders::lsdshader.distortion);
-        write(j, "/shaders/lsd/intensity", shaders::lsdshader.intensity);
-        write(j, "/shaders/lsd/speed", shaders::lsdshader.speed);
+        // Temperature
+        write(j, "/shaders/temperature/temperature", shaders::temperature.temperature);
+        write(j, "/shaders/temperature/strength", shaders::temperature.strength);
+        write(j, "/shaders/temperature/preserveLuma", shaders::temperature.preserveLuma);
+
+        // Motion Blur
+        write(j, "/shaders/motionblur/intensity", shaders::motionblur.intensity);
+        write(j, "/shaders/motionblur/samples", shaders::motionblur.samples);
+        write(j, "/shaders/motionblur/softFalloff", shaders::motionblur.softFalloff);
+        write(j, "/shaders/motionblur/threshold", shaders::motionblur.threshold);
+
+
         write(j, "/gui/keybind", gui::keybind);
 
         write(j, "/graphics/generative_ai", graphics::generative_ai);
@@ -545,19 +538,19 @@ namespace config
         read(j, "/gameplay/antihold", gameplay::antihold);
         read(j, "/gameplay/stickers", gameplay::stickers);
         read(j, "/gameplay/updateworld", gameplay::updateworld);
+        read(j, "/gameplay/camera_grenade", gameplay::camera_grenade);
 
         // Viewmodel
-        read(j, "/viewmodel/disablesway", gameplay::viewmodel::disablesway);
-        read(j, "/viewmodel/down", gameplay::viewmodel::down);
-        read(j, "/viewmodel/distance", gameplay::viewmodel::distance);
+        read(j, "/viewmodel/sway", gameplay::viewmodel::sway);
+        read(j, "/viewmodel/recoil", gameplay::viewmodel::recoil);
+        read(j, "/viewmodel/z", gameplay::viewmodel::z);
+        read(j, "/viewmodel/y", gameplay::viewmodel::y);
+        read(j, "/viewmodel/x", gameplay::viewmodel::x);
         read(j, "/viewmodel/fov", gameplay::viewmodel::fov);
-        read(j, "/viewmodel/ironsight", gameplay::viewmodel::ironsight);
         read(j, "/viewmodel/left", gameplay::viewmodel::left);
         read(j, "/viewmodel/scale_bob_x", gameplay::viewmodel::scale_bob_x);
         read(j, "/viewmodel/scale_bob_y", gameplay::viewmodel::scale_bob_y);
         read(j, "/viewmodel/scale_bob_z", gameplay::viewmodel::scale_bob_z);
-
-        // Graphics
         read(j, "/graphics/enableparticles", graphics::enableparticles);
         read(j, "/graphics/rain_enable", graphics::rain_enable);
         read(j, "/graphics/rain_amount", graphics::rain_amount);
@@ -588,7 +581,7 @@ namespace config
         read(j, "/graphics/enableskybox", graphics::enableskybox);
 
         // Sound
-        read(j, "/sound/voice", sound::voice);
+        read(j, "/sound/old_csgo_sounds", sound::old_csgo_sounds);
         read(j, "/sound/footsteps_volume", sound::footsteps_volume);
         read(j, "/sound/ambient_volume", sound::ambient_volume);
         read(j, "/sound/weaponsdistant_volume", sound::weaponsdistant_volume);
@@ -612,40 +605,24 @@ namespace config
             }
         }
 
-        // Shader settings
-        read(j, "/shaders/retro/intensity", shaders::retroshader.intensity);
 
-        read(j, "/shaders/bloom/threshold", shaders::bloomshader.threshold);
-        read(j, "/shaders/bloom/brightIntensity", shaders::bloomshader.brightIntensity);
-
-        read(j, "/shaders/crt/brightness", shaders::crtshader.brightness);
-        read(j, "/shaders/crt/chromaticAberration", shaders::crtshader.chromaticAberration);
-        read(j, "/shaders/crt/curvature", shaders::crtshader.curvature);
-        read(j, "/shaders/crt/scanlineStrength", shaders::crtshader.scanlineStrength);
-        read(j, "/shaders/crt/vignette", shaders::crtshader.vignette);
-
-        read(j, "/shaders/deepdream/distortion", shaders::deepdreamshader.distortion);
-        read(j, "/shaders/deepdream/intensity", shaders::deepdreamshader.intensity);
-        read(j, "/shaders/deepdream/saturation", shaders::deepdreamshader.saturation);
-        read(j, "/shaders/deepdream/zoom", shaders::deepdreamshader.zoom);
-
-        read(j, "/shaders/edgedetection/edgeStrength", shaders::edgedetectionshader.edgeStrength);
-        read(j, "/shaders/edgedetection/threshold", shaders::edgedetectionshader.threshold);
-
-        read(j, "/shaders/posterize/dither", shaders::posterizeshader.dither);
-        read(j, "/shaders/posterize/intensity", shaders::posterizeshader.intensity);
-        read(j, "/shaders/posterize/levels", shaders::posterizeshader.levels);
-
-        read(j, "/shaders/lumasharpen/sharpness", shaders::lumasharpen.sharpness);
+read(j, "/shaders/lumasharpen/sharpness", shaders::lumasharpen.sharpness);
         read(j, "/shaders/lumasharpen/clampStrength", shaders::lumasharpen.clampStrength);
 
-        read(j, "/shaders/ascii/cellSize", shaders::asciishader.cellSize);
+        // RCAS
+        read(j, "/shaders/rcas/sharpness", shaders::R_CAS.sharpness);
 
-        read(j, "/shaders/lsd/chromatic", shaders::lsdshader.chromatic);
-        read(j, "/shaders/lsd/colorShift", shaders::lsdshader.colorShift);
-        read(j, "/shaders/lsd/distortion", shaders::lsdshader.distortion);
-        read(j, "/shaders/lsd/intensity", shaders::lsdshader.intensity);
-        read(j, "/shaders/lsd/speed", shaders::lsdshader.speed);
+        // Temperature
+        read(j, "/shaders/temperature/temperature", shaders::temperature.temperature);
+        read(j, "/shaders/temperature/strength", shaders::temperature.strength);
+        read(j, "/shaders/temperature/preserveLuma", shaders::temperature.preserveLuma);
+
+        // Motion Blur
+        read(j, "/shaders/motionblur/intensity", shaders::motionblur.intensity);
+        read(j, "/shaders/motionblur/samples", shaders::motionblur.samples);
+        read(j, "/shaders/motionblur/softFalloff", shaders::motionblur.softFalloff);
+        read(j, "/shaders/motionblur/threshold", shaders::motionblur.threshold);
+      
         read(j, "/gui/keybind", gui::keybind);
         
         read(j, "/graphics/generative_ai", graphics::generative_ai);
@@ -660,6 +637,40 @@ namespace config
         // Load selected skin config
         loadskinconfig();
 
+        if (j.is_object() && j.contains("shaders") && j["shaders"].is_object())
+        {
+            const auto& shaders = j["shaders"];
 
+            if (shaders.contains("slots") && shaders["slots"].is_array())
+            {
+                const auto& slots = shaders["slots"];
+
+                // Safely get the max slots from the actual shadercount array/vector size
+                const int max_slots = static_cast<int>(std::size(graphics::shadercount));
+                const int count = std::min({ 11, max_slots, static_cast<int>(slots.size()) });
+
+                for (int i = 0; i < count; ++i)
+                {
+                    if (!slots[i].is_number_integer())
+                    {
+                        continue;
+                    }
+
+                    const int shader_id = slots[i].get<int>();
+                    const int max_shader_index = static_cast<int>(graphics::shadercount[i].shaders.size());
+
+                    // Strictly validate against the actual vector bounds (0 to 4)
+                    if (shader_id >= 0 && shader_id < max_shader_index)
+                    {
+                        graphics::shadercount[i].currentshader = shader_id;
+                    }
+                    else
+                    {
+                        // Fallback to 0 ("None") if the config value was tampered with or out of range
+                        graphics::shadercount[i].currentshader = 0;
+                    }
+                }
+            }
+        }
     }
 }

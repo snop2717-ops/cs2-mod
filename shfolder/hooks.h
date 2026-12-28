@@ -62,11 +62,12 @@ namespace hooks
 
         return ThreadNanoSleep(ns);
     }
-
-    inline __int64(__fastcall* Precache)(__int64* a1, __int64 a2, const char* a3);
-    inline __int64 __fastcall hkPrecache(__int64* a1, __int64 a2, const char* a3)
+    inline double(__fastcall* Crosshair)(__int64 a1);
+    inline double Crosshairhook(__int64 a1)
     {
-        return Precache(a1, a2, a3);
+        double result = Crosshair(a1);
+        *(float*)(a1 + 28) = 400;
+        return result;
     }
     inline __int64(__fastcall* RenderGame)(unsigned __int64 a1, unsigned __int64 a2);
     inline __int64 __fastcall hkRenderGame(unsigned __int64 a1, unsigned __int64 a2)
@@ -170,11 +171,22 @@ namespace hooks
 
         return result;
     }
-
     inline __int64*(__fastcall* CBufferString_Insert)(__int64* self, int a2, const char* a3, int a4, bool a5);
     inline __int64* __fastcall hkCBufferString_Insert(__int64* self, int a2, const char* a3, int a4, bool a5)
     {
         return CBufferString_Insert(self, a2, a3, a4, a5);
+    }
+
+    inline __int64*(__fastcall* CBufferString_SetExtension)(__int64* self, const char* a2, bool a3);
+    inline __int64* __fastcall hkCBufferString_SetExtension(__int64* self, const char* a2, bool a3)
+    {
+        return CBufferString_SetExtension(self, a2, a3);
+    }
+
+    inline void(__fastcall* CBufferString_Purge)(__int64* self, int a2);
+    inline void __fastcall hkCBufferString_Purge(__int64* self, int a2)
+    {
+        CBufferString_Purge(self, a2);
     }
 
     inline __int64(__fastcall* DemoStart)(__int64 a1, const char* a2, char a3, void* a4);
@@ -401,12 +413,44 @@ namespace hooks
         return SetWindowRelativeMouseMode(thisPtr, enabled);
     }
 
+    inline void* (__fastcall* GetSfx)(__int64 a1, const char* a2, __int64 a3, unsigned __int8 a4);
 
-    inline __int64(__fastcall* viewmodelshadow)(int* a1, int* a2, __int64 a3);
-    inline __int64 __fastcall hkviewmodelshadow(int* a1, int* a2, __int64 a3)
+    inline void* __fastcall hkGetSfx(__int64 a1, const char* a2, __int64 a3, unsigned __int8 a4)
     {
-        return config::graphics::enableplayershadows ? viewmodelshadow(a1, a2, a3) : 0;
+
+    return GetSfx(
+            a1,
+            config::sound::old_csgo_sounds ? sound_swap::replacement(a2) : a2,
+            a3,
+            a4);
     }
+
+    inline std::vector<Vector> trajs;
+
+    inline __int64(__fastcall* TrajLine)(__int64 a1, unsigned __int64* a2);
+    inline __int64 __fastcall hkTrajLine(__int64 a1, unsigned __int64* a2)
+    {
+        if (a2)
+            trajs.push_back(*reinterpret_cast<const Vector*>(a2)); // copies all 12 bytesc
+
+        return 0;
+    }
+    inline void(__fastcall* Traj)(__int64 a1, __int64 a2, __int64 a3);
+    inline void __fastcall hkTraj(__int64 a1, __int64 a2, __int64 a3)
+    {
+        trajs.clear();
+        Traj(a1, a2, a3);
+    }
+
+    inline void (__fastcall* CameraGrenade1)(__int64 a1);
+    inline void __fastcall hkCameraGrenade1(__int64 a1)
+    {
+        *(bool*)(convars::sv_grenade_trajectory_prac_pipreview + 88) = config::gameplay::camera_grenade;
+        CameraGrenade1(a1);
+        *(bool*)(convars::sv_grenade_trajectory_prac_pipreview + 88) = false;
+    }
+
+
     inline const char**(__fastcall* GetModelPath)(__int64 a1, const char** a2);
     const char** __fastcall hkGetModelPath(__int64 a1, const char** a2);
 

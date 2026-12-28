@@ -362,7 +362,62 @@ inline bool IsNonPistolGun(const WeaponID& weaponID)
         weaponID == WeaponID::WEAPON_M249 ||
         weaponID == WeaponID::WEAPON_NEGEV);
 }
+inline QAngle& GetCurrentAngles()
+{
+    // Primary signature → dwCSGOInput
+    static auto instr = FindSignature("client.dll",
+                                      "48 89 05 ? ? ? ? 0F 57 C0 0F 11 05");
 
+    // Resolve RIP-relative
+    uintptr_t dwCSGOInput = instr + 7 + *reinterpret_cast<int32_t*>(instr + 3);
+
+    // Secondary pattern → relative offset to ViewAngles
+    static auto secondary = FindSignature("client.dll",
+                                          "F2 42 0F 10 84 28 ? ? ? ?");
+
+
+    int32_t rel = *reinterpret_cast<int32_t*>(secondary + 6);
+
+    return *(QAngle*)(dwCSGOInput + rel);
+}
+struct Matrix4x4
+{
+    float m[4][4];
+};
+
+inline bool WorldToScreen(const Vector& pos, const Matrix4x4& matrix, ImVec2& out)
+{
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    if (display.x <= 0.f || display.y <= 0.f)
+        return false;
+
+    const float clip_x = pos.x * matrix.m[0][0] + pos.y * matrix.m[0][1] + pos.z * matrix.m[0][2] + matrix.m[0][3];
+    const float clip_y = pos.x * matrix.m[1][0] + pos.y * matrix.m[1][1] + pos.z * matrix.m[1][2] + matrix.m[1][3];
+    const float clip_w = pos.x * matrix.m[3][0] + pos.y * matrix.m[3][1] + pos.z * matrix.m[3][2] + matrix.m[3][3];
+
+    if (clip_w < 0.001f)
+        return false;
+
+    const float inv_w = 1.f / clip_w;
+    const float ndc_x = clip_x * inv_w;
+    const float ndc_y = clip_y * inv_w;
+
+    out.x = (display.x * 0.5f) * (1.f + ndc_x);
+    out.y = (display.y * 0.5f) * (1.f - ndc_y);
+    return true;
+}
+
+inline Matrix4x4& GetViewMatrix()
+{
+    static auto instr = FindSignature("client.dll",
+                                      "48 8D 0D ? ? ? ? 48 C1 E0 06");
+
+
+    // Resolve RIP-relative LEA
+    uintptr_t dwViewMatrix = instr + 7 + *reinterpret_cast<int32_t*>(instr + 3);
+
+    return *(Matrix4x4*)(dwViewMatrix);
+}
 inline uintptr_t& GetLocalPlayerPawn()
 {
     // Primary signature → dwPrediction
@@ -399,6 +454,18 @@ inline uintptr_t& GetBaseEntity(uintptr_t index)
     return entity;
 }
 
+inline uintptr_t& GetGlobalVarsOffset()
+{
+    static auto instr = FindSignature("client.dll",
+                                       "48 89 15 ? ? ? ? 48 89 42");
+
+    // Resolve RIP-relative (same as dumper's ${'})
+    // instr points to the start of "48 89 15"
+    // displacement is at +3, instruction length is 7
+    uintptr_t dwGlobalVars = instr + 7 + *reinterpret_cast<int32_t*>(instr + 3);
+
+    return *(uintptr_t*)(dwGlobalVars);
+}
 
 inline uintptr_t& GetGameRulesOffset()
 {

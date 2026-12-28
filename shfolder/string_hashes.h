@@ -109,9 +109,9 @@ namespace string_hashes
     inline uint64_t Deepdream = fnv1a_64("Deepdream");
     inline uint64_t Posterize = fnv1a_64("Posterize");
     inline uint64_t CRT = fnv1a_64("CRT");
-    inline uint64_t EdgeDetection = fnv1a_64("Edge Detection");
-    inline uint64_t MotionBlur = fnv1a_64("Motion Blur");
+    inline uint64_t Extrapolation = fnv1a_64("Extrapolation");
+    inline uint64_t MotionBlur = fnv1a_64("MotionBlur");
     inline uint64_t LumaSharp = fnv1a_64("Luma Sharp");
-    inline uint64_t ASCII = fnv1a_64("ASCII");
-    inline uint64_t LSD = fnv1a_64("LSD");
+    inline uint64_t RCAS = fnv1a_64("RCAS");
+    inline uint64_t Temperature = fnv1a_64("Temperature");
 }

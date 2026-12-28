@@ -198,6 +198,15 @@
     <ClInclude Include="runtime_offsets.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="fx.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ffx_embed.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="csgo_sounds.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -280,10 +289,61 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="shfolder.def">
+    <None Include="GameOverlayRenderer64.def">
       <Filter>Source Files</Filter>
     </None>
     <None Include="packages.config" />
+    <None Include="Resource\CURSOR9757_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9758_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9759_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9760_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9761_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9762_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9763_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9764_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9765_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9766_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9767_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9768_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9769_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9770_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9771_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9772_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Resource\CURSOR9773_1.cur">
+      <Filter>Resource Files</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <MASM Include="GameOverlayRenderer64.asm">
@@ -291,7 +351,7 @@
     </MASM>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="GameOverlayRenderer64.res">
+    <ResourceCompile Include="Resource\GameOverlayRenderer64.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
   </ItemGroup>
@@ -310,5 +370,8 @@
     <Library Include="Libraries\decart\boost_container-vc143-mt-x64-1_92.lib" />
     <Library Include="Libraries\decart\libcrypto.lib" />
     <Library Include="Libraries\decart\libssl.lib" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="Resource\SOURCE_CONTROL_ID.txt" />
   </ItemGroup>
 </Project>
