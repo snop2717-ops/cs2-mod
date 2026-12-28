@@ -234,6 +234,8 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
                 *(int32_t*)(a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
                 *(int32_t*)(a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
                 *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+
                 if (currentweapon.stattrack)
                 {
                     *(int*)((uintptr_t)a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackStatTrak) = currentweapon.seed;
