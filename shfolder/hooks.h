@@ -360,21 +360,6 @@ namespace hooks
     inline void(__fastcall* UpdateSubClass)(uintptr_t a1);
     void __fastcall hkUpdateSubClass(uintptr_t a1);
 
-    inline __int64(__fastcall* getconvar)(__int64 a1, int a2);
-    __int64 __fastcall hkgetconvar(__int64 a1, int a2);
-
-    inline __int64(__fastcall* getconvar2)(__int64 a1, int a2);
-    __int64 __fastcall hkgetconvar2(__int64 a1, int a2);
-
-    inline __int64(__fastcall* getconvar3)(__int64 a1, int a2);
-    __int64 __fastcall hkgetconvar3(__int64 a1, int a2);
-
-    inline __int64(__fastcall* getconvar4)(__int64 a1, int a2);
-    __int64 __fastcall hkgetconvar4(__int64 a1, int a2);
-
-    inline unsigned __int64(__fastcall* SolveTOIBodies)(__int64 a1, __int64 a2, __int64 a3);
-    unsigned __int64 __fastcall hkSolveTOIBodies(__int64 a1, __int64 a2, __int64 a3);
-
     inline __int64(__fastcall* PhysicsSolve)(__int64 a1, __int64 a2, char a3, __int64 a4);
     __int64 __fastcall hkPhysicsSolve(__int64 a1, __int64 a2, char a3, __int64 a4);
 

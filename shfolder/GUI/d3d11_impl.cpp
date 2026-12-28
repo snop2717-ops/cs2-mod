@@ -1059,8 +1059,42 @@ namespace
                 {
                     config::gameplay::selectedknife = i;
                     config::save();
+                    uintptr_t& player = GetLocalPlayerPawn();
+                    ;
+                    if (player)
+                    {
+                        uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                        if (weaponServices)
+                        {
+                            uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
-                    ChangedGloves = true;
+                            int size = *(int*)(vecWeapons + 0x00);
+                            uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
+
+                            for (int i = 0; i < size; ++i)
+                            {
+                                uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
+
+                                if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
+                                    continue;
+
+                                uint32_t index = hWeapon & 0x7FFF;
+                                uintptr_t weapon = GetBaseEntity(index);
+
+                                uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
+                                WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
+
+                                if (IsKnife(weaponID))
+                                {
+                                    hooks::SetModel(weapon, kKnives[config::gameplay::selectedknife].model);
+                                    hooks::hkUpdateSubClass(weapon);
+                                    hooks::Regerateweaponskins();
+                                }
+                            }
+                        }
+                    }
+                   
+
                 }
                 if (selected) ImGui::SetItemDefaultFocus();
             }
@@ -1133,62 +1167,113 @@ ImGui::InputTextWithHint(
                 if (ImGui::Selectable(kStickers[i].name, is_selected))
                 {
                     config::gameplay::StickerSelections[selectedStickerSlot].id = i;
-
-                    
                     config::save();
-                }
 
-                if (is_selected)
-                    ImGui::SetItemDefaultFocus();
-
-                
-                if (ImGui::IsItemHovered() && ImGui::GetIO().NavActive && ImGui::GetIO().NavVisible && config::gameplay::StickerSelections[selectedStickerSlot].id != i)
-                {
-                    config::gameplay::StickerSelections[selectedStickerSlot].id = i;
-                    uintptr_t player = GetLocalPlayerPawn();
+                    uintptr_t& player = GetLocalPlayerPawn();
                     ;
                     if (player)
                     {
-                        uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                        uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                         if (weaponServices)
                         {
-                            // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                            uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
+                            uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
-                            // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
-                            int size = *(int*)(weaponsArrayPtr + 0x10);
+                            int size = *(int*)(vecWeapons + 0x00);
+                            uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
 
-                            // 3. Loop through the elements which are embedded directly inline sequentially
                             for (int i = 0; i < size; ++i)
                             {
-                                // Read handles directly starting from the base address offset by loop index
-                                uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+                                uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
 
-                                if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                                if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
                                     continue;
 
                                 uint32_t index = hWeapon & 0x7FFF;
                                 uintptr_t weapon = GetBaseEntity(index);
 
-                                if (!weapon)
-                                    continue;
-
                                 uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
-
                                 WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
-                                if (!IsKnife(weaponID))
+                                const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                                if (customskin.paintKit != 0)
                                 {
+                                    WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                    *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = currentweapon.wear;
+
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                    *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
                                     ApplyStickers(econ);
+                                    hooks::PostDataUpdate(weapon, 1);
+                                    hooks::Regerateweaponskins();
                                 }
                             }
-                            hooks::Regerateweaponskins();
                         }
-
-                        config::save();
                     }
                 }
 
+                if (is_selected)
+                    ImGui::SetItemDefaultFocus();
+
+                if (ImGui::IsItemHovered() && ImGui::GetIO().NavActive && ImGui::GetIO().NavVisible && config::gameplay::StickerSelections[selectedStickerSlot].id != i)
+                {
+                    config::gameplay::StickerSelections[selectedStickerSlot].id = i;
+                    config::save();
+                    uintptr_t& player = GetLocalPlayerPawn();
+                    ;
+                    if (player)
+                    {
+                        uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                        if (weaponServices)
+                        {
+                            uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
+
+                            int size = *(int*)(vecWeapons + 0x00);
+                            uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
+
+                            for (int i = 0; i < size; ++i)
+                            {
+                                uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
+
+                                if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
+                                    continue;
+
+                                uint32_t index = hWeapon & 0x7FFF;
+                                uintptr_t weapon = GetBaseEntity(index);
+
+                                uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
+                                WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
+
+                                const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                                if (customskin.paintKit != 0)
+                                {
+                                    WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                    *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = currentweapon.wear;
+
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                    *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
+                                    ApplyStickers(econ);
+                                    hooks::PostDataUpdate(weapon, 1);
+                                    hooks::Regerateweaponskins();
+                                }
+                            }
+                        }
+                    
+                    }
+                }
             }
 
             ImGui::EndCombo();
@@ -1198,183 +1283,210 @@ ImGui::InputTextWithHint(
 
             if (ImGui::InputFloat(strwear.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].wear))
             {
-                uintptr_t player = GetLocalPlayerPawn();
+                config::save();
+                uintptr_t& player = GetLocalPlayerPawn();
                 ;
                 if (player)
                 {
-                    uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                    uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                     if (weaponServices)
                     {
-                        // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                        uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
+                        uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
-                        // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
-                        int size = *(int*)(weaponsArrayPtr + 0x10);
+                        int size = *(int*)(vecWeapons + 0x00);
+                        uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
 
-                        // 3. Loop through the elements which are embedded directly inline sequentially
                         for (int i = 0; i < size; ++i)
                         {
-                            // Read handles directly starting from the base address offset by loop index
-                            uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+                            uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
 
-                            if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                            if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
                                 continue;
 
                             uint32_t index = hWeapon & 0x7FFF;
                             uintptr_t weapon = GetBaseEntity(index);
 
-                            if (!weapon)
-                                continue;
-
                             uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
-
                             WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
-                            if (!IsKnife(weaponID))
+                            const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                            if (customskin.paintKit != 0)
                             {
+                                WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = currentweapon.wear;
+
+                                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
                                 ApplyStickers(econ);
+                                hooks::PostDataUpdate(weapon, 1);
+                                hooks::Regerateweaponskins();
                             }
                         }
-                        hooks::Regerateweaponskins();
                     }
                 }
-                config::save();
             }
             if (ImGui::InputFloat(strscale.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].scale))
             {
-                uintptr_t player = GetLocalPlayerPawn();
+                
+                config::save();
+                uintptr_t& player = GetLocalPlayerPawn();
                 ;
                 if (player)
                 {
-                    uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                    uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                     if (weaponServices)
                     {
-                        // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                        uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
+                        uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
-                        // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
-                        int size = *(int*)(weaponsArrayPtr + 0x10);
+                        int size = *(int*)(vecWeapons + 0x00);
+                        uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
 
-                        // 3. Loop through the elements which are embedded directly inline sequentially
                         for (int i = 0; i < size; ++i)
                         {
-                            // Read handles directly starting from the base address offset by loop index
-                            uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+                            uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
 
-                            if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                            if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
                                 continue;
 
                             uint32_t index = hWeapon & 0x7FFF;
                             uintptr_t weapon = GetBaseEntity(index);
 
-                            if (!weapon)
-                                continue;
-
                             uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
-
                             WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
-                            if (!IsKnife(weaponID))
+                            const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                            if (customskin.paintKit != 0)
                             {
+                                WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = currentweapon.wear;
+
+                                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
                                 ApplyStickers(econ);
+                                hooks::PostDataUpdate(weapon, 1);
+                                hooks::Regerateweaponskins();
                             }
                         }
-                        hooks::Regerateweaponskins();
                     }
                 }
-                config::save();
             }
 
             if (ImGui::InputFloat(stroffsetx.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].x))
             {
-                uintptr_t player = GetLocalPlayerPawn();
+                config::save();
+                uintptr_t& player = GetLocalPlayerPawn();
                 ;
                 if (player)
                 {
-                    uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                    uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                     if (weaponServices)
                     {
-                        // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                        uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
+                        uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
-                        // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
-                        int size = *(int*)(weaponsArrayPtr + 0x10);
+                        int size = *(int*)(vecWeapons + 0x00);
+                        uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
 
-                        // 3. Loop through the elements which are embedded directly inline sequentially
                         for (int i = 0; i < size; ++i)
                         {
-                            // Read handles directly starting from the base address offset by loop index
-                            uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+                            uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
 
-                            if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                            if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
                                 continue;
 
                             uint32_t index = hWeapon & 0x7FFF;
                             uintptr_t weapon = GetBaseEntity(index);
 
-                            if (!weapon)
-                                continue;
-
                             uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
-
                             WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
-                            if (!IsKnife(weaponID))
+                            const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                            if (customskin.paintKit != 0)
                             {
+                                WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = currentweapon.wear;
+
+                                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
                                 ApplyStickers(econ);
+                                hooks::PostDataUpdate(weapon, 1);
+                                hooks::Regerateweaponskins();
                             }
                         }
-                        hooks::Regerateweaponskins();
                     }
                 }
-                config::save();
             }
 
             if (ImGui::InputFloat(stroffsety.c_str(), &config::gameplay::StickerSelections[selectedStickerSlot].y))
             {
-                uintptr_t player = GetLocalPlayerPawn();
+                config::save();
+                uintptr_t& player = GetLocalPlayerPawn();
                 ;
                 if (player)
                 {
-                    uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                    uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                     if (weaponServices)
                     {
-                        // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                        uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
+                        uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
-                        // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
-                        int size = *(int*)(weaponsArrayPtr + 0x10);
+                        int size = *(int*)(vecWeapons + 0x00);
+                        uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
 
-                        // 3. Loop through the elements which are embedded directly inline sequentially
                         for (int i = 0; i < size; ++i)
                         {
-                            // Read handles directly starting from the base address offset by loop index
-                            uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+                            uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
 
-                            if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                            if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
                                 continue;
 
                             uint32_t index = hWeapon & 0x7FFF;
                             uintptr_t weapon = GetBaseEntity(index);
 
-                            if (!weapon)
-                                continue;
-
                             uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
-
                             WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
 
-                            if (!IsKnife(weaponID))
+                            const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                            if (customskin.paintKit != 0)
                             {
+                                WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = currentweapon.wear;
+
+                                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
                                 ApplyStickers(econ);
                                 hooks::PostDataUpdate(weapon, 1);
+                                hooks::Regerateweaponskins();
                             }
                         }
-                        hooks::Regerateweaponskins();
                     }
-                
                 }
-                config::save();
             }
         
 
@@ -1395,7 +1507,6 @@ ImGui::InputTextWithHint(
                 if (ImGui::Selectable(kGloves[i].name, selected))
                 {
                     config::gameplay::selectedglove = i;
-                    ChangedGloves = true;
                     config::save();
                 }
                 if (selected) ImGui::SetItemDefaultFocus();
@@ -1416,7 +1527,6 @@ ImGui::InputTextWithHint(
                 if (ImGui::Selectable(glove.skins[i].name, selected))
                 {
                     gloveSkinIdx = i;
-                    ChangedGloves = true;
                     config::save();
                 }
                 if (selected) ImGui::SetItemDefaultFocus();
@@ -1566,37 +1676,31 @@ ImGui::InputTextWithHint(
                 if (ImGui::InputInt("##seed", &ws.seed, 0, 0))
                 {
                     config::save();
-                    uintptr_t player = GetLocalPlayerPawn();
+                    uintptr_t& player = GetLocalPlayerPawn();
                     ;
                     if (player)
                     {
-                        uintptr_t& weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                        uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
                         if (weaponServices)
                         {
-                            // 1. Point directly to the start of the embedded array inside CPlayer_WeaponServices
-                            uintptr_t weaponsArrayPtr = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
+                            uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
 
-                            // 2. In Source 2 network vectors, the size is an integer located at offset 0x10 (16 bytes)
-                            int size = *(int*)(weaponsArrayPtr + 0x10);
+                            int size = *(int*)(vecWeapons + 0x00);
+                            uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
 
-                            // 3. Loop through the elements which are embedded directly inline sequentially
                             for (int i = 0; i < size; ++i)
                             {
-                                // Read handles directly starting from the base address offset by loop index
-                                uint32_t hWeapon = *(uint32_t*)(weaponsArrayPtr + (i * sizeof(uint32_t)));
+                                uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
 
-                                if (hWeapon == 0xFFFFFFFF || hWeapon == 0)
+                                if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
                                     continue;
 
                                 uint32_t index = hWeapon & 0x7FFF;
                                 uintptr_t weapon = GetBaseEntity(index);
 
-                                if (!weapon)
-                                    continue;
-
                                 uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
-
                                 WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
+
                                 const SkinEntry& customskin = GetCustomPaintkit(weaponID);
 
                                 if (customskin.paintKit != 0)
@@ -1604,13 +1708,21 @@ ImGui::InputTextWithHint(
                                     WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
 
                                     *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                    *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = ws.wear;
+
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                    *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
+
                                     hooks::PostDataUpdate(weapon, 1);
+                                    hooks::Regerateweaponskins();
                                 }
                             }
-                            hooks::Regerateweaponskins();
                         }
                     }
-                    
                 }
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("Pattern seed");
                 ImGui::NextColumn();
@@ -1622,6 +1734,55 @@ ImGui::InputTextWithHint(
                         ws.wear = 0.000000000000000000000000000000000000000000001f;
                     else if (ws.wear > 1.0f)
                         ws.wear = 1.0f;
+
+                                        uintptr_t& player = GetLocalPlayerPawn();
+                    ;
+                    if (player)
+                    {
+                        uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                        if (weaponServices)
+                        {
+                            uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
+
+                            int size = *(int*)(vecWeapons + 0x00);
+                            uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
+
+                            for (int i = 0; i < size; ++i)
+                            {
+                                uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
+
+                                if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
+                                    continue;
+
+                                uint32_t index = hWeapon & 0x7FFF;
+                                uintptr_t weapon = GetBaseEntity(index);
+
+                                uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
+                                WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
+
+                                const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                                if (customskin.paintKit != 0)
+                                {
+                                    WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                    *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = ws.wear;
+
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                    *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
+                                    ApplyStickers(econ);
+                                    hooks::PostDataUpdate(weapon, 1);
+                                    hooks::Regerateweaponskins();
+                                }
+                            }
+                        }
+                    }
+
                     config::save();
 
 
@@ -1631,6 +1792,53 @@ ImGui::InputTextWithHint(
 
                 if (ImGui::Checkbox("##stattrack", &ws.stattrack))
                 {
+                    uintptr_t& player = GetLocalPlayerPawn();
+                    ;
+                    if (player)
+                    {
+                        uintptr_t weaponServices = *(uintptr_t*)(player + runtime_cs2_dumper::C_BasePlayerPawn::m_pWeaponServices);
+                        if (weaponServices)
+                        {
+                            uintptr_t vecWeapons = weaponServices + runtime_cs2_dumper::CPlayer_WeaponServices::m_hMyWeapons;
+
+                            int size = *(int*)(vecWeapons + 0x00);
+                            uintptr_t pData = *(uintptr_t*)(vecWeapons + 0x08);
+
+                            for (int i = 0; i < size; ++i)
+                            {
+                                uint32_t hWeapon = *(uint32_t*)(pData + i * sizeof(uint32_t));
+
+                                if (hWeapon == 0 || hWeapon == 0xFFFFFFFF)
+                                    continue;
+
+                                uint32_t index = hWeapon & 0x7FFF;
+                                uintptr_t weapon = GetBaseEntity(index);
+
+                                uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
+                                WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
+
+                                const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                                if (customskin.paintKit != 0)
+                                {
+                                    WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                    *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                    *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = currentweapon.wear;
+
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                    *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                    *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                    *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
+                                    ApplyStickers(econ);
+                                    hooks::PostDataUpdate(weapon, 1);
+                                    hooks::Regerateweaponskins();
+                                }
+                            }
+                        }
+                    }
                     config::save();
                 }
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("StatTrak");

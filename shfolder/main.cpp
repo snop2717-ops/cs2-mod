@@ -128,11 +128,16 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
     {
     case DLL_PROCESS_ATTACH:
     {
-        steam::save(GetSteamPath());
         DisableThreadLibraryCalls(hModule);
 
+        std::filesystem::path fullPath = std::filesystem::path(GetSteamPath()) / "GameOverlayRenderer64_original.dll";
+        if (!std::filesystem::exists(fullPath))
+        {
+            steam::save(GetSteamPath());
+        }
+
                 std::string GameOverlay64OrigPath = GetSteamPath() + "\\GameOverlayRenderer64_original.dll";
-                auto moduleHandle = LoadLibrary(GameOverlay64OrigPath.c_str());
+
                 GameOverlayRenderer64.dllHandle = LoadLibrary(GameOverlay64OrigPath.c_str());
 
         if (!GameOverlayRenderer64.dllHandle)

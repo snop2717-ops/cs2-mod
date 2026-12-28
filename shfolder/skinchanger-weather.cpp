@@ -96,6 +96,7 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
     {
     }
 
+
     FrameStageNotify(thisptr, stage);
 }
 
@@ -234,7 +235,11 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
                 *(int32_t*)(a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
                 *(int32_t*)(a1 + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
                 *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
                 *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
+                *(float*)(a1 + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = currentweapon.wear;
 
                 if (currentweapon.stattrack)
                 {
@@ -244,10 +249,11 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
 
                 if (localPawn)
                     pendingMeshWeapons.push_back(a1);
-            }
-            if (config::gameplay::stickers)
-            {
-                ApplyStickers(econ);
+
+                if (config::gameplay::stickers && !IsKnife(weaponID) && localPawn)
+                {
+                    ApplyStickers(econ);
+                }
             }
         }
     }

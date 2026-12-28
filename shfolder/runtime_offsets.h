@@ -74,6 +74,7 @@ namespace runtime_cs2_dumper
     {
         inline uintptr_t m_AttributeManager = 0;
         inline uintptr_t m_nFallbackPaintKit = 0;
+        inline uintptr_t m_flFallbackWear = 0; 
         inline uintptr_t m_nFallbackSeed = 0;
         inline uintptr_t m_nFallbackStatTrak = 0;
     }
@@ -181,7 +182,8 @@ namespace runtime_cs2_dumper
         C_EconEntity::m_nFallbackPaintKit = GetOffset("client.dll", "C_EconEntity", "m_nFallbackPaintKit");
         C_EconEntity::m_nFallbackSeed = GetOffset("client.dll", "C_EconEntity", "m_nFallbackSeed");
         C_EconEntity::m_nFallbackStatTrak = GetOffset("client.dll", "C_EconEntity", "m_nFallbackStatTrak");
-
+        C_EconEntity::m_flFallbackWear = GetOffset("client.dll", "C_EconEntity", "m_flFallbackWear");
+        
         C_BasePlayerPawn::m_pWeaponServices = GetOffset("client.dll", "C_BasePlayerPawn", "m_pWeaponServices");
         C_BasePlayerPawn::m_vOldOrigin = GetOffset("client.dll", "C_BasePlayerPawn", "m_vOldOrigin");
         C_BasePlayerPawn::m_hController = GetOffset("client.dll", "C_BasePlayerPawn", "m_hController");

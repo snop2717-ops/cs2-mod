@@ -453,6 +453,23 @@ inline uintptr_t& GetBaseEntity(uintptr_t index)
 
     return entity;
 }
+inline uintptr_t& GetNetworkGameClient()
+{
+    static auto instr = FindSignature("engine2.dll",
+                                      "48 89 3D ? ? ? ? FF 87");
+
+    uintptr_t dwNetworkGameClient = instr + 7 + *reinterpret_cast<int32_t*>(instr + 3);
+
+    return *(uintptr_t*)(dwNetworkGameClient);
+}
+inline int32_t& GetNetworkGameClient_deltaTick()
+{
+    static auto instr = FindSignature("engine2.dll",
+                                      "4C 8D B7 ? ? ? ? 4C 89 7C 24");
+
+    // This pattern directly gives the offset (u4)
+    return *reinterpret_cast<int32_t*>(instr + 3);
+}
 
 inline uintptr_t& GetGlobalVarsOffset()
 {
