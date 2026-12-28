@@ -180,6 +180,9 @@ char __fastcall hooks::hkCanViewModelRain(__int64 a1)
 
 void ApplyStickers(uintptr_t& econ)
 {
+    if (!config::gameplay::stickers)
+        return;
+
     for (int stickerslot = 0; stickerslot < 5; stickerslot++)
     {
         if (config::gameplay::StickerSelections[stickerslot].id == 0)
@@ -250,7 +253,7 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
                 if (localPawn)
                     pendingMeshWeapons.push_back(a1);
 
-                if (config::gameplay::stickers && !IsKnife(weaponID) && localPawn)
+                if (!IsKnife(weaponID) && localPawn)
                 {
                     ApplyStickers(econ);
                 }

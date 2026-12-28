@@ -1089,6 +1089,24 @@ namespace
                                     hooks::SetModel(weapon, kKnives[config::gameplay::selectedknife].model);
                                     hooks::hkUpdateSubClass(weapon);
                                     hooks::Regerateweaponskins();
+
+                                                                    const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+                                    if (customskin.paintKit != 0)
+                                    {
+                                        WeaponSkins& currentweapon = GetCustomWeaponSkin(weaponID);
+
+                                        *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackSeed) = currentweapon.seed;
+                                        *(int32_t*)(weapon + runtime_cs2_dumper::C_EconEntity::m_nFallbackPaintKit) = customskin.paintKit;
+                                        *(float*)(weapon + runtime_cs2_dumper::C_EconEntity::m_flFallbackWear) = currentweapon.wear;
+
+                                        *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bDisallowSOC) = false;
+                                        *(uint64_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemID) = -1;
+                                        *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDHigh) = -1;
+                                        *(uint32_t*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemIDLow) = -1;
+                                        *(bool*)(econ + runtime_cs2_dumper::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache) = true;
+                                    }
+
                                 }
                             }
                         }
