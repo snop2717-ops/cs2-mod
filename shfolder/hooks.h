@@ -374,6 +374,31 @@ namespace hooks
     {
         return config::graphics::enabledecals ? CreateDecal(a1, a2) : 0;
     }
+    inline __int64(__fastcall* CleanUp)(void* a1);
+    inline __int64 __fastcall hkCleanUp(void* a1)
+    {
+        __try
+        {
+            return CleanUp(a1);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+        }
+
+        return 0;
+    }
+
+        inline void(__fastcall* CleanUp2)(__int64** a1);
+    inline void __fastcall hkCleanUp2(__int64** a1)
+    {
+        __try
+        {
+            CleanUp2(a1);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+        }
+    }
 
     inline CPaintKit*(__fastcall* ConstructPaintKitInstance)(__int64 a1, int a2);
     CPaintKit* __fastcall hkConstructPaintKitInstance(__int64 a1, int a2);

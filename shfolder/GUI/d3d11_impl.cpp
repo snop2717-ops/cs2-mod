@@ -1088,7 +1088,6 @@ namespace
                                 {
                                     hooks::SetModel(weapon, kKnives[config::gameplay::selectedknife].model);
                                     hooks::hkUpdateSubClass(weapon);
-                                    hooks::Regerateweaponskins();
 
                                                                     const SkinEntry& customskin = GetCustomPaintkit(weaponID);
 
@@ -1109,6 +1108,7 @@ namespace
 
                                 }
                             }
+                            hooks::Regerateweaponskins();
                         }
                     }
                    
@@ -2004,7 +2004,76 @@ void __stdcall hkPSSetShader(
 
     PSSetShader(pContext, pPixelShader, ppClassInstances, NumClassInstances);
 }
+void RenderTrajectoryInternal()
+{
+    uintptr_t& localPawn = GetLocalPlayerPawn();
 
+    if (localPawn)
+    {
+        cs2_sdk::LifeState_t& lifestate = *(cs2_sdk::LifeState_t*)(localPawn + runtime_cs2_dumper::C_BaseEntity::m_lifeState);
+
+        if (lifestate == cs2_sdk::LifeState_t::LIFE_ALIVE)
+        {
+            ImDrawList* draw = ImGui::GetBackgroundDrawList();
+            const auto& points = hooks::trajs;
+            const auto& viewMatrix = GetViewMatrix();
+
+            const ImU32 glowOuter = IM_COL32(0, 255, 255, 30);
+            const ImU32 glowInner = IM_COL32(0, 255, 255, 70);
+            const ImU32 outline = IM_COL32(0, 25, 30, 180);
+            const ImU32 core = IM_COL32(0, 255, 255, 255);
+
+            std::vector<ImVec2> run;
+            run.reserve(points.size());
+
+            auto drawRun = [&]()
+            {
+                if (run.size() >= 2)
+                {
+                    const int n = static_cast<int>(run.size());
+                    draw->AddPolyline(run.data(), n, glowOuter, 0, 9.0f);
+                    draw->AddPolyline(run.data(), n, glowInner, 0, 6.0f);
+                    draw->AddPolyline(run.data(), n, outline, 0, 4.0f);
+                    draw->AddPolyline(run.data(), n, core, 0, 2.0f);
+                }
+                run.clear();
+            };
+
+            for (const auto& point : points)
+            {
+                ImVec2 screen;
+                if (WorldToScreen(point, viewMatrix, screen))
+                    run.push_back(screen);
+                else
+                    drawRun(); // break the line where it goes off screen
+            }
+
+            // Only mark the endpoint if the final point is visible
+            const bool hasEnd = !run.empty();
+            const ImVec2 end = hasEnd ? run.back() : ImVec2();
+            drawRun();
+
+            if (hasEnd)
+            {
+                draw->AddCircleFilled(end, 10.0f, IM_COL32(0, 255, 255, 40), 24);
+                draw->AddCircle(end, 10.0f, IM_COL32(0, 255, 255, 200), 24, 1.5f);
+                draw->AddCircleFilled(end, 4.5f, outline, 16);
+                draw->AddCircleFilled(end, 3.0f, core, 16);
+            }
+        }
+    }
+}
+
+void RenderTrajectory()
+{
+    __try
+    {
+        RenderTrajectoryInternal();
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+    }
+}
 
 HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
                               UINT SyncInterval,
@@ -2219,62 +2288,7 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
 
         
     }
-    uintptr_t& localPawn = GetLocalPlayerPawn();
-
-    if (localPawn)
-    {
-        cs2_sdk::LifeState_t& lifestate = *(cs2_sdk::LifeState_t*)(localPawn + runtime_cs2_dumper::C_BaseEntity::m_lifeState);
-
-        if (lifestate == cs2_sdk::LifeState_t::LIFE_ALIVE)
-        {
-            ImDrawList* draw = ImGui::GetBackgroundDrawList();
-            const auto& points = hooks::trajs;
-            const auto& viewMatrix = GetViewMatrix();
-
-            const ImU32 glowOuter = IM_COL32(0, 255, 255, 30);
-            const ImU32 glowInner = IM_COL32(0, 255, 255, 70);
-            const ImU32 outline = IM_COL32(0, 25, 30, 180);
-            const ImU32 core = IM_COL32(0, 255, 255, 255);
-
-            std::vector<ImVec2> run;
-            run.reserve(points.size());
-
-            auto drawRun = [&]()
-            {
-                if (run.size() >= 2)
-                {
-                    const int n = static_cast<int>(run.size());
-                    draw->AddPolyline(run.data(), n, glowOuter, 0, 9.0f);
-                    draw->AddPolyline(run.data(), n, glowInner, 0, 6.0f);
-                    draw->AddPolyline(run.data(), n, outline, 0, 4.0f);
-                    draw->AddPolyline(run.data(), n, core, 0, 2.0f);
-                }
-                run.clear();
-            };
-
-            for (const auto& point : points)
-            {
-                ImVec2 screen;
-                if (WorldToScreen(point, viewMatrix, screen))
-                    run.push_back(screen);
-                else
-                    drawRun(); // break the line where it goes off screen
-            }
-
-            // Only mark the endpoint if the final point is visible
-            const bool hasEnd = !run.empty();
-            const ImVec2 end = hasEnd ? run.back() : ImVec2();
-            drawRun();
-
-            if (hasEnd)
-            {
-                draw->AddCircleFilled(end, 10.0f, IM_COL32(0, 255, 255, 40), 24);
-                draw->AddCircle(end, 10.0f, IM_COL32(0, 255, 255, 200), 24, 1.5f);
-                draw->AddCircleFilled(end, 4.5f, outline, 16);
-                draw->AddCircleFilled(end, 3.0f, core, 16);
-            }
-        }
-    }
+    RenderTrajectory();
    
     ImGui::Render();
 

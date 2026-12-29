@@ -9,6 +9,13 @@ namespace signatures
     // RESOURCESYSTEM.DLL
     inline const char* Precache = "40 53 55 57 48 81 EC 80 00 00 00 48 8B 01 49 8B E8 48 8B FA";
 
+    // ANIMATIONSYSTEM.DLL
+    inline const char* CleanUp2 = "48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 41 56 41 57 48 83 EC ? 45 33 FF 48 8B D9";
+
+    //TIER0.DLL
+    inline const char* CleanUp = "4C 8D 49 ? B8 00 00 00 00";
+
+
     // CLIENT.DLL
     inline const char* Crosshair = "40 53 48 83 EC ? ? ? ? ? ? 48 8B D9 BA";
     inline const char* bob1 = "F3 0F 59 05 ? ? ? ? F3 0F 10 0E";
@@ -19,6 +26,7 @@ namespace signatures
     inline const char* recoil2 = "E8 ? ? ? ? 44 0F 28 AC 24 ? ? ? ? 44 0F 28 84 24";
     inline const char* sniperstencil = "EB ? 49 8B C5 4C 8D 46";
     inline const char* DrawLegs = "4C 8B DC 55 53 56 57 41 57";
+
     inline const char* RenderStencil = "45 85 C9 0F 84 ? ? ? ? 4C 8B DC";
     inline const char* MotionBlur = "48 89 5C 24 ? 57 48 83 EC ? 48 8B F9 E8 ? ? ? ? 48 3B 78";
     inline const char* SetAttributeName = "40 53 48 83 EC ? 48 8B D9 48 81 C1 ? ? ? ? E8 ? ? ? ? 48 8B CB 48 83 C4";

@@ -309,6 +309,16 @@ static auto CBufferString_InsertHook = safetyhook::create_inline(
         (void*)Crosshairhook);
     Crosshair = CrosshairHk.original<double(__fastcall*)(__int64 a1)>();
 
+            static auto CleanUpHk = safetyhook::create_inline(
+        (void*)FindSignature("tier0.dll", signatures::CleanUp),
+        (void*)hkCleanUp);
+    CleanUp = CleanUpHk.original<__int64(__fastcall*)(void* a1)>();
+
+                static auto CleanUpHk2 = safetyhook::create_inline(
+        (void*)FindSignature("animationsystem.dll", signatures::CleanUp2),
+        (void*)hkCleanUp2);
+    CleanUp2 = CleanUpHk2.original<void(__fastcall*)(__int64** a1)>();
+
 
         static auto ThreadNanoSleepHook = safetyhook::create_inline(
         (void*)GetProcAddress(

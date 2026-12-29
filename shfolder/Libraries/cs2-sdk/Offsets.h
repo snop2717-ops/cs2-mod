@@ -21,6 +21,7 @@ namespace cs2_sdk
         inline uintptr_t vphysics2base = 0;
         inline uintptr_t materialbase = 0;
         inline uintptr_t renderersystemdx11base = 0;
+        inline uintptr_t animationsystembase = 0;
 
 		namespace interfaces
 		{
@@ -56,6 +57,8 @@ namespace cs2_sdk
             while (!(materialbase = (uintptr_t)GetModuleHandleA("materialsystem2.dll")))
                 ;
             while (!(renderersystemdx11base = (uintptr_t)GetModuleHandleA("rendersystemdx11.dll")))
+                ;
+            while (!(animationsystembase = (uintptr_t)GetModuleHandleA("animationsystem.dll")))
                 ;
 		}
 		inline void loadinterfaces()
