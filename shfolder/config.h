@@ -98,6 +98,7 @@ namespace config
     namespace gameplay
     {
         inline int fov = 90;
+        inline bool extrapolation = false;
         inline bool SniperSensitivity_zoom1 = false;
         inline bool grenade_camera = false;
         inline bool SniperSensitivity_zoom2 = false;
@@ -419,6 +420,7 @@ namespace config
         write(j, "/gameplay/stickers", gameplay::stickers);
         write(j, "/gameplay/updateworld", gameplay::updateworld);
         write(j, "/gameplay/camera_grenade", gameplay::camera_grenade);
+        write(j, "/gameplay/extrapolation", gameplay::extrapolation);
 
         // Viewmodel
         write(j, "/viewmodel/sway", gameplay::viewmodel::sway);
@@ -509,7 +511,6 @@ namespace config
         write(j, "/graphics/ai_token", graphics::ai_token);
         write(j, "/graphics/skybox_slot", graphics::skybox_slot);
         write(j, "/graphics/weapon_slot", graphics::weapon_slot);
-
         write_file(std::filesystem::path(GetSteamPath()) / File, j);
 
         saveskinconfig();
@@ -539,6 +540,7 @@ namespace config
         read(j, "/gameplay/stickers", gameplay::stickers);
         read(j, "/gameplay/updateworld", gameplay::updateworld);
         read(j, "/gameplay/camera_grenade", gameplay::camera_grenade);
+        read(j, "/gameplay/extrapolation", gameplay::extrapolation);
 
         // Viewmodel
         read(j, "/viewmodel/sway", gameplay::viewmodel::sway);

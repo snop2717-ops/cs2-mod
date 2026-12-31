@@ -83,17 +83,18 @@ DWORD WINAPI main(LPVOID hModule)
 {
     if (GetCurrentProcessName().contains(L"cs2.exe"))
     {
+        // enableconsole();
         sound_swap::table();
-        vmp_virtualprotect_check_disable();
 
+        vmp_virtualprotect_check_disable();
         for (int i = 0; i < 11; i++) // init if not
             config::graphics::shadercount[i] = config::graphics::shaderconfig();
 
         cs2_sdk::offsets::loaddlls();
         cs2_sdk::offsets::loadinterfaces();
 
+                convars::init();
         hooks::load();
-        convars::init();
 
         config::load();
         config::save();

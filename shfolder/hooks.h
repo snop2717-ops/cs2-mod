@@ -423,6 +423,15 @@ namespace hooks
         return SetWindowRelativeMouseMode(thisPtr, enabled);
     }
 
+    inline void (__fastcall* InterpolateEntities)(unsigned int a1, float a2);
+    inline void __fastcall hkInterpolateEntities(unsigned int a1, float a2)
+    {
+        *(bool*)(convars::extrapolation + 88) = config::gameplay::extrapolation;
+         InterpolateEntities(a1, a2);
+        *(bool*)(convars::extrapolation + 88) = true;
+    }
+
+
     inline void* (__fastcall* GetSfx)(__int64 a1, const char* a2, __int64 a3, unsigned __int8 a4);
 
     inline void* __fastcall hkGetSfx(__int64 a1, const char* a2, __int64 a3, unsigned __int8 a4)

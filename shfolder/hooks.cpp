@@ -35,6 +35,10 @@ void cameragrenaderemoval(safetyhook::Context& ctx)
 {
     ctx.rax = 0;
 }
+void Extrapol(safetyhook::Context& ctx) //removes guessed positions
+{
+    *reinterpret_cast<float*>(convars::extrapolation_amount) = 0;
+}
 
 void hooks::load()
 {
@@ -44,6 +48,7 @@ void hooks::load()
     static auto recoil1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::recoil1), recoilhook1);
     static auto recoil2 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::recoil2), recoilhook2);
     static auto cameragrenaderemovalhook = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::cameragrenaderemoval), cameragrenaderemoval);
+    static auto extrapolhook = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::Extrapol), Extrapol);
 
     void** clientvtable = *(void***)cs2_sdk::offsets::interfaces::g_client;
 
@@ -62,6 +67,11 @@ void hooks::load()
         (void*)FindSignature("client.dll", signatures::CalcViewModel),
         (void*)hkCalcViewModel);
     CalcViewModel = CalcViewModelHook.original<bool(__fastcall*)(__int64, Vector*, Vector*)>();
+
+    static auto InterpolateEntitiesHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::InterpolateEntities),
+        (void*)hkInterpolateEntities);
+    InterpolateEntities = InterpolateEntitiesHook.original<void(__fastcall*)(unsigned int a1, float a2)>();
 
     static auto DrawScopeHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::DrawScope),

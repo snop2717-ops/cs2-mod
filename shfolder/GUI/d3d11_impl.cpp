@@ -286,6 +286,11 @@ namespace
 
         SectionHeader(ICON_PH_PERSON_SIMPLE_RUN, "Combat");
         if (ImGui::Checkbox("Autojump", &config::gameplay::bunnyhop)) config::save();
+        if (ImGui::Checkbox("Extrapolation", &config::gameplay::extrapolation)) config::save();
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("Generates prediction frames which sometimes can be wrong, which is why it's disabled by default in This Menu.");
+        }
         if (ImGui::Checkbox("Grenade Trajectory", &config::gameplay::camera_grenade)) config::save();
         if (ImGui::Checkbox("Subtick input fix", &config::gameplay::subtickinputfix)) config::save();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes first input delay of the frame.");

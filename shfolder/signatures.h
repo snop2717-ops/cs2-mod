@@ -26,7 +26,7 @@ namespace signatures
     inline const char* recoil2 = "E8 ? ? ? ? 44 0F 28 AC 24 ? ? ? ? 44 0F 28 84 24";
     inline const char* sniperstencil = "EB ? 49 8B C5 4C 8D 46";
     inline const char* DrawLegs = "4C 8B DC 55 53 56 57 41 57";
-
+    inline const char* Extrapol = "FF 90 ? ? ? ? 84 C0 0F 85 ? ? ? ? 48 8B 0D ? ? ? ? ? ? ? FF 50 ? 84 C0";
     inline const char* RenderStencil = "45 85 C9 0F 84 ? ? ? ? 4C 8B DC";
     inline const char* MotionBlur = "48 89 5C 24 ? 57 48 83 EC ? 48 8B F9 E8 ? ? ? ? 48 3B 78";
     inline const char* SetAttributeName = "40 53 48 83 EC ? 48 8B D9 48 81 C1 ? ? ? ? E8 ? ? ? ? 48 8B CB 48 83 C4";
@@ -50,6 +50,7 @@ namespace signatures
     inline const char* ProcessInput = "48 8B C4 4C 89 40 ? 48 89 48 ? 55 53 57";
     inline const char* SetModel = "40 53 48 83 EC ? 48 8B D9 4C 8B C2 48 8B 0D ? ? ? ? 48 8D 54 24";
     inline const char* SwitchToLeftHand = "40 53 48 83 EC ? 33 C9 E8 ? ? ? ? 48 8B D8 48 85 C0 74 ? 48 8B 00 48 8B CB FF 90 ? ? ? ? 84 C0 74 ? 48 8B 03 48 8B CB FF 90 ? ? ? ? 84 C0 74 ? 80 BB ? ? ? ? ? 74 ? 48 8B CB E8 ? ? ? ? 48 85 C0 74 ? 48 8B 10 48 8B C8 FF 92 ? ? ? ? 84 C0 74 ? C6 83 ? ? ? ? ? 48 83 C4 ? 5B C3 CC CC CC CC CC CC CC CC 40 53 48 83 EC ? 33 C9 E8 ? ? ? ? 48 8B D8 48 85 C0 74";
+    inline const char* InterpolateEntities = "48 89 5C 24 ? 55 48 8D 6C 24 ? 48 81 EC ? ? ? ? 48 8B 05 ? ? ? ? 8B D9";
     inline const char* SwitchToRightHand = "40 53 48 83 EC ? 33 C9 E8 ? ? ? ? 48 8B D8 48 85 C0 74 ? 48 8B 00 48 8B CB FF 90 ? ? ? ? 84 C0 74 ? 48 8B 03 48 8B CB FF 90 ? ? ? ? 84 C0 74 ? 80 BB ? ? ? ? ? 74 ? 48 8B CB E8 ? ? ? ? 48 85 C0 74 ? 48 8B 10 48 8B C8 FF 92 ? ? ? ? 84 C0 74 ? C6 83 ? ? ? ? ? 48 83 C4 ? 5B C3 CC CC CC CC CC CC CC CC 40 53 48 83 EC ? 33 C9 E8 ? ? ? ? 48 8B D8 48 85 C0 0F 84";
     inline const char* UpdateSubClass = "4C 8B DC 53 48 81 EC ? ? ? ? 48 8B 41";
     inline const char* SetBodyGroup = "85 D2 0F 88 ? ? ? ? 55 56 57";
