@@ -27,6 +27,7 @@ namespace signatures
     inline const char* sniperstencil = "EB ? 49 8B C5 4C 8D 46";
     inline const char* DrawLegs = "4C 8B DC 55 53 56 57 41 57";
     inline const char* Extrapol = "FF 90 ? ? ? ? 84 C0 0F 85 ? ? ? ? 48 8B 0D ? ? ? ? ? ? ? FF 50 ? 84 C0";
+    inline const char* RenderCrosshair = "40 53 48 83 EC ? 0F 29 7C 24 ? 48 8B D9 E8";
     inline const char* RenderStencil = "45 85 C9 0F 84 ? ? ? ? 4C 8B DC";
     inline const char* MotionBlur = "48 89 5C 24 ? 57 48 83 EC ? 48 8B F9 E8 ? ? ? ? 48 3B 78";
     inline const char* SetAttributeName = "40 53 48 83 EC ? 48 8B D9 48 81 C1 ? ? ? ? E8 ? ? ? ? 48 8B CB 48 83 C4";

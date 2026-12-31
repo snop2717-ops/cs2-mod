@@ -99,6 +99,8 @@ namespace config
     {
         inline int fov = 90;
         inline bool extrapolation = false;
+        inline float extrapolation_amount = 0.25f;
+        inline float crosshair_length = -1;
         inline bool SniperSensitivity_zoom1 = false;
         inline bool grenade_camera = false;
         inline bool SniperSensitivity_zoom2 = false;
@@ -421,6 +423,8 @@ namespace config
         write(j, "/gameplay/updateworld", gameplay::updateworld);
         write(j, "/gameplay/camera_grenade", gameplay::camera_grenade);
         write(j, "/gameplay/extrapolation", gameplay::extrapolation);
+        write(j, "/gameplay/extrapolationamount", gameplay::extrapolation_amount);
+        write(j, "/gameplay/crosshairlength", gameplay::crosshair_length);
 
         // Viewmodel
         write(j, "/viewmodel/sway", gameplay::viewmodel::sway);
@@ -541,6 +545,8 @@ namespace config
         read(j, "/gameplay/updateworld", gameplay::updateworld);
         read(j, "/gameplay/camera_grenade", gameplay::camera_grenade);
         read(j, "/gameplay/extrapolation", gameplay::extrapolation);
+        read(j, "/gameplay/extrapolationamount", gameplay::extrapolation_amount);
+        read(j, "/gameplay/crosshairlength", gameplay::crosshair_length);
 
         // Viewmodel
         read(j, "/viewmodel/sway", gameplay::viewmodel::sway);

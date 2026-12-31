@@ -16,6 +16,7 @@ namespace convars
     inline uintptr_t sv_grenade_trajectory_prac_pipreview = 0;
     inline uintptr_t extrapolation_amount = 0;
     inline uintptr_t extrapolation = 0;
+    inline uintptr_t crosshair_length = 0;
 
     inline uintptr_t GetConvarRIP(const char* dll, const char* sig)
     {
@@ -23,6 +24,17 @@ namespace convars
         if (!instructionAddr) return 0;
         int32_t offset = *(int32_t*)(instructionAddr + 3);
         return *(uintptr_t*)(instructionAddr + 7 + offset);
+    }
+    inline uintptr_t GetConvarLEA(const char* dll, const char* sig)
+    {
+        uintptr_t instruction = FindSignature(dll, sig);
+        if (!instruction)
+            return 0;
+
+        int32_t displacement =
+            *reinterpret_cast<int32_t*>(instruction + 3);
+
+        return instruction + 7 + displacement;
     }
     inline uintptr_t GetRIPRelativeAddress(const char* dll, const char* sig)
     {
@@ -50,5 +62,8 @@ namespace convars
         sv_grenade_trajectory_prac_pipreview = GetConvarRIP("client.dll", "48 8B 05 ? ? ? ? 80 78 ? 00 0F 84 ? ? ? ? E8 ? ? ? ? 48 85 C0 0F 84 ? ? ? ? E8");
         extrapolation_amount = GetRIPRelativeAddress("client.dll", "F3 0F 11 05 ? ? ? ? ? ? ? FF 90");
         extrapolation = GetConvarRIP("client.dll", "48 8B 05 ? ? ? ? 44 38 70 ? 74 ? 48 8B 0D ? ? ? ? ? ? ? FF 50");
+        crosshair_length = GetConvarLEA(
+            "client.dll",
+            "48 8D 0D ? ? ? ? E8 ? ? ? ? F3 44 0F 2C 43 ? BA ? ? ? ? 48 8D 0D ? ? ? ? E8 ? ? ? ? 44 0F B6 43");
     }
 }

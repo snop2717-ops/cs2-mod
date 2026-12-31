@@ -69,6 +69,15 @@ namespace hooks
         *(float*)(a1 + 28) = 400;
         return result;
     }
+    inline char(__fastcall* RenderCrosshair)(float* a1);
+    inline char __fastcall hkRenderCrosshair(float* a1)
+    {
+        char result = RenderCrosshair(a1); // let scaling happen first
+        if (config::gameplay::crosshair_length != -1)
+            a1[7] = config::gameplay::crosshair_length; // test value for length
+        return result;    
+    }
+
     inline __int64(__fastcall* RenderGame)(unsigned __int64 a1, unsigned __int64 a2);
     inline __int64 __fastcall hkRenderGame(unsigned __int64 a1, unsigned __int64 a2)
     {

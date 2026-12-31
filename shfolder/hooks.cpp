@@ -37,7 +37,9 @@ void cameragrenaderemoval(safetyhook::Context& ctx)
 }
 void Extrapol(safetyhook::Context& ctx) //removes guessed positions
 {
-    *reinterpret_cast<float*>(convars::extrapolation_amount) = 0;
+        *reinterpret_cast<float*>(convars::extrapolation_amount) = config::gameplay::extrapolation_amount;
+    if (!config::gameplay::extrapolation)
+            *reinterpret_cast<float*>(convars::extrapolation_amount) = 0;
 }
 
 void hooks::load()
@@ -57,6 +59,11 @@ void hooks::load()
         (void*)hkGetViewModelOffset);
     GetViewModelOffset = GetViewModelOffsetHook.original<void(__fastcall*)(__int64, Vector* viewmodelOffsets,
                                                                            float* viewmodelFov)>();
+    static auto RenderCrosshairHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::RenderCrosshair),
+        (void*)hkRenderCrosshair);
+    RenderCrosshair = RenderCrosshairHook.original<char(__fastcall*)(float* a1)>();
+
 
     static auto CalcSniperSensHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::CalcSniperSens),

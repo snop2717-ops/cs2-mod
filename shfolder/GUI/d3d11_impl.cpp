@@ -284,17 +284,24 @@ namespace
         if (ImGui::Checkbox("antihold", &config::gameplay::antihold)) config::save();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("You can't spray, only tap allowed´.");
 
-        SectionHeader(ICON_PH_PERSON_SIMPLE_RUN, "Combat");
+        SectionHeader(ICON_PH_PERSON_SIMPLE_RUN, "Combat/Visual");
         if (ImGui::Checkbox("Autojump", &config::gameplay::bunnyhop)) config::save();
+
+        if (ImGui::Checkbox("Grenade Trajectory", &config::gameplay::camera_grenade)) config::save();
+        if (ImGui::Checkbox("Subtick input fix", &config::gameplay::subtickinputfix)) config::save();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes first input delay of the frame.");
+
         if (ImGui::Checkbox("Extrapolation", &config::gameplay::extrapolation)) config::save();
         if (ImGui::IsItemHovered())
         {
             ImGui::SetTooltip("Generates prediction frames which sometimes can be wrong, which is why it's disabled by default in This Menu.");
         }
-        if (ImGui::Checkbox("Grenade Trajectory", &config::gameplay::camera_grenade)) config::save();
-        if (ImGui::Checkbox("Subtick input fix", &config::gameplay::subtickinputfix)) config::save();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Removes first input delay of the frame.");
-
+        if (ImGui::InputFloat("Extrapolation_amount", &config::gameplay::extrapolation_amount)) config::save();
+        if (ImGui::InputFloat("Crosshair_length", &config::gameplay::crosshair_length)) config::save();
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("Removes crosshair_length limits");
+        }
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
         {
