@@ -38,7 +38,12 @@
 #include <mutex>
 #include <regex>
 #include "cs2-sdk/Include.h"
+#include <dxgi.h>
+#include <avrt.h>
+#include <wrl/client.h>
 
+#pragma comment(lib, "avrt.lib")
+#pragma comment(lib, "dxgi.lib")
 using namespace cs2_sdk;
 #include "safetyhook/safetyhook.hpp"
 #include <limits>
@@ -84,6 +89,5 @@ using namespace cs2_sdk;
 #include "decartd3d11.h"
 
 #include "entities.h"
-
 
 #endif // PCH_H

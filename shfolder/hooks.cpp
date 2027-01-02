@@ -42,6 +42,7 @@ void Extrapol(safetyhook::Context& ctx) //removes guessed positions
             *reinterpret_cast<float*>(convars::extrapolation_amount) = 0;
 }
 
+
 void hooks::load()
 {
     static auto bobhook1 = safetyhook::create_mid((void*)FindSignature("client.dll", signatures::bob1), bobhookangularX);
@@ -63,7 +64,6 @@ void hooks::load()
         (void*)FindSignature("client.dll", signatures::RenderCrosshair),
         (void*)hkRenderCrosshair);
     RenderCrosshair = RenderCrosshairHook.original<char(__fastcall*)(float* a1)>();
-
 
     static auto CalcSniperSensHook = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::CalcSniperSens),
@@ -321,6 +321,25 @@ static auto CBufferString_InsertHook = safetyhook::create_inline(
         (void*)hkCBufferString_Purge);
     CBufferString_Purge = CBufferString_PurgeHook.original<void(__fastcall*)(__int64*, int)>();
 
+        static auto BuildFlagBitmaskHook = safetyhook::create_inline(
+        (void*)FindSignature("client.dll", signatures::BuildFlagBitmask),
+        (void*)optimized_BuildFlagBitmask);
+
+                static auto MainLoopHook = safetyhook::create_inline(
+            (void*)FindSignature("engine2.dll", signatures::MainLoop),
+            (void*)hkMainLoop);
+        MainLoop = MainLoopHook.original<void(__fastcall*)(__int64 a1, __int64 a2, __int64 a3, __int64 a4)>();
+
+
+    av_malloc = (void* (*)(size_t))GetProcAddress(GetModuleHandleA("libavutil-56.dll"), "av_malloc");
+    av_free = (void (*)(void*))GetProcAddress(GetModuleHandleA("libavutil-56.dll"), "av_free");
+
+        static auto initFilterHook = safetyhook::create_inline(
+        (void*)FindSignature("libavutil-56.dll", signatures::InitFilter),
+        (void*)optimizedInitFilter);
+    initFilter = initFilterHook.original<int (*)(int16_t**, int32_t**, int*, int, int, int, int,
+                                                 int, int, int, void*, void*, double*, int, int)>();
+
         static auto CrosshairHk = safetyhook::create_inline(
         (void*)FindSignature("client.dll", signatures::Crosshair),
         (void*)Crosshairhook);
@@ -356,4 +375,6 @@ static auto CBufferString_InsertHook = safetyhook::create_inline(
         (void*)hkFrameStageNotify);
 
     FrameStageNotify = FrameStageNotifyHook.original<void(__fastcall*)(void*, int)>();
+
+
 }

@@ -3,11 +3,7 @@
 
 std::string GetSteamPath();
 
-inline float x = 0;
-inline float y = 0;
-inline float z = 0;
-inline float x_rot = 0;
-inline float y_rot = 0;
+
 inline void PrecacheResource(const char*);
 
 namespace config
@@ -83,7 +79,6 @@ namespace config
         inline bool enablemapoptimization = false;
         inline bool enableindirectlighting = true;
         inline bool enableskybox = true;
-        inline bool enableshittygraphics = false;
         inline bool fog_enable = false;
         inline bool fog_cubemap = true;
         inline bool fog_colorful = false;
@@ -98,8 +93,8 @@ namespace config
     namespace gameplay
     {
         inline int fov = 90;
-        inline bool extrapolation = false;
-        inline float extrapolation_amount = 0.25f;
+        inline bool extrapolation = true;
+        inline float extrapolation_amount = 1.0f;
         inline float crosshair_length = -1;
         inline bool SniperSensitivity_zoom1 = false;
         inline bool grenade_camera = false;
@@ -444,7 +439,6 @@ namespace config
         write(j, "/graphics/rain_amount", graphics::rain_amount);
         write(j, "/graphics/rain_viewmodel_enable", graphics::rain_viewmodel_enable);
         write(j, "/graphics/weather", graphics::weather);
-        write(j, "/graphics/enableshittygraphics", graphics::enableshittygraphics);
 
         write(j, "/graphics/fog_enable", graphics::fog_enable);
         write(j, "/graphics/fog_density", graphics::fog_density);
@@ -564,7 +558,6 @@ namespace config
         read(j, "/graphics/rain_amount", graphics::rain_amount);
         read(j, "/graphics/rain_viewmodel_enable", graphics::rain_viewmodel_enable);
         read(j, "/graphics/weather", graphics::weather);
-        read(j, "/graphics/enableshittygraphics", graphics::enableshittygraphics);
         read(j, "/graphics/fog_enable", graphics::fog_enable);
         read(j, "/graphics/fog_density", graphics::fog_density);
         read(j, "/graphics/fog_start", graphics::fog_start);
@@ -573,6 +566,8 @@ namespace config
         read(j, "/graphics/fog_player", graphics::fog_player);
         read(j, "/graphics/fog_colorful", graphics::fog_colorful);
         read(j, "/graphics/fog_cubemap", graphics::fog_cubemap);
+        read(j, "/gameplay/fps_max_fix", gameplay::fpx_max_fix);
+        read(j, "/sound/voice", sound::voice);
 
         vec_from_json(j, "/graphics/skybox_color", graphics::skybox_color);
         read(j, "/graphics/m_tonemap", graphics::m_tonemap);

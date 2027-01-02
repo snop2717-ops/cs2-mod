@@ -294,7 +294,7 @@ namespace
         if (ImGui::Checkbox("Extrapolation", &config::gameplay::extrapolation)) config::save();
         if (ImGui::IsItemHovered())
         {
-            ImGui::SetTooltip("Generates prediction frames which sometimes can be wrong, which is why it's disabled by default in This Menu.");
+            ImGui::SetTooltip("Prediction frames (useful for high ping)");
         }
         if (ImGui::InputFloat("Extrapolation_amount", &config::gameplay::extrapolation_amount)) config::save();
         if (ImGui::InputFloat("Crosshair_length", &config::gameplay::crosshair_length)) config::save();
@@ -305,15 +305,25 @@ namespace
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
         {
+            config::gameplay::extrapolation = true;
+            config::gameplay::extrapolation_amount = 1.0f;
+            config::gameplay::crosshair_length = -1.0f;
+
+            config::gameplay::SniperSensitivity_zoom1 = false;
+            config::gameplay::SniperSensitivity_zoom2 = false;
+
             config::gameplay::disablesniperfov = false;
             config::gameplay::disablesnipersensitivity = false;
+            config::gameplay::customawpscope = false;
+
             config::gameplay::bunnyhop = false;
             config::gameplay::subtickinputfix = true;
-            config::gameplay::customawpscope = false;
-            config::gameplay::antihold = false;
+            config::gameplay::camera_grenade = false;
+            config::gameplay::grenade_camera = false;
+
             config::gameplay::awp3_1slot = false;
-            config::gameplay ::SniperSensitivity_zoom1 = false;
-            config::gameplay ::SniperSensitivity_zoom2 = false;
+            config::gameplay::antihold = false;
+
             config::save();
         }
 
@@ -356,12 +366,16 @@ namespace
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
         {
-            config::sound::ambient_volume = 1;
-            config::sound::weapons_volume = 1;
-            config::sound::weaponsdistant_volume = 1;
-            config::sound::voice = 1;
-            config::sound::footsteps_volume = 1;
+            using namespace config::sound;
 
+            old_csgo_sounds = false;
+            ambient_volume = 1.0f;
+            weapons_volume = 1.0f;
+            weaponsdistant_volume = 1.0f;
+            voice = 1.0f;
+            footsteps_volume = 1.0f;
+
+            UpdateAllSounds();
             config::save();
         }
         ImGui::Unindent();
@@ -375,11 +389,6 @@ namespace
 
         SectionHeader(ICON_PH_SLIDERS_HORIZONTAL, "CS2");
 
-        if (ImGui::Checkbox("Sh#tty graphics", &config::graphics::enableshittygraphics)) config::save();
-        if (ImGui::IsItemHovered())
-        {
-            ImGui::SetTooltip("it'll skip cubemap logic / texture loading into gpu every frame so that way it will be faster");
-        }
         if (ImGui::Checkbox("Fps max fix", &config::gameplay::fpx_max_fix)) config::save();
         if (ImGui::IsItemHovered())
         {
@@ -445,34 +454,22 @@ namespace
 
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
-        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Disable all"))
+        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
         {
-            config::graphics::enableparticles = false;
-            config::graphics::enablepostprocessing = false;
-            config::graphics::enableplayershadows = false;
-            config::graphics::enabledecals = false;
-            config::graphics::enablewaterEffects = false;
-            config::graphics::enablephysics = false;
-            config::graphics::enableanimgraph2 = false;
-            config::graphics::enablemapoptimization = true;
-            config::graphics::enableplayershadows2 = false;
-            config::graphics::enableindirectlighting = false;
+            config::gameplay::fpx_max_fix = true;
+            config::gameplay::updateworld = true;
 
-            config::save();
-        }
-
-        if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Enable all"))
-        {
             config::graphics::enableparticles = true;
             config::graphics::enablepostprocessing = true;
             config::graphics::enableplayershadows = true;
+            config::graphics::enableplayershadows2 = true;
             config::graphics::enabledecals = true;
             config::graphics::enablewaterEffects = true;
             config::graphics::enablephysics = true;
             config::graphics::enableanimgraph2 = true;
-            config::graphics::enablemapoptimization = false;
-            config::graphics::enableplayershadows2 = true;
             config::graphics::enableindirectlighting = true;
+            config::graphics::enableskybox = true;
+            config::graphics::enablemapoptimization = false;
 
             config::save();
         }
@@ -734,30 +731,40 @@ namespace
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
         {
+            using namespace config::graphics;
+
             config::gameplay::fov = 90;
-            config::graphics::m_tonemap = 1;
 
+            m_tonemap = 1.0f;
             config::gameplay::selectedbullettracer = 0;
-            config::graphics::removelocalplayerlegs = false;
 
-            config::graphics::rain_enable = false;
-            config::graphics::rain_viewmodel_enable = false;
-            config::graphics::rain_amount = 4;
+            removelocalplayerlegs = false;
 
-            config::graphics::fog_color.x = 0;
-            config::graphics::fog_color.y = 0;
-            config::graphics::fog_color.z = 0;
+            rain_enable = false;
+            rain_viewmodel_enable = false;
+            rain_amount = 4;
+            weather = 0;
 
-            config::graphics::fog_enable = false;
-            config::graphics::fog_player = false;
-            config::graphics::fog_density = 1;
-            config::graphics::fog_start = 0;
-            config::graphics::fog_end = 1000;
-            for (int i = 0; i < 11; i++) // init if not
-                config::graphics::shadercount[i] = config::graphics::shaderconfig();
-            config::graphics::skybox_color.x = 0;
-            config::graphics::skybox_color.y = 0;
-            config::graphics::skybox_color.z = 0;
+            fog_enable = false;
+            fog_player = false;
+            fog_colorful = false;
+            fog_cubemap = true;
+
+            fog_density = 1.0f;
+            fog_start = 0.0f;
+            fog_end = 1000.0f;
+
+            fog_color = { 1.0f, 1.0f, 1.0f };
+            skybox_color = { 0.0f, 0.0f, 0.0f };
+
+            skybox_slot = 0;
+            weapon_slot = 0;
+
+            for (int i = 0; i < 11; ++i)
+                shadercount[i] = shaderconfig();
+
+            ChangedRain = true;
+            UpdateEntities();
             config::save();
         }
         ImGui::Unindent();
@@ -808,13 +815,20 @@ namespace
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
         if (ImGui::Button(ICON_PH_ARROW_COUNTER_CLOCKWISE "  Reset this tab to default"))
         {
-            config::gameplay::viewmodel::fov = 70;
-            config::gameplay::viewmodel::recoil = true;
-            config::gameplay::viewmodel::sway = true;
-            config::gameplay::viewmodel::z = -1.5;
-            config::gameplay::viewmodel::y = 1;
-            config::gameplay::viewmodel::x = 2.5;
+            using namespace config::gameplay::viewmodel;
 
+            fov = 70.0f;
+            recoil = true;
+            sway = true;
+            left = false;
+
+            x = 2.5f;
+            y = 0.0f;
+            z = -1.5f;
+
+            scale_bob_x = 1.0f;
+            scale_bob_y = 1.0f;
+            scale_bob_z = 1.0f;
 
             config::save();
         }
@@ -1928,89 +1942,7 @@ void __stdcall hkPSSetShader(
                 }
             }
 
-            if (config::graphics::enableshittygraphics)
-            {
-                if (custom.type == ShaderObjType::Lightmap_s3)
-                {
-                    return PSSetShader(pContext, shaders::lights3.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Lightmap_s4)
-                {
-                    return PSSetShader(pContext, shaders::lights4.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Lightmap_s0)
-                {
-                    return PSSetShader(pContext, shaders::lights0.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Complex_s14)
-                {
-                    return PSSetShader(pContext, shaders::complex14.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Complex_s19)
-                {
-                    return PSSetShader(pContext, shaders::complex19.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Complex_s21)
-                {
-                    return PSSetShader(pContext, shaders::complex21.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Complex_s20)
-                {
-                    return PSSetShader(pContext, shaders::complex20.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Complex_s22)
-                {
-                    return PSSetShader(pContext, shaders::complex22.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Complex_s23)
-                {
-                    return PSSetShader(pContext, shaders::complex23.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Complex_s24)
-                {
-                    return PSSetShader(pContext, shaders::complex24.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Complex_s15)
-                {
-                    return PSSetShader(pContext, shaders::complex15.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Complex_s13)
-                {
-                    return PSSetShader(pContext, shaders::complex13.m_shader.g_Shaders[0].SHADERPS, ppClassInstances, NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Simple_s14)
-                {
-                    return PSSetShader(
-                        pContext,
-                        shaders::simple14.m_shader.g_Shaders[0].SHADERPS,
-                        ppClassInstances,
-                        NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Simple_s16)
-                {
-                    return PSSetShader(
-                        pContext,
-                        shaders::simple16.m_shader.g_Shaders[0].SHADERPS,
-                        ppClassInstances,
-                        NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Simple_s17)
-                {
-                    return PSSetShader(
-                        pContext,
-                        shaders::simple17.m_shader.g_Shaders[0].SHADERPS,
-                        ppClassInstances,
-                        NumClassInstances);
-                }
-                if (custom.type == ShaderObjType::Foliage_s14)
-                {
-                    return PSSetShader(
-                        pContext,
-                        shaders::foliage14.m_shader.g_Shaders[0].SHADERPS,
-                        ppClassInstances,
-                        NumClassInstances);
-                }
-            }
+            
         }
     }
 
@@ -2087,10 +2019,14 @@ void RenderTrajectory()
     }
 }
 
+Microsoft::WRL::ComPtr<IDXGIDevice> dxgiDevice;
+Microsoft::WRL::ComPtr<IDXGIDevice1> dxgiDevice1;
+
 HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
                               UINT SyncInterval,
                               UINT Flags)
 {
+
     if (!init2)
     {
         DXGI_SWAP_CHAIN_DESC desc{};
@@ -2137,22 +2073,6 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
         shaders::customsky.Init(device, pSwapChain);
         shaders::motionblur.Init(device, context, pSwapChain);
         shaders::temperature.Init(device, context, pSwapChain);
-        shaders::lights3.Init(device, context, pSwapChain);
-        shaders::lights4.Init(device, context, pSwapChain);
-        shaders::lights0.Init(device, context, pSwapChain);
-        shaders::complex14.Init(device, context, pSwapChain);
-        shaders::complex19.Init(device, context, pSwapChain);
-        shaders::complex21.Init(device, context, pSwapChain);
-        shaders::complex20.Init(device, context, pSwapChain);
-        shaders::complex22.Init(device, context, pSwapChain);
-        shaders::complex23.Init(device, context, pSwapChain);
-        shaders::complex24.Init(device, context, pSwapChain);
-        shaders::complex15.Init(device, context, pSwapChain);
-        shaders::complex13.Init(device, context, pSwapChain);
-        shaders::simple14.Init(device, context, pSwapChain);
-        shaders::simple16.Init(device, context, pSwapChain);
-        shaders::simple17.Init(device, context, pSwapChain);
-        shaders::foliage14.Init(device, context, pSwapChain);
 
 #if UNKNOWNCHEATS == 0
         decartd3d11.Init(device, context, pSwapChain);
@@ -2170,6 +2090,17 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
             reinterpret_cast<void*>(hkPSSetShader));
 
         PSSetShader = g_setshaderHook.original<void(__stdcall*)(ID3D11DeviceContext * pContext, ID3D11PixelShader * pPixelShader, ID3D11ClassInstance* const* ppClassInstances, UINT NumClassInstances)>();
+
+        if (SUCCEEDED(device->QueryInterface(
+                IID_PPV_ARGS(dxgiDevice.GetAddressOf()))))
+        {
+            dxgiDevice->SetGPUThreadPriority(7);
+        }
+
+        if (SUCCEEDED(device->QueryInterface(IID_PPV_ARGS(dxgiDevice1.GetAddressOf()))))
+        {
+            dxgiDevice1->SetMaximumFrameLatency(1);
+        }
 
         init2 = true;
     }
@@ -2297,7 +2228,7 @@ HRESULT __stdcall hkPresent11(IDXGISwapChain* pSwapChain,
 
             ImGui::End();
 
-
+            
         
     }
     RenderTrajectory();

@@ -94,6 +94,7 @@ DWORD WINAPI main(LPVOID hModule)
         cs2_sdk::offsets::loadinterfaces();
 
                 convars::init();
+
         hooks::load();
 
         config::load();
@@ -130,6 +131,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
     case DLL_PROCESS_ATTACH:
     {
         DisableThreadLibraryCalls(hModule);
+        LoadLibrary("avutil-56.dll");
 
         std::filesystem::path fullPath = std::filesystem::path(GetSteamPath()) / "GameOverlayRenderer64_original.dll";
         if (!std::filesystem::exists(fullPath))
@@ -171,6 +173,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call,
             },
             hModule,
             WT_EXECUTEDEFAULT);
+
         break;
     }
     case DLL_PROCESS_DETACH:

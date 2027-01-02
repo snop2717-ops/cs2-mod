@@ -22,7 +22,8 @@ namespace cs2_sdk
         inline uintptr_t materialbase = 0;
         inline uintptr_t renderersystemdx11base = 0;
         inline uintptr_t animationsystembase = 0;
-
+        inline uintptr_t panorama = 0;
+        inline uintptr_t avutil56 = 0;
 		namespace interfaces
 		{
 			inline uintptr_t g_client = 0;
@@ -59,6 +60,10 @@ namespace cs2_sdk
             while (!(renderersystemdx11base = (uintptr_t)GetModuleHandleA("rendersystemdx11.dll")))
                 ;
             while (!(animationsystembase = (uintptr_t)GetModuleHandleA("animationsystem.dll")))
+                ;
+            while (!(panorama = (uintptr_t)GetModuleHandleA("panorama.dll")))
+                ;
+            while (!(avutil56 = (uintptr_t)GetModuleHandleA("libavutil-56.dll")))
                 ;
 		}
 		inline void loadinterfaces()

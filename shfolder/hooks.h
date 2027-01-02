@@ -18,7 +18,7 @@ class shader_object
     ID3D11PixelShader* object; // 0x148
 };
 
-namespace hooks
+    namespace hooks
 {
     inline bool Scoped = false;
     inline float Currentfov = 0;
@@ -318,6 +318,182 @@ namespace hooks
     inline void __fastcall hkSetBodyGroup(__int64 a1, int a2, int a3)
     {
         return SetBodyGroup(a1, a2, a3);
+    }
+
+    class MMCSSPriority
+    {
+        HANDLE handle = nullptr;
+
+      public:
+        MMCSSPriority()
+        {
+            DWORD index = 0;
+
+            handle = AvSetMmThreadCharacteristicsW(
+                L"Games", &index);
+
+            if (handle)
+                AvSetMmThreadPriority(
+                    handle, AVRT_PRIORITY_CRITICAL);
+        }
+
+        ~MMCSSPriority()
+        {
+            if (handle)
+                AvRevertMmThreadCharacteristics(handle);
+        }
+
+        MMCSSPriority(const MMCSSPriority&) = delete;
+        MMCSSPriority& operator=(const MMCSSPriority&) = delete;
+    };
+ 
+    inline void (__fastcall* MainLoop)(__int64 a1, __int64 a2, __int64 a3, __int64 a4);
+ 
+    inline void __fastcall hkMainLoop(
+        __int64 a1, __int64 a2, __int64 a3, __int64 a4)
+    {
+        thread_local MMCSSPriority mmcss;
+        MainLoop(a1, a2, a3, a4);
+    }
+    inline void __fastcall optimized_BuildFlagBitmask(uint32_t mask, const uint32_t* flags,
+                                              int count, uint32_t* out)
+    {
+        if (count <= 0) return;
+
+        const __m128i m = _mm_set1_epi32((int)mask);
+        const __m128i zero = _mm_setzero_si128();
+
+        auto half = [&](const uint32_t* p) -> uint32_t { // 16 elements -> 16 bits
+            auto test = [&](int k)
+            {
+                __m128i v = _mm_loadu_si128((const __m128i*)(p + k));
+                return _mm_cmpeq_epi32(_mm_and_si128(v, m), zero);
+            };
+            __m128i a = _mm_packs_epi32(test(0), test(4));
+            __m128i b = _mm_packs_epi32(test(8), test(12));
+            return ~_mm_movemask_epi8(_mm_packs_epi16(a, b)) & 0xFFFFu;
+        };
+
+        int i = 0;
+        for (; i <= count - 32; i += 32)
+        {
+            uint32_t bits = half(flags + i) | (half(flags + i + 16) << 16);
+            if (bits) out[i >> 5] |= bits;
+        }
+
+        uint32_t bits = 0; // remaining 0-31
+        for (int k = 0; i + k < count; ++k)
+            bits |= (uint32_t)((flags[i + k] & mask) != 0) << k;
+        if (bits) out[i >> 5] |= bits;
+    }
+
+    inline int (*initFilter)(int16_t**, int32_t**, int*, int, int, int, int,
+                                       int, int, int, void*, void*, double*, int, int);
+    inline void* (*av_malloc)(size_t);
+    inline void (*av_free)(void*);
+
+    typedef struct
+    {
+        int xInc, srcW, dstW, filterAlign, one, flags, cpu_flags, srcPos, dstPos;
+        double param[2];
+    } Key;
+
+    typedef struct
+    {
+        Key key;
+        int16_t* filter;
+        int32_t* pos;
+        int size;
+    } Entry;
+
+#define SLOTS 64
+    inline Entry cache[SLOTS];
+    inline unsigned next_slot;
+    inline SRWLOCK lock = SRWLOCK_INIT;
+
+    inline int optimizedInitFilter(int16_t** outFilter, int32_t** filterPos,
+                                 int* outFilterSize, int xInc, int srcW, int dstW,
+                                 int filterAlign, int one, int flags, int cpu_flags,
+                                 void* srcFilter, void* dstFilter, double* param,
+                                 int srcPos, int dstPos)
+    {
+        /* custom user filters are rare: don't cache them */
+        int cacheable = !srcFilter && !dstFilter;
+        size_t rows = (size_t)dstW + 3;
+        Key key;
+
+        memset(&key, 0, sizeof key); /* padding must compare equal */
+        key.xInc = xInc;
+        key.srcW = srcW;
+        key.dstW = dstW;
+        key.filterAlign = filterAlign;
+        key.one = one;
+        key.flags = flags;
+        key.cpu_flags = cpu_flags;
+        key.srcPos = srcPos;
+        key.dstPos = dstPos;
+        memcpy(key.param, param, sizeof key.param);
+
+        if (cacheable)
+        {
+            AcquireSRWLockShared(&lock);
+            for (int i = 0; i < SLOTS; i++)
+            {
+                Entry* e = &cache[i];
+                if (!e->filter || memcmp(&e->key, &key, sizeof key))
+                    continue;
+
+                size_t fbytes = rows * e->size * sizeof(int16_t);
+                size_t pbytes = rows * sizeof(int32_t);
+                int16_t* f = (int16_t*)av_malloc(fbytes);
+                int32_t* p = (int32_t*)av_malloc(pbytes);
+
+                if (f && p)
+                {
+                    memcpy(f, e->filter, fbytes);
+                    memcpy(p, e->pos, pbytes);
+                    *outFilter = f;
+                    *filterPos = p;
+                    *outFilterSize = e->size;
+                    ReleaseSRWLockShared(&lock);
+                    return 0;
+                }
+                av_free(f);
+                av_free(p);
+                break;
+            }
+            ReleaseSRWLockShared(&lock);
+        }
+
+        int ret = initFilter(outFilter, filterPos, outFilterSize, xInc, srcW,
+                                  dstW, filterAlign, one, flags, cpu_flags,
+                                  srcFilter, dstFilter, param, srcPos, dstPos);
+        if (ret < 0 || !cacheable)
+            return ret;
+
+        size_t fbytes = rows * *outFilterSize * sizeof(int16_t);
+        size_t pbytes = rows * sizeof(int32_t);
+        int16_t* f = (int16_t*)malloc(fbytes);
+        int32_t* p = (int32_t*)malloc(pbytes);
+        if (!f || !p)
+        {
+            free(f);
+            free(p);
+            return ret;
+        }
+        memcpy(f, *outFilter, fbytes);
+        memcpy(p, *filterPos, pbytes);
+
+        AcquireSRWLockExclusive(&lock);
+        Entry* e = &cache[next_slot++ % SLOTS];
+        free(e->filter);
+        free(e->pos);
+        e->key = key;
+        e->filter = f;
+        e->pos = p;
+        e->size = *outFilterSize;
+        ReleaseSRWLockExclusive(&lock);
+        return ret;
     }
 
     inline __int64(__fastcall* SetModel)(__int64 a1, const char* a2);

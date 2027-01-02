@@ -207,6 +207,9 @@
     <ClInclude Include="csgo_sounds.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="decompilations.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">

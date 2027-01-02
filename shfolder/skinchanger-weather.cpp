@@ -80,9 +80,6 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
                 }
             }
 
-            if (config::gameplay::skinchanger)
-                UpdateSkins(localPawn);
-
             if (config::gameplay::selectedglove != 0)
                 UpdateGloves(localPawn);
 
@@ -90,6 +87,10 @@ void __fastcall hooks::hkFrameStageNotify(void* thisptr, int stage)
             {
                 LoadPlayerModel(localPawn);
             }
+
+                        if (config::gameplay::skinchanger)
+                UpdateSkins(localPawn);
+
         }
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
@@ -267,16 +268,24 @@ void __fastcall hooks::hkUpdateSubClass(uintptr_t a1)
 
 void UpdateSkins(uintptr_t& player)
 {
-    for (auto& meshWeapon : pendingMeshWeapons)
-    {
-        WeaponID& weaponID = *(WeaponID*)(meshWeapon +
-                                          runtime_cs2_dumper::C_EconEntity::m_AttributeManager +
-                                          runtime_cs2_dumper::C_AttributeContainer::m_Item +
-                                          runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
-        const SkinEntry& customskin = GetCustomPaintkit(weaponID);
 
-        hooks::SetBodyGroup(meshWeapon, 0, customskin.m_isUsingOldModel);
+        for (auto& meshWeapon : pendingMeshWeapons)
+    {
+        __try
+        {
+            WeaponID& weaponID = *(WeaponID*)(meshWeapon +
+                                              runtime_cs2_dumper::C_EconEntity::m_AttributeManager +
+                                              runtime_cs2_dumper::C_AttributeContainer::m_Item +
+                                              runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
+            const SkinEntry& customskin = GetCustomPaintkit(weaponID);
+
+            hooks::SetBodyGroup(meshWeapon, 0, customskin.m_isUsingOldModel);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+        }
     }
+
     pendingMeshWeapons.clear();
 }
 

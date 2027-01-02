@@ -61,7 +61,7 @@ bool __fastcall hooks::hkProcessInput(CCSGOInput* pInput, int nSlot, CUserCmd* p
                     uintptr_t econ = weapon + runtime_cs2_dumper::C_EconEntity::m_AttributeManager + runtime_cs2_dumper::C_AttributeContainer::m_Item;
 
                     WeaponID& weaponID = *(WeaponID*)(econ + runtime_cs2_dumper::C_EconItemView::m_iItemDefinitionIndex);
-                    if (weaponID != WeaponID::WEAPON_REVOLVER && weaponID != WeaponID::WEAPON_C4 && weaponID != WeaponID::WEAPON_HEGRENADE && weaponID != WeaponID::WEAPON_FLASHBANG && weaponID != WeaponID::WEAPON_MOLOTOV && weaponID != WeaponID::WEAPON_SMOKEGRENADE)
+                    if (weaponID != WeaponID::WEAPON_REVOLVER && weaponID != WeaponID::WEAPON_C4 && weaponID != WeaponID::WEAPON_HEGRENADE && weaponID != WeaponID::WEAPON_FLASHBANG && weaponID != WeaponID::WEAPON_MOLOTOV && weaponID != WeaponID::WEAPON_INCGRENADE && weaponID != WeaponID::WEAPON_SMOKEGRENADE)
                     {
                         pCmd->nButtons.nValue &= ~(int)InputBitMask_t::IN_ATTACK;
                         pCmd->nButtons.nValueScroll &= ~(int)InputBitMask_t::IN_ATTACK;
